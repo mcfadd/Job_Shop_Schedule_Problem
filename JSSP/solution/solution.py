@@ -2,10 +2,9 @@ import datetime
 
 import numpy as np
 
-from ._makespan import compute_machine_makespans
-from ._schedule_creator import create_schedule_xlsx_file, create_gantt_chart
-from ..data import Data
 from ..exception import IncompleteSolutionException
+from ._makespan import compute_machine_makespans
+from ._schedule_creator import create_gantt_chart, create_schedule_xlsx_file
 
 
 class Operation:
@@ -146,7 +145,7 @@ class Solution:
         self.makespan = state['makespan']
         self.data = state['data']
 
-    def create_schedule_xlsx_file(self, output_path, start_date=datetime.date.today(), start_time=datetime.time(hour=8, minute=0),
+    def create_schedule_xlsx_file(self, output_path, start_date=None, start_time=datetime.time(hour=8, minute=0),
                                   end_time=datetime.time(hour=20, minute=0), continuous=False):
         """
         Creates an excel file that contains the schedule for each machine of this Solution.
@@ -170,7 +169,7 @@ class Solution:
         """
         create_schedule_xlsx_file(self, output_path, start_date=start_date, start_time=start_time, end_time=end_time, continuous=continuous)
 
-    def iplot_gantt_chart(self, title='Gantt Chart', start_date=datetime.date.today(),
+    def iplot_gantt_chart(self, title='Gantt Chart', start_date=None,
                           start_time=datetime.time(hour=8, minute=0), end_time=datetime.time(hour=20, minute=0),
                           continuous=False):
         """
@@ -180,7 +179,7 @@ class Solution:
         :param title: name of the gantt chart
 
         :type start_date: datetime.date
-        :param start_date: date to start the schedule from
+        :param start_date: date to start the schedule from, defaults to today
 
         :type start_time: datetime.time
         :param start_time: start time of the work day
@@ -196,7 +195,7 @@ class Solution:
         create_gantt_chart(self, "", title=title, start_date=start_date, start_time=start_time,
                            end_time=end_time, iplot_bool=True, continuous=continuous)
 
-    def create_gantt_chart_html_file(self, output_path, title='Gantt Chart', start_date=datetime.date.today(),
+    def create_gantt_chart_html_file(self, output_path, title='Gantt Chart', start_date=None,
                                      start_time=datetime.time(hour=8, minute=0),
                                      end_time=datetime.time(hour=20, minute=0), auto_open=False, continuous=False):
         """
@@ -209,7 +208,7 @@ class Solution:
         :param title: name of the gantt chart
 
         :type start_date: datetime.date
-        :param start_date: date to start the schedule from
+        :param start_date: date to start the schedule from, defaults to today
 
         :type start_time: datetime.time
         :param start_time: start time of the work day
@@ -229,13 +228,13 @@ class Solution:
                            end_time=end_time, iplot_bool=False, auto_open=auto_open,
                            continuous=continuous)
 
-    def get_operation_list_for_machine(self, start_date=datetime.date.today(), start_time=datetime.time(hour=8),
+    def get_operation_list_for_machine(self, start_date=None, start_time=datetime.time(hour=8),
                                        end_time=datetime.time(hour=20), continuous=False, machines=None):
         """
         Gets a list of Operations for a machine or set of machines.
 
         :type start_date: datetime.date
-        :param start_date: date to start the schedule from
+        :param start_date: date to start the schedule from, defaults to today
 
         :type start_time: datetime.time
         :param start_time: start time of the work day
@@ -255,6 +254,11 @@ class Solution:
         result = []
         num_jobs = self.data.total_number_of_jobs
         num_machines = self.data.total_number_of_machines
+        if start_date is None:
+            # resolved here, at call time: a default of datetime.date.today() in the signature
+            # is evaluated once at import and goes stale in a long running process
+            start_date = datetime.date.today()
+
         start_datetime = datetime.datetime(year=start_date.year, month=start_date.month, day=start_date.day,
                                            hour=start_time.hour, minute=start_time.minute, second=start_time.second)
         machine_datetime_dict = {machine_id: start_datetime for machine_id in range(num_machines)}

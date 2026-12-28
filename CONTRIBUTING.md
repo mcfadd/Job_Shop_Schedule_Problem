@@ -47,8 +47,16 @@ Nothing is public until a maintainer reviews that draft and publishes it from th
 
 Every pull request runs two GitHub Actions workflows:
 
-- [CI](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/ci.yml) runs the unit and functional tests on
+- [CI](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/ci.yml) lints the code with
+  [ruff](https://docs.astral.sh/ruff/) and runs the unit and functional tests on
   Linux, macOS and Windows for every supported Python version, and once more with the oldest dependency versions that
   `pyproject.toml` allows.
 - [Wheels](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/wheels.yml) builds a wheel for every
   supported platform with [cibuildwheel](https://cibuildwheel.pypa.io/) and runs the unit tests against each installed wheel.
+
+To run the same lint check locally:
+
+```bash
+pip install -e ".[test,lint]"
+ruff check .
+```

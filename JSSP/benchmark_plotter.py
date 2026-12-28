@@ -4,8 +4,8 @@ import webbrowser
 from pathlib import Path
 
 import plotly.graph_objs as go
-from jinja2 import PackageLoader, Environment
-from plotly.offline import plot, iplot
+from jinja2 import Environment, PackageLoader
+from plotly.offline import iplot, plot
 
 template_env = Environment(
     loader=PackageLoader('JSSP', 'templates'),

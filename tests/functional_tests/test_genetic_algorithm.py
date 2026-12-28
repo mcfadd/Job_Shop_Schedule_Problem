@@ -2,7 +2,7 @@ import unittest
 
 from JSSP.genetic_algorithm import GASelectionEnum
 from JSSP.solver import Solver
-from tests.util import tmp_dir, csv_data, rm_tree
+from tests.util import csv_data, rm_tree, tmp_dir
 
 
 class TestGA(unittest.TestCase):

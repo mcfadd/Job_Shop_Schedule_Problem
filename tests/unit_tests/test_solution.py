@@ -5,7 +5,7 @@ import numpy as np
 
 from JSSP.exception import IncompleteSolutionException, InfeasibleSolutionException
 from JSSP.solution import Solution
-from tests.util import tmp_dir, rm_tree, csv_data_solution_factory, csv_data
+from tests.util import csv_data, csv_data_solution_factory, rm_tree, tmp_dir
 
 
 class TestSolution(unittest.TestCase):

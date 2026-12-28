@@ -3,12 +3,10 @@ import multiprocessing as mp
 import pickle
 import time
 
-from progressbar import Bar, ETA, ProgressBar, RotatingMarker
+from progressbar import ETA, Bar, ProgressBar, RotatingMarker
 
-from . import benchmark_plotter
-from . import genetic_algorithm
-from . import tabu_search
-from .solution import SolutionFactory, Solution
+from . import benchmark_plotter, genetic_algorithm, tabu_search
+from .solution import SolutionFactory
 
 
 def _run_progress_bar(seconds):

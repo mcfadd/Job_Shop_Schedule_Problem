@@ -4,9 +4,9 @@ import unittest
 from JSSP import data
 from JSSP.exception import InfeasibleSolutionException
 from JSSP.genetic_algorithm._ga_helpers import crossover
-from JSSP.genetic_algorithm.ga import _tournament_selection, _fitness_proportionate_selection, _random_selection
+from JSSP.genetic_algorithm.ga import _fitness_proportionate_selection, _random_selection, _tournament_selection
 from JSSP.solution import SolutionFactory
-from tests.util import project_root, get_files_with_suffix, csv_data_solution_factory
+from tests.util import csv_data_solution_factory, get_files_with_suffix, project_root
 
 
 class TestGASelection(unittest.TestCase):
