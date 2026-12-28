@@ -1,5 +1,5 @@
+import colorsys
 import datetime
-import random
 from pathlib import Path
 
 import pandas as pd
@@ -10,7 +10,11 @@ from plotly.offline import iplot, plot
 
 def _get_n_colors(n):
     """
-    Gets n random rgb values (colors).
+    Gets n distinct rgb values (colors).
+
+    The hues are spaced evenly around the color wheel and every other color is lighter, so that
+    neighboring colors differ in more than hue. The result only depends on n: a job keeps its color
+    every time a chart is drawn.
 
     :type n: int
     :param n: number of colors to return
@@ -19,18 +23,10 @@ def _get_n_colors(n):
     :returns: list of n rgb tuple values
     """
     ret = []
-    r = int(random.random() * 256)
-    g = int(random.random() * 256)
-    b = int(random.random() * 256)
-    step = 256 / n
-    for _ in range(n):
-        r += step
-        g += step
-        b += step
-        r = int(r) % 256
-        g = int(g) % 256
-        b = int(b) % 256
-        ret.append((r, g, b))
+    for i in range(n):
+        lightness = 0.45 if i % 2 == 0 else 0.68
+        r, g, b = colorsys.hls_to_rgb(i / n, lightness, 0.65)
+        ret.append((round(r * 255), round(g * 255), round(b * 255)))
     return ret
 
 
@@ -177,6 +173,41 @@ def create_gantt_chart(solution, output_path, title='Gantt Chart', start_date=No
     if not iplot_bool:
         output_path = _check_output_path(output_path, ".html")
 
+    fig = make_gantt_chart_figure(solution, title=title, start_date=start_date, start_time=start_time,
+                                  end_time=end_time, continuous=continuous)
+    if iplot_bool:
+        iplot(fig)
+    else:
+        plot(fig, filename=str(output_path), auto_open=auto_open)
+
+
+def make_gantt_chart_figure(solution, title='Gantt Chart', start_date=None,
+                            start_time=datetime.time(hour=8, minute=0), end_time=datetime.time(hour=20, minute=0),
+                            continuous=False):
+    """
+    Makes the gantt chart of the solution parameter as a plotly figure, without showing or saving it.
+
+    :type solution: Solution
+    :param solution: solution to create a gantt chart for
+
+    :type title: str
+    :param title: name of the gantt chart
+
+    :type start_date: datetime.date
+    :param start_date: date to start the schedule from, defaults to today
+
+    :type start_time: datetime.time
+    :param start_time: start time of the work day
+
+    :type end_time: datetime.time
+    :param end_time: end time of the work day
+
+    :type continuous: bool
+    :param continuous: if true a continuous schedule is created. (i.e. start_time and end_time are not used)
+
+    :rtype: plotly.graph_objects.Figure
+    :returns: gantt chart with one row per machine and one color per job
+    """
     df = []
     operations = solution.get_operation_list_for_machine(start_date, start_time, end_time, continuous=continuous)
     for operation in operations:
@@ -214,7 +245,4 @@ def create_gantt_chart(solution, output_path, title='Gantt Chart', start_date=No
     fig.update_xaxes(showgrid=True)
     fig.update_yaxes(showgrid=True, title_text=None)
     fig.update_layout(legend_title_text=None)
-    if iplot_bool:
-        iplot(fig)
-    else:
-        plot(fig, filename=str(output_path), auto_open=auto_open)
+    return fig
