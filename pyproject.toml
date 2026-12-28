@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=77", "Cython>=3.0.11"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "JSSP"
+version = "2.1.0"
+description = "Package for solving the job shop schedule problem with sequence dependent set up times."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "ISC"
+license-files = ["LICENSE"]
+authors = [{ name = "Matt McFadden (mcfadd)", email = "mrfadd8@gmail.com" }]
+keywords = ["Job Shop Schedule Problem", "Optimization", "Tabu Search", "Genetic Algorithm"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Manufacturing",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX",
+    "Operating System :: Unix",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Programming Language :: Cython",
+    "Topic :: Scientific/Engineering :: Mathematics",
+    "Topic :: Office/Business :: Scheduling",
+]
+# Lower bounds are the oldest releases the test suite is run against.
+# There are deliberately no upper bounds: exact pins are what stopped this
+# package from installing in the first place.
+dependencies = [
+    "numpy>=1.26",
+    "pandas>=2.1",
+    "plotly>=5.18",
+    "jinja2>=3.1",
+    "XlsxWriter>=3.1",
+    "progressbar2>=4.2",
+]
+
+[project.optional-dependencies]
+# pandas needs openpyxl to read the .xlsx inputs that SpreadsheetData accepts
+excel = ["openpyxl>=3.1"]
+test = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/mcfadd/Job_Shop_Schedule_Problem"
+Issues = "https://github.com/mcfadd/Job_Shop_Schedule_Problem/issues"
+
+[tool.setuptools.packages.find]
+include = ["JSSP*"]
+
+[tool.setuptools.package-data]
+JSSP = ["templates/*.html"]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["*.c"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

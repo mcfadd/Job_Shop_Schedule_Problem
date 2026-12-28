@@ -34,7 +34,7 @@ Additional labels for pre-release and build metadata are available as extensions
 
 When releasing a new version make sure to increment the versions in the following files:
 - README.md
-- setup.py
+- pyproject.toml
 - docs/conf.py
 - sonar-project.properties
 

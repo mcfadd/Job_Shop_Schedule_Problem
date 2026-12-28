@@ -24,17 +24,18 @@ For more information as well as examples, [read the docs](https://readthedocs.or
 
 ## How to Install
 
-After cloning this repo, change directories to where `setup.py` exists and run 
+JSSP requires Python 3.11 or newer and a C compiler, because the Cython extensions are compiled when the package is installed.
+
+After cloning this repo, change directories to where `pyproject.toml` exists and run 
 ```bash
-pip install --upgrade pip
-pip install -r requirements.txt
 pip install .
 ```
-If you get an error about `python.h` not being found try installing [python3-dev](https://stackoverflow.com/questions/31002091/what-is-python-dev-package-used-for).
+If you get an error about `Python.h` not being found try installing [python3-dev](https://stackoverflow.com/questions/31002091/what-is-python-dev-package-used-for).
 
-To build the C-extensions (i.e compile `.pyx` files) without installing JSSP run
+To work on JSSP, install it in editable mode instead. This compiles the `.pyx` files in place, which is what lets `import JSSP` and the tests work from the root of the repo:
 ```bash
-python setup.py build_ext
+pip install -e ".[test]"
+pytest
 ```
 
 ## How to Use

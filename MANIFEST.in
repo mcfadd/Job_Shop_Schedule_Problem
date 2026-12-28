@@ -1,6 +1,4 @@
 include README.md
 include LICENSE
-include JSSP/tabu_search/*.so
-include JSSP/solution/*.so
-include JSSP/genetic_algorithm/*.so
-include JSSP/templates
+recursive-include JSSP *.pyx *.html
+global-exclude *.c *.so *.pyd
