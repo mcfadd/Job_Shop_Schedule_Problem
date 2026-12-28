@@ -64,3 +64,16 @@ JSSP = ["templates/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.cibuildwheel]
+# CPython 3.11+ (from requires-python), 64-bit only: manylinux x86_64/aarch64,
+# macOS x86_64/arm64 and Windows amd64.
+archs = ["auto64"]
+# - free-threaded (cp3XXt) builds: the extensions have not been audited for running without the GIL
+# - musllinux: nothing consumes these wheels yet, so they are not worth the CI time
+skip = ["cp3??t-*", "*-musllinux_*"]
+# Every wheel is installed into a clean environment and has to pass the unit tests.
+# The tests are copied out of the source tree, so they import the installed wheel.
+test-extras = ["test"]
+test-sources = ["tests", "data"]
+test-command = "python -m pytest tests/unit_tests"
