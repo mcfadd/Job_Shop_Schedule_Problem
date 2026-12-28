@@ -58,15 +58,21 @@ class TestSolution(unittest.TestCase):
         self.assertIn(sol2, lst)
 
     def test_infeasible_solution(self):
-        try:
-            solution_obj = csv_data_solution_factory.get_solution()
-            solution_obj.operation_2d_array[[0, 200]] = solution_obj.operation_2d_array[[200, 0]]
-            Solution(csv_data, solution_obj.operation_2d_array)
+        operations = csv_data_solution_factory.get_solution().operation_2d_array.copy()
 
-            self.fail("Failed to raise solution.InfeasibleSolutionException")
+        # Pick two tasks of the same job where the second has a higher sequence number, i.e. it has to wait for
+        # the first, and swap them. (Swapping two arbitrary rows, as this test used to, leaves the solution
+        # feasible about once in 200 random solutions, which made the test fail at random.)
+        first, later = next(
+            (i, j)
+            for i in range(operations.shape[0])
+            for j in range(i + 1, operations.shape[0])
+            if operations[i, 0] == operations[j, 0] and operations[i, 2] < operations[j, 2]
+        )
+        operations[[first, later]] = operations[[later, first]]
 
-        except InfeasibleSolutionException:
-            pass
+        with self.assertRaises(InfeasibleSolutionException):
+            Solution(csv_data, operations)
 
     def test_incomplete_solution(self):
         try:
