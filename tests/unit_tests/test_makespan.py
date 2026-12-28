@@ -1,11 +1,13 @@
 import pickle
+import tracemalloc
 import unittest
 from pathlib import Path
 
 import numpy as np
 
+from JSSP.exception import InfeasibleSolutionException
 from JSSP.solution._makespan import compute_machine_makespans
-from tests.util import csv_data
+from tests.util import csv_data, csv_data_solution_factory
 
 
 class TestMakespan(unittest.TestCase):
@@ -79,6 +81,41 @@ class TestMakespan(unittest.TestCase):
                                                                                  csv_data.task_processing_times_matrix,
                                                                                  csv_data.sequence_dependency_matrix,
                                                                                  csv_data.job_task_index_matrix))
+
+
+class TestMakespanMemory(unittest.TestCase):
+
+    def test_infeasible_solution_does_not_leak(self):
+        # an operation list that is infeasible by construction: two tasks of one job in the wrong order
+        operations = csv_data_solution_factory.get_solution().operation_2d_array.copy()
+        first, later = next(
+            (i, j)
+            for i in range(operations.shape[0])
+            for j in range(i + 1, operations.shape[0])
+            if operations[i, 0] == operations[j, 0] and operations[i, 2] < operations[j, 2]
+        )
+        operations[[first, later]] = operations[[later, first]]
+
+        def reject_repeatedly(times):
+            for _ in range(times):
+                with self.assertRaises(InfeasibleSolutionException):
+                    compute_machine_makespans(operations,
+                                              csv_data.task_processing_times_matrix,
+                                              csv_data.sequence_dependency_matrix,
+                                              csv_data.job_task_index_matrix)
+
+        reject_repeatedly(10)  # warm up, so one-time allocations are not counted
+        tracemalloc.start()
+        try:
+            before, _ = tracemalloc.get_traced_memory()
+            reject_repeatedly(2000)
+            after, _ = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+
+        # The work arrays for this instance are about 4 KB per call. Leaking them on every
+        # rejected solution, as the code used to, would grow memory by about 8 MB here.
+        self.assertLess(after - before, 200_000, "memory grew while rejecting infeasible solutions")
 
 
 if __name__ == '__main__':
