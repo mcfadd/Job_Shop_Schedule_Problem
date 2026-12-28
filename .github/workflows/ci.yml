@@ -82,3 +82,31 @@ jobs:
 
       - name: Tests
         run: python -m pytest
+
+  examples:
+    # Keeps the documentation honest: installs JSSP the way a user would (not editable) and
+    # then runs the python blocks in README.md and every notebook in examples/ against it.
+    # Python 3.14 starts worker processes with forkserver/spawn on every OS, which is the
+    # strictest case for the multiprocessing code in the examples.
+    name: README example and notebooks / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install (not editable)
+        run: python -m pip install ".[notebooks]"
+
+      - name: Run the README example and the notebooks
+        run: python tools/check_examples.py
