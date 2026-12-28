@@ -380,7 +380,7 @@ class SpreadsheetData(Data):
 
         self.job_task_index_matrix = np.full((self.total_number_of_jobs, self.max_tasks_for_a_job), -1, dtype=np.intc)
         self.usable_machines_matrix = np.empty((self.total_number_of_tasks, self.total_number_of_machines), dtype=np.intc)
-        self.task_processing_times_matrix = np.full((self.total_number_of_tasks, self.total_number_of_machines), -1, dtype=np.float)
+        self.task_processing_times_matrix = np.full((self.total_number_of_tasks, self.total_number_of_machines), -1, dtype=np.float64)
 
         # process all job-tasks
         task_index = 0
@@ -447,7 +447,7 @@ class SpreadsheetData(Data):
         tmp = []
         for r, row in seq_dep_matrix_df.iterrows():
             tmp2 = []
-            for c, value in row.iteritems():
+            for c, value in row.items():
                 tmp2.append(value)
             tmp.append(tmp2)
 
@@ -463,7 +463,7 @@ class SpreadsheetData(Data):
         :returns: None
         """
         machine_speeds_df = machine_speeds_df.sort_values('Machine')
-        self.machine_speeds = np.array([row['RunSpeed'] for i, row in machine_speeds_df.iterrows()], dtype=np.float)
+        self.machine_speeds = np.array([row['RunSpeed'] for i, row in machine_speeds_df.iterrows()], dtype=np.float64)
 
 
 class FJSData(Data):
@@ -508,7 +508,7 @@ class FJSData(Data):
 
             # initialize matrices
             self.task_processing_times_matrix = np.full((self.total_number_of_tasks, self.total_number_of_machines), -1,
-                                                        dtype=np.float)
+                                                        dtype=np.float64)
             self.sequence_dependency_matrix = np.zeros((self.total_number_of_tasks, self.total_number_of_tasks),
                                                        dtype=np.intc)
             self.usable_machines_matrix = np.empty((self.total_number_of_tasks, self.total_number_of_machines),
