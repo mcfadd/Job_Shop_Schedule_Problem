@@ -32,7 +32,7 @@ pip install .
 ```
 If you get an error about `Python.h` not being found try installing [python3-dev](https://stackoverflow.com/questions/31002091/what-is-python-dev-package-used-for).
 
-To work on JSSP, install it in editable mode instead. This compiles the `.pyx` files in place, which is what lets `import JSSP` and the tests work from the root of the repo:
+To work on JSSP, install it in editable mode instead. This compiles the `.pyx` files in place under `src/JSSP`, so edits to the Python code take effect without reinstalling:
 ```bash
 pip install -e ".[test]"
 pytest

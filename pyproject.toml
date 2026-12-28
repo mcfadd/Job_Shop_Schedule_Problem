@@ -55,7 +55,10 @@ lint = ["ruff==0.17.8"]
 Homepage = "https://github.com/mcfadd/Job_Shop_Schedule_Problem"
 Issues = "https://github.com/mcfadd/Job_Shop_Schedule_Problem/issues"
 
+# The package lives under src/ so that `import JSSP` always resolves to the installed
+# package (with its compiled extensions) and never to the uncompiled source folder.
 [tool.setuptools.packages.find]
+where = ["src"]
 include = ["JSSP*"]
 
 [tool.setuptools.package-data]
@@ -69,6 +72,7 @@ testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 120
+src = ["src"]
 # The example notebooks carry megabytes of saved plot output; fixing them rewrites the whole file.
 extend-exclude = ["*.ipynb"]
 

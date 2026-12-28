@@ -1,4 +1,4 @@
 include README.md
 include LICENSE
-recursive-include JSSP *.pyx *.html
+recursive-include src/JSSP *.pyx *.html
 global-exclude *.c *.so *.pyd

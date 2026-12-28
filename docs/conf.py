@@ -13,7 +13,7 @@
 import os
 import sys
 
-sys.path.insert(0, os.path.abspath('../JSSP'))
+sys.path.insert(0, os.path.abspath('../src/JSSP'))
 
 master_doc = 'index'
 
