@@ -35,7 +35,6 @@ Additional labels for pre-release and build metadata are available as extensions
 When releasing a new version make sure to increment the versions in the following files:
 - README.md
 - pyproject.toml
-- docs/conf.py
 
 To prepare a release create an annotated git tag with the name of the version (i.e. MAJOR.MINOR.PATCH) and push it.
 The [Wheels workflow](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/wheels.yml) then builds

@@ -1,21 +1,26 @@
 Documentation
 -------------
 
-Project documentation is built using [Sphinx docs](https://www.sphinx-doc.org/), which uses [reST](http://docutils.sourceforge.net/rst.html) for markup. 
+Project documentation is built using [Sphinx](https://www.sphinx-doc.org/), which uses [reST](https://docutils.sourceforge.io/rst.html) for markup.
 This allows the docs to cover a vast amount of topics without using a thousand-line README file.
 
-Sphinx docs is pip-installable via `pip install sphinx`.  Once installed, open a command line in the docs folder and run the following commands:
+The API pages are generated from the docstrings by importing JSSP, so JSSP has to be installed first.
+From the root of the repository run:
 
 ```bash
-pip install -r requirements.txt
+pip install -e ".[docs]"
 ```
 
-This will install the requirements needed for the generating the docs. Afterwards you can run:
+This installs JSSP together with the requirements needed for generating the docs. Afterwards, in the `docs` folder, run:
 
 ```bash
-./generate_docs.bash
+make html
 ```
 
-The docs will be generated, the output files will be placed in the `_build/html/` directory, and can be browsed (locally) with any browser.
+The output files are placed in the `_build/html/` directory and can be browsed (locally) with any browser.
+`make html SPHINXOPTS="-W --keep-going"` turns warnings into errors, which is how the docs are built in CI.
 
-The docs can also be found online at <https://readthedocs.org/projects/job-shop-schedule-problem/>.
+If modules were added to or removed from the package, regenerate the files in `api/` with `make buildapi`.
+
+The docs can also be found online at <https://job-shop-schedule-problem.readthedocs.io/>.
+Read the Docs builds them from [.readthedocs.yaml](../.readthedocs.yaml) in the root of the repository.
