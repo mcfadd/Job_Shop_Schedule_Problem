@@ -10,6 +10,8 @@ the best schedule is compared with the best makespan known from the literature.
 
 The reference values are in [best_known.json](best_known.json), together with where they come from. The instance
 files in this repository were compared with the reference source's copies operation by operation and are identical.
+Results of JSSP 2.2.0 and older were compared with older values, which were too high for Mk06 and Mk10: a gap in an old
+version of this table is therefore smaller than the same makespan gives now.
 
 ## Rules the benchmark follows
 
@@ -31,7 +33,7 @@ From the root of the repository:
 
 ```bash
 pip install -e ".[benchmark]"
-python benchmarks/run_benchmark.py        # about 50 minutes; --instances Mk01 --runs 1 for a quick look
+python benchmarks/run_benchmark.py        # about 5 minutes; --instances Mk01 --runs 1 for a quick look
 python benchmarks/make_report.py          # table, figures, README section
 ```
 
@@ -47,7 +49,7 @@ but not tabu search, whose worker processes seeded themselves.
 
 - One instance family, five runs each. It shows where the implementation stands, it is not a statistical study.
 - The parameters are reasonable defaults, not tuned per instance.
-- The reference values come from a secondary source that itself warns it may contain errors, and newer papers may
-  have improved some of the bounds that are not proven optimal.
+- The reference values come from a secondary source that collects them from papers and solvers. It has no certificates for
+  the lower bounds, and Mk10 is still open: a better schedule than the best known one may exist.
 - Only makespan on standard flexible job shop instances is measured. Sequence dependent setup times, which
   JSSP also supports, are not part of these instances.

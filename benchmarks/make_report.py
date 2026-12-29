@@ -89,7 +89,9 @@ def table_markdown(results):
 
 def seconds_text(seconds):
     shortest, longest = f'{min(seconds):.0f}', f'{max(seconds):.0f}'
-    return shortest if shortest == longest else f'{shortest}–{longest}'
+    if shortest == longest:
+        return f'about {shortest} s per run'
+    return f'{shortest}–{longest} s per run, depending on the instance'
 
 
 def run_details(results):
@@ -112,10 +114,10 @@ def run_details(results):
             f'- **best** and **mean** are over {results["runs_per_algorithm"]} independent runs per instance and algorithm.',
             f'- Tabu search: {ts["num_processes"]} parallel searches × {ts["iterations"]} iterations, '
             f'neighborhood size {ts["neighborhood_size"]}, tabu list size {ts["tabu_list_size"]} '
-            f'({seconds_text(seconds["tabu_search"])} s per run, depending on the instance).',
+            f'({seconds_text(seconds["tabu_search"])}).',
             f'- Genetic algorithm: population {ga["population_size"]}, {ga["iterations"]} generations, '
             f'{selection}, mutation probability {ga["mutation_probability"]} '
-            f'({seconds_text(seconds["genetic_algorithm"])} s per run).',
+            f'({seconds_text(seconds["genetic_algorithm"])}).',
             f'- Run on {environment["date_utc"]} with JSSP {environment["jssp_version"]} (commit `{environment["git_commit"][:7]}`), '
             f'Python {environment["python"]}, NumPy {environment["numpy"]}, {environment["platform"]}, '
             f'{environment["logical_cpus"]} logical CPUs. Run times are wall clock on a machine that was also doing other work, '
@@ -149,14 +151,14 @@ def gantt_caption(results):
     entry = results['instances'][GANTT_INSTANCE]
     makespan = entry['algorithms'][GANTT_ALGORITHM]['best_schedule']['makespan']
     if makespan == entry['lower_bound']:
-        quality = ', which is the proven optimum'
+        quality = ', which is optimal'
     elif makespan <= entry['upper_bound']:
         quality = ', which matches the best known value'
     else:
         quality = f' (best known: {entry["upper_bound"]})'
     jobs, machines = declared_size(entry)
     # the Gantt chart has eight colors
-    colors = 'one color per job' if jobs <= 8 else 'the number on a bar is its job'
+    colors = 'one color per job' if jobs <= 8 else 'the numbers on a bar are the job and, below it, the task'
     return (
         f'*{ALGORITHMS[GANTT_ALGORITHM]} schedule for the {GANTT_INSTANCE} instance ({jobs} jobs, {machines} machines, '
         f'{entry["operations"]} operations): makespan {makespan}{quality}. '

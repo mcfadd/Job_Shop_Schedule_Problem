@@ -250,7 +250,7 @@ starts the genetic algorithm from the solutions of tabu search. The published re
 better.
 
 They are for ten instances without setup times [Brandimarte1993]_, and for a fixed number of iterations, not for equal
-run times. If they name JSSP 2.1.0, they are from the two algorithms that the ones on this page have replaced.
+run times.
 
 What Comes from the Literature
 ------------------------------

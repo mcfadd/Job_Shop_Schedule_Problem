@@ -6,7 +6,7 @@
     "commit": "2adefbc20149698a0f2bb2699ca84ec96f5ee6cd",
     "retrieved": "2026-12-29",
     "license": "CC BY-SA 4.0",
-    "caveat": "The source has no certificates for the lower bounds: they rest on the solvers that found them. A lower bound of 192 for Mk10, which would make 192 the optimum, was under review there on that day."
+    "caveat": "The source has no certificates for the lower bounds: they rest on the solvers that found them. A lower bound of 192 for Mk10, which would make 192 the optimum, was under review there on 2026-12-29."
   },
   "notes": "lower_bound == upper_bound means that the source lists the instance as closed, i.e. the makespan as optimal. The operations of all ten instance files in data/fjs_data/Brandimarte were compared with the source's copies and are identical. The makespan 192 of Mk10 was found in December 2026 (https://github.com/ScheduleOpt/benchmarks/issues/32). verify_schedule of run_benchmark.py confirms the published schedule on the instance file of this repository. JSSP 2.2.0 and older used the values of SchedulingLab/fjsp-instances, which were older for Mk02, Mk05, Mk06, Mk07 and Mk10.",
   "instances": {
