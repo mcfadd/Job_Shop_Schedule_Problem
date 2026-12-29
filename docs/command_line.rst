@@ -30,7 +30,7 @@ A search that ends after a number of iterations can be repeated. The command pri
 
 .. code-block:: bash
 
-    jssp solve data/fjs_data/Brandimarte/Brandimarte_Mk01.fjs --genetic-algorithm --iterations 50 --seed 2026
+    jssp solve data/fjs_data/Brandimarte/Brandimarte_Mk01.fjs --genetic-algorithm --iterations 1000 --seed 2026
 
 With another version of JSSP the same seed may lead to another schedule.
 All parameters of the algorithms that have no option have the default values of the :mod:`Solver <JSSP.solver>`. To change them use Python.

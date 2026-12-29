@@ -132,8 +132,8 @@ few seconds. The parameters:
     about twice as long per generation. You can also pass a function of your own.
 
 ``mutation_probability``
-    The probability of each of the two mutations of a child: putting an operation on another machine, and moving an
-    operation to another place in the schedule.
+    The probability of each of the two mutations of a child: putting an operation on one of the machines that can run
+    it, and moving an operation to another place in the schedule.
 
 ``population_size``
     The number of solutions, 200 by default, or pass your own as ``population``.
@@ -154,8 +154,8 @@ and ``verbose=True`` prints it, so a search that turned out well can be repeated
 
 .. code-block:: python
 
-    solution = solver.genetic_algorithm_iter(iterations=100)
-    same_solution = solver.genetic_algorithm_iter(iterations=100, seed=solver.seed)
+    solution = solver.genetic_algorithm_iter(iterations=1000)
+    same_solution = solver.genetic_algorithm_iter(iterations=1000, seed=solver.seed)
 
 What to know about seeds:
 

@@ -35,7 +35,7 @@ def make_example_solution():
         EXAMPLE_DATA / 'jobTasks.csv',
     )
     population = SolutionFactory(data, seed=0).get_n_solutions(200)
-    agent = GeneticAlgorithmAgent(200, population, selection_size=5, seed=0)
+    agent = GeneticAlgorithmAgent(200, population, seed=0)
     agent.start()
     return agent.best_solution
 
