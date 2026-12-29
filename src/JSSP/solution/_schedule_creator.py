@@ -1,4 +1,5 @@
 import datetime
+import math
 from collections import Counter
 from pathlib import Path
 
@@ -431,6 +432,7 @@ def make_gantt_chart_figure(
     jobs_in_legend = highlighted or range(num_jobs)
     if len(jobs_in_legend) > len(_JOB_COLORS):
         jobs_in_legend = []
+    has_setups = any(row['setup_start'] < row['setup_end'] for row in rows)
 
     for job_id in range(num_jobs):
         job_rows = [row for row in rows if row['job'] == job_id]
@@ -466,12 +468,13 @@ def make_gantt_chart_figure(
             'line': {'width': 0},
         },
         name='setup',
-        showlegend=any(row['setup_start'] < row['setup_end'] for row in rows),
+        showlegend=has_setups,
         hovertemplate='<b>Setup</b> of ' + _HOVER_TEMPLATE,
     )
 
-    # space for the title and one line of the legend, or two if it has the jobs, which it needs in a narrow notebook
-    top, bottom = (80 if jobs_in_legend else 60), 70
+    # space for the title and the legend, of which a narrow notebook only shows four entries on a line
+    legend_lines = max(1, math.ceil((len(jobs_in_legend) + has_setups) / 4))
+    top, bottom = 40 + 20 * legend_lines, 70
     fig.update_layout(
         title={'text': title, 'xref': 'paper', 'x': 0, 'y': 1, 'yanchor': 'top', 'pad': {'t': 20}},
         barmode='overlay',

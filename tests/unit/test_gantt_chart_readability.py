@@ -168,7 +168,9 @@ def test_line_around_a_bar_does_not_hide_a_short_run(tmp_path):
 
 
 def test_label_and_hover_text(few_jobs):
-    traces = get_traces(few_jobs.create_gantt_chart_figure(start_date=START_DATE, continuous=True))
+    figure = few_jobs.create_gantt_chart_figure(start_date=START_DATE, continuous=True)
+    traces = get_traces(figure)
+    assert figure.layout.xaxis.title.text == 'Labels: job number, task number below it'
 
     # the second task of job 0 starts when the first one is finished
     job = traces['Job 0']
@@ -259,6 +261,13 @@ def test_any_two_colors_can_be_told_apart(vision, min_distance):
     assert min(distances.values()) >= min_distance, min(distances, key=distances.get)
 
 
+def test_labels_have_the_color_that_goes_with_their_bar(solution):
+    traces = get_traces(solution.create_gantt_chart_figure())
+    del traces['setup']
+    # all eight are used, light and dark labels
+    assert {(trace.marker.color, trace.insidetextfont.color) for trace in traces.values()} == set(_JOB_COLORS)
+
+
 def test_few_jobs_have_their_own_color(few_jobs):
     traces = get_traces(few_jobs.create_gantt_chart_figure())
     assert [traces[f'Job {job}'].marker.color for job in range(3)] == COLORS[:3]
@@ -313,6 +322,19 @@ def test_legend_with_many_jobs(solution, many_jobs):
     # the colors do not say which job it is, so the legend only explains the setups
     assert get_legend(solution.create_gantt_chart_figure()) == ['setup']
     assert get_legend(many_jobs.create_gantt_chart_figure()) == []
+
+
+@pytest.mark.parametrize('num_highlighted, entries', [(None, 1), (3, 4), (4, 5), (7, 8), (8, 9)])
+def test_legend_has_space_below_the_title(solution, num_highlighted, entries):
+    # A chart that is 500 pixels wide shows four entries on a line. The title ends 40 pixels below the top.
+    jobs = None if num_highlighted is None else range(num_highlighted)
+    figure = solution.create_gantt_chart_figure(highlight_jobs=jobs)
+    assert len(get_legend(figure)) == entries
+    lines = -(-entries // 4)
+    assert figure.layout.margin.t >= 40 + 19 * lines
+    # the rows of the machines do not get smaller for it
+    plain = solution.create_gantt_chart_figure()
+    assert figure.layout.height - figure.layout.margin.t == plain.layout.height - plain.layout.margin.t
 
 
 # highlight_jobs
