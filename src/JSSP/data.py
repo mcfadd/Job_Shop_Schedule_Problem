@@ -374,7 +374,7 @@ def _parse_list(cell, convert):
     return [convert(element) for element in cell]
 
 
-def _load_table(source, parameter):
+def _load_table(source, parameter, columns=()):
     """
     Returns a data frame, and what to call it and its first row in an error message.
 
@@ -384,8 +384,12 @@ def _load_table(source, parameter):
     :type parameter: str
     :param parameter: name of the parameter that the source was passed as
 
+    :type columns: iterable
+    :param columns: names of the columns that the table has to have
+
     :rtype: (DataFrame, str, int)
     :returns: the data frame, its name and the number of its first row
+    :raise: ValueError if the table is empty or a column is missing
     """
     if isinstance(source, pd.DataFrame):
         df, name, first_row = source, f'{parameter} DataFrame', 0  # rows are counted like DataFrame.iloc does
@@ -401,6 +405,10 @@ def _load_table(source, parameter):
 
     if len(df) == 0:
         raise ValueError(f'{name} has no rows')
+    for column in columns:
+        if column not in df.columns:
+            found = ', '.join(str(label) for label in df.columns)
+            raise ValueError(f'{name} has no column {column}, found the columns {found}')
     return df, name, first_row
 
 
@@ -451,10 +459,12 @@ class SpreadsheetData(Data):
         super().__init__()
 
         # every table is checked against the ones before it
-        self.machine_speeds_df, name, first_row = _load_table(machine_speeds, 'machine_speeds')
+        self.machine_speeds_df, name, first_row = _load_table(machine_speeds, 'machine_speeds', ['Machine', 'RunSpeed'])
         self._read_machine_speeds_df(self.machine_speeds_df, name, first_row)
 
-        self.job_tasks_df, name, first_row = _load_table(job_tasks, 'job_tasks')
+        self.job_tasks_df, name, first_row = _load_table(
+            job_tasks, 'job_tasks', ['Job', 'Task', 'Sequence', 'Usable_Machines']
+        )
         self._read_job_tasks_df(self.job_tasks_df, name, first_row)
 
         if seq_dep_matrix is not None:
@@ -693,11 +703,13 @@ class SpreadsheetData(Data):
 
         seq_dep_matrix_df = seq_dep_matrix_df.drop(seq_dep_matrix_df.columns[0], axis=1)  # drop first column
         tmp = []
-        for _, row in seq_dep_matrix_df.iterrows():
-            tmp2 = []
-            for _, value in row.items():
-                tmp2.append(value)
-            tmp.append(tmp2)
+        for row_number, (_, row) in enumerate(seq_dep_matrix_df.iterrows(), first_row):
+            try:
+                tmp.append(np.array(row.tolist(), dtype=np.intc))
+            except (OverflowError, TypeError, ValueError) as e:
+                raise ValueError(
+                    f'{name}, row {row_number}: cannot read a setup time ({e}), expected minutes, or -1 if not allowed'
+                ) from e
 
         self.sequence_dependency_matrix = np.array(tmp, dtype=np.intc)
 

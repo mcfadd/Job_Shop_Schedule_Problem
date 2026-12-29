@@ -172,6 +172,36 @@ def test_empty_setup_time(load):
     assert str(error.value).startswith(load.row_name('seq_dep_matrix', 3) + ': a setup time is empty')
 
 
+@pytest.mark.parametrize('value', ['x', np.inf])
+def test_setup_time_that_is_not_a_number_of_minutes(value, load):
+    matrix = setup_times().astype({'0_2': object})
+    matrix.loc[3, '0_2'] = value
+
+    with pytest.raises(ValueError) as error:
+        load(matrix=matrix)
+
+    assert str(error.value).startswith(load.row_name('seq_dep_matrix', 3) + ': cannot read a setup time')
+
+
+def test_missing_column():
+    machines, job_tasks = machine_table(), pd.DataFrame(JOB_TASKS, columns=JOB_TASK_COLUMNS)
+
+    for column in machines.columns:
+        with pytest.raises(ValueError, match=f'machine_speeds DataFrame has no column {column}, found the columns '):
+            SpreadsheetData(None, machines.drop(columns=column), job_tasks)
+    for column in ('Job', 'Task', 'Sequence', 'Usable_Machines'):
+        with pytest.raises(ValueError, match=f'job_tasks DataFrame has no column {column}, found the columns '):
+            SpreadsheetData(None, machines, job_tasks.drop(columns=column))
+
+
+def test_csv_file_with_another_delimiter(tmp_path):
+    """Spreadsheet programs write semicolons in some languages."""
+    machine_table().to_csv(tmp_path / 'machines.csv', index=False, sep=';')
+
+    with pytest.raises(ValueError, match='has no column Machine, found the columns Machine;RunSpeed'):
+        SpreadsheetData(None, tmp_path / 'machines.csv', pd.DataFrame(JOB_TASKS, columns=JOB_TASK_COLUMNS))
+
+
 def test_empty_tables(load):
     with pytest.raises(ValueError, match='has no rows'):
         load(job_tasks=[])
