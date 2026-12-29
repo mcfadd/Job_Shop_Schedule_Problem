@@ -44,9 +44,20 @@ class TabuSearchAgent:
     :type benchmark: bool
     :param benchmark: if true benchmark data is gathered
     """
-    def __init__(self, stopping_condition, time_condition, initial_solution, num_solutions_to_find=1,
-                 tabu_list_size=50, neighborhood_size=300, neighborhood_wait=0.1, probability_change_machine=0.8,
-                 reset_threshold=100, benchmark=False):
+
+    def __init__(
+        self,
+        stopping_condition,
+        time_condition,
+        initial_solution,
+        num_solutions_to_find=1,
+        tabu_list_size=50,
+        neighborhood_size=300,
+        neighborhood_wait=0.1,
+        probability_change_machine=0.8,
+        reset_threshold=100,
+        benchmark=False,
+    ):
         """
         Initializes an instance of TabuSearchAgent.
 
@@ -101,8 +112,12 @@ class TabuSearchAgent:
         neighborhood = _SolutionSet()
         while neighborhood.size < self.neighborhood_size and time.time() < stop_time:
             try:
-                neighbor = generate_neighbor(seed_solution, self.probability_change_machine,
-                                             dependency_matrix_index_encoding, usable_machines_matrix)
+                neighbor = generate_neighbor(
+                    seed_solution,
+                    self.probability_change_machine,
+                    dependency_matrix_index_encoding,
+                    usable_machines_matrix,
+                )
 
                 if neighbor not in neighborhood:
                     neighborhood.add(neighbor)
@@ -154,9 +169,9 @@ class TabuSearchAgent:
         stop_condition = get_stop_condition(self.time_condition, self.runtime, self.iterations)
 
         while not stop_condition(iterations):
-            neighborhood = self._generate_neighborhood(seed_solution,
-                                                       dependency_matrix_index_encoding,
-                                                       usable_machines_matrix)
+            neighborhood = self._generate_neighborhood(
+                seed_solution, dependency_matrix_index_encoding, usable_machines_matrix
+            )
 
             sorted_neighborhood = sorted(neighborhood.solutions.items())
             break_boolean = False
@@ -231,15 +246,16 @@ class TabuSearchAgent:
         return self.best_solution
 
 
-'''
+"""
 TS data structures
-'''
+"""
 
 
 class _TabuList(Queue):
     """
     Queue for containing Solution instances.
     """
+
     def __init__(self, max_size=0):
         super().__init__(max_size)
         self.solutions = _SolutionSet()
@@ -264,6 +280,7 @@ class _SolutionSet:
     """
     Set for containing Solution instances.
     """
+
     def __init__(self):
         self.size = 0
         self.solutions = {}

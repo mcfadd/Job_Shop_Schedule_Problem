@@ -37,8 +37,11 @@ class TestBenchmarkChecker(unittest.TestCase):
                 for task_id, durations in enumerate(job):
                     for machine in range(data.total_number_of_machines):
                         # FJSData marks a machine that cannot run a task with -1
-                        self.assertEqual(durations.get(machine, -1), data.get_runtime(job_id, task_id, machine),
-                                         f"{instance.name}: job {job_id} task {task_id} machine {machine}")
+                        self.assertEqual(
+                            durations.get(machine, -1),
+                            data.get_runtime(job_id, task_id, machine),
+                            f'{instance.name}: job {job_id} task {task_id} machine {machine}',
+                        )
 
     def test_makespan_agrees_with_jssp(self):
         for instance in self.instances:
@@ -55,7 +58,9 @@ class TestBenchmarkChecker(unittest.TestCase):
     def test_task_out_of_order_is_rejected(self):
         operations = copy.deepcopy(self.operations)
         second = next(i for i, operation in enumerate(operations) if operation[1] == 1)
-        first = next(i for i, operation in enumerate(operations) if operation[0] == operations[second][0] and operation[1] == 0)
+        first = next(
+            i for i, operation in enumerate(operations) if operation[0] == operations[second][0] and operation[1] == 0
+        )
         operations[first], operations[second] = operations[second], operations[first]
         with self.assertRaisesRegex(ValueError, 'out of order'):
             run_benchmark.verify_schedule(self.jobs, operations)

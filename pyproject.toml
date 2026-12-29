@@ -84,8 +84,12 @@ src = ["src"]
 [tool.ruff.lint]
 # pycodestyle, pyflakes, import order, likely bugs (bugbear) and outdated syntax (pyupgrade)
 select = ["E", "W", "F", "I", "B", "UP"]
-# The code base is not auto-formatted and has many long docstring lines.
+# The formatter wraps code; what is left over the limit are long docstring and comment lines.
 ignore = ["E501"]
+
+[tool.ruff.format]
+# what most of the code base already used when the formatter was introduced
+quote-style = "single"
 
 [tool.ruff.lint.isort]
 known-first-party = ["JSSP"]

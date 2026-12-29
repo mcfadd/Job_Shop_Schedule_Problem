@@ -10,7 +10,6 @@ fjs_data = random.choices(fjs_data, k=20)
 
 
 class TestFJSOptimization(unittest.TestCase):
-
     def setUp(self) -> None:
         if not tmp_dir.exists():
             tmp_dir.mkdir()
@@ -28,28 +27,30 @@ class TestFJSOptimization(unittest.TestCase):
         probability_change_machine = 0.8
 
         for i, fjs_instance in enumerate(fjs_data):
-            print(f"testing fjs instance {fjs_instance} ({i + 1} of {len(fjs_data)})")
+            print(f'testing fjs instance {fjs_instance} ({i + 1} of {len(fjs_data)})')
             try:
                 data_instance = data.FJSData(fjs_instance)
 
                 solver = Solver(data_instance)
-                solver.tabu_search_iter(iterations,
-                                        num_solutions_per_process=1,
-                                        num_processes=num_processes,
-                                        tabu_list_size=tabu_list_size,
-                                        neighborhood_size=neighborhood_size,
-                                        neighborhood_wait=neighborhood_wait,
-                                        probability_change_machine=probability_change_machine)
+                solver.tabu_search_iter(
+                    iterations,
+                    num_solutions_per_process=1,
+                    num_processes=num_processes,
+                    tabu_list_size=tabu_list_size,
+                    neighborhood_size=neighborhood_size,
+                    neighborhood_wait=neighborhood_wait,
+                    probability_change_machine=probability_change_machine,
+                )
 
             except Exception as e:
                 self.fail(f'Unexpected exception raised while running TS for {fjs_instance}:' + str(e))
 
-            self.assertIsNotNone(solver.solution, "TS should have produced a best solution")
+            self.assertIsNotNone(solver.solution, 'TS should have produced a best solution')
 
             # output results
             output_file = tmp_dir / 'fjs_ts_schedule.xlsx'
             solver.solution.create_schedule_xlsx_file(output_file)
-            self.assertTrue(output_file.exists(), "fjs_ts_schedule.xlsx was not produced")
+            self.assertTrue(output_file.exists(), 'fjs_ts_schedule.xlsx was not produced')
 
     def test_ts_iter_benchmark(self):
         # parameters
@@ -61,29 +62,31 @@ class TestFJSOptimization(unittest.TestCase):
         probability_change_machine = 0.8
 
         for i, fjs_instance in enumerate(fjs_data):
-            print(f"testing fjs instance {fjs_instance} ({i + 1} of {len(fjs_data)})")
+            print(f'testing fjs instance {fjs_instance} ({i + 1} of {len(fjs_data)})')
             try:
                 data_instance = data.FJSData(fjs_instance)
 
                 solver = Solver(data_instance)
-                solver.tabu_search_iter(iterations,
-                                        num_solutions_per_process=1,
-                                        num_processes=num_processes,
-                                        tabu_list_size=tabu_list_size,
-                                        neighborhood_size=neighborhood_size,
-                                        neighborhood_wait=neighborhood_wait,
-                                        probability_change_machine=probability_change_machine,
-                                        benchmark=True)
+                solver.tabu_search_iter(
+                    iterations,
+                    num_solutions_per_process=1,
+                    num_processes=num_processes,
+                    tabu_list_size=tabu_list_size,
+                    neighborhood_size=neighborhood_size,
+                    neighborhood_wait=neighborhood_wait,
+                    probability_change_machine=probability_change_machine,
+                    benchmark=True,
+                )
 
             except Exception as e:
                 self.fail(f'Unexpected exception raised while running TS for {fjs_instance}:' + str(e))
 
-            self.assertIsNotNone(solver.solution, "TS should have produced a best solution")
+            self.assertIsNotNone(solver.solution, 'TS should have produced a best solution')
 
             # output results
             output_file = tmp_dir / 'fjs_ts_benchmark'
             solver.output_benchmark_results(output_file, auto_open=False)
-            self.assertTrue(output_file.exists(), "fjs_ts_benchmark was not produced")
+            self.assertTrue(output_file.exists(), 'fjs_ts_benchmark was not produced')
 
     def test_ga_iter(self):
         # parameters
@@ -93,16 +96,18 @@ class TestFJSOptimization(unittest.TestCase):
         selection_size = 5
 
         for i, fjs_instance in enumerate(fjs_data):
-            print(f"testing fjs instance {fjs_instance} ({i + 1} of {len(fjs_data)})")
+            print(f'testing fjs instance {fjs_instance} ({i + 1} of {len(fjs_data)})')
             try:
                 data_instance = data.FJSData(fjs_instance)
 
                 # run GA
                 solver = Solver(data_instance)
-                solver.genetic_algorithm_iter(iterations=iterations,
-                                              population_size=population_size,
-                                              mutation_probability=mutation_probability,
-                                              selection_size=selection_size)
+                solver.genetic_algorithm_iter(
+                    iterations=iterations,
+                    population_size=population_size,
+                    mutation_probability=mutation_probability,
+                    selection_size=selection_size,
+                )
             except Exception as e:
                 self.fail(f'Unexpected exception raised while running GA for {fjs_instance}:' + str(e))
 
@@ -131,7 +136,7 @@ class TestFJSOptimization(unittest.TestCase):
             # output results
             output_file = tmp_dir / 'fjs_ga_schedule.xlsx'
             solver.solution.create_schedule_xlsx_file(output_file)
-            self.assertTrue(output_file.exists(), "fjs_ga_schedule.xlsx was not produced")
+            self.assertTrue(output_file.exists(), 'fjs_ga_schedule.xlsx was not produced')
 
     def test_ga_iter_benchmark(self):
         # parameters
@@ -141,17 +146,19 @@ class TestFJSOptimization(unittest.TestCase):
         selection_size = 5
 
         for i, fjs_instance in enumerate(fjs_data):
-            print(f"testing fjs instance {fjs_instance} ({i + 1} of {len(fjs_data)})")
+            print(f'testing fjs instance {fjs_instance} ({i + 1} of {len(fjs_data)})')
             try:
                 data_instance = data.FJSData(fjs_instance)
 
                 # run GA
                 solver = Solver(data_instance)
-                solver.genetic_algorithm_iter(iterations=iterations,
-                                              population_size=population_size,
-                                              mutation_probability=mutation_probability,
-                                              selection_size=selection_size,
-                                              benchmark=True)
+                solver.genetic_algorithm_iter(
+                    iterations=iterations,
+                    population_size=population_size,
+                    mutation_probability=mutation_probability,
+                    selection_size=selection_size,
+                    benchmark=True,
+                )
             except Exception as e:
                 self.fail(f'Unexpected exception raised while running GA for {fjs_instance}:' + str(e))
 
@@ -180,7 +187,7 @@ class TestFJSOptimization(unittest.TestCase):
             # output results
             output_file = tmp_dir / 'fjs_ga_benchmark'
             solver.output_benchmark_results(output_file, auto_open=False)
-            self.assertTrue(output_file.exists(), "fjs_ga_benchmark was not produced")
+            self.assertTrue(output_file.exists(), 'fjs_ga_benchmark was not produced')
 
 
 if __name__ == '__main__':

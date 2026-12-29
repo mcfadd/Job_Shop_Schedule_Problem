@@ -24,6 +24,7 @@ def get_stop_condition(time_condition, runtime, max_iterations):
         def stop_condition(_):
             return time.time() >= stop_time
     else:
+
         def stop_condition(iterations):
             return iterations >= max_iterations
 
@@ -62,6 +63,7 @@ class MaxHeapObj:
     """
     Wrapper class used for max heaps.
     """
+
     def __init__(self, val):
         self.val = val
 

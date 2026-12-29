@@ -6,7 +6,6 @@ from tests.util import csv_data_solution_factory, rm_tree, tmp_dir
 
 
 class TestSchedule(unittest.TestCase):
-
     def setUp(self) -> None:
         self.output_file = tmp_dir / 'test_output'
 
@@ -34,10 +33,12 @@ class TestSchedule(unittest.TestCase):
 
     def test_create_schedule_w_start_and_end_times(self):
         solution_obj = csv_data_solution_factory.get_solution()
-        solution_obj.create_schedule_xlsx_file(self.output_file,
-                                               start_date=datetime.date.today(),
-                                               start_time=datetime.time(10, 0),
-                                               end_time=datetime.time(21, 0))
+        solution_obj.create_schedule_xlsx_file(
+            self.output_file,
+            start_date=datetime.date.today(),
+            start_time=datetime.time(10, 0),
+            end_time=datetime.time(21, 0),
+        )
         self.assertTrue(self.output_file.with_suffix('.xlsx').exists())
 
     def test_create_continuous_gantt_chart(self):
@@ -61,15 +62,16 @@ class TestSchedule(unittest.TestCase):
 
     def test_create_gantt_chart_w_start_and_end_times(self):
         solution_obj = csv_data_solution_factory.get_solution()
-        solution_obj.create_gantt_chart_html_file(self.output_file,
-                                                  start_date=datetime.date.today(),
-                                                  start_time=datetime.time(10, 0),
-                                                  end_time=datetime.time(21, 0))
+        solution_obj.create_gantt_chart_html_file(
+            self.output_file,
+            start_date=datetime.date.today(),
+            start_time=datetime.time(10, 0),
+            end_time=datetime.time(21, 0),
+        )
         self.assertTrue(self.output_file.with_suffix('.html').exists())
 
 
 class TestGanttChartFigure(unittest.TestCase):
-
     def test_figure_contents(self):
         solution_obj = csv_data_solution_factory.get_solution()
         data = solution_obj.data
@@ -78,12 +80,15 @@ class TestGanttChartFigure(unittest.TestCase):
         self.assertEqual('test title', fig.layout.title.text)
 
         # one row per machine, machine 0 at the top (plotly lists the y categories bottom to top)
-        self.assertEqual([f'Machine-{machine}' for machine in reversed(range(data.total_number_of_machines))],
-                         list(fig.layout.yaxis.categoryarray))
+        self.assertEqual(
+            [f'Machine-{machine}' for machine in reversed(range(data.total_number_of_machines))],
+            list(fig.layout.yaxis.categoryarray),
+        )
 
         # one series for the setup times and one per job
-        self.assertEqual({'setup'} | {f'Job {job}' for job in range(data.total_number_of_jobs)},
-                         {trace.name for trace in fig.data})
+        self.assertEqual(
+            {'setup'} | {f'Job {job}' for job in range(data.total_number_of_jobs)}, {trace.name for trace in fig.data}
+        )
 
         # every operation is drawn as two bars: its setup and its run
         self.assertEqual(2 * data.total_number_of_tasks, sum(len(trace.y) for trace in fig.data))
@@ -91,8 +96,8 @@ class TestGanttChartFigure(unittest.TestCase):
     def test_job_colors(self):
         for n in (1, 2, 10, 50):
             colors = _get_n_colors(n)
-            self.assertEqual(n, len(set(colors)), f"{n} colors should be distinct")
-            self.assertEqual(colors, _get_n_colors(n), "colors should not change between calls")
+            self.assertEqual(n, len(set(colors)), f'{n} colors should be distinct')
+            self.assertEqual(colors, _get_n_colors(n), 'colors should not change between calls')
             for rgb in colors:
                 self.assertEqual(3, len(rgb))
                 self.assertTrue(all(0 <= channel <= 255 for channel in rgb))

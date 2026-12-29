@@ -23,9 +23,9 @@ import time
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-MARKDOWN_PYTHON_BLOCK = re.compile(r"^```python\n(.*?)^```", flags=re.DOTALL | re.MULTILINE)
+MARKDOWN_PYTHON_BLOCK = re.compile(r'^```python\n(.*?)^```', flags=re.DOTALL | re.MULTILINE)
 # a reStructuredText code-block directive, a blank line, then the indented (or blank) lines that follow
-RST_PYTHON_BLOCK = re.compile(r"^\.\. code-block:: python\n\n((?:[ \t]+.*\n|\n)+)", flags=re.MULTILINE)
+RST_PYTHON_BLOCK = re.compile(r'^\.\. code-block:: python\n\n((?:[ \t]+.*\n|\n)+)', flags=re.MULTILINE)
 MAIN_GUARD = "if __name__ == '__main__':"
 
 
@@ -60,8 +60,9 @@ def run_docs_scripts():
         blocks = [textwrap.dedent(block) for block in RST_PYTHON_BLOCK.findall(rst_file.read_text(encoding='utf-8'))]
         # only complete scripts can be run; the other blocks are fragments that continue an earlier one
         complete = [block for block in blocks if MAIN_GUARD in block]
-        scripts += [(f'docs/{rst_file.name} script {i} of {len(complete)}', block)
-                    for i, block in enumerate(complete, start=1)]
+        scripts += [
+            (f'docs/{rst_file.name} script {i} of {len(complete)}', block) for i, block in enumerate(complete, start=1)
+        ]
     if not scripts:
         raise SystemExit('docs/*.rst has no complete python scripts, nothing was checked')
 
@@ -81,8 +82,9 @@ def run_notebooks():
         start = time.perf_counter()
         notebook = nbformat.read(notebook_path, as_version=4)
         # the notebooks use paths relative to examples/; the executed copy is not written back
-        client = NotebookClient(notebook, timeout=900, kernel_name='python3',
-                                resources={'metadata': {'path': str(notebook_path.parent)}})
+        client = NotebookClient(
+            notebook, timeout=900, kernel_name='python3', resources={'metadata': {'path': str(notebook_path.parent)}}
+        )
         client.execute()
         print(f'  ok ({time.perf_counter() - start:.0f}s)', flush=True)
 
