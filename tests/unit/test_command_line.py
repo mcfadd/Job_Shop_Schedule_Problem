@@ -20,9 +20,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from JSSP import SolutionFactory, Solver, _cli
+from JSSP import FJSData, SolutionFactory, Solver, _cli
 from tests.schedule_checker import (
     check_excel_file,
+    check_gantt_chart,
     check_solution,
     read_csv_instance,
     read_fjs_instance,
@@ -128,23 +129,35 @@ def test_seed_of_a_run_without_a_seed_repeats_it(run, algorithm):
     assert exit_code == 0
     assert run(*arguments, '--json', '-', '--seed', first['seed']) == (0, stdout, '')
 
+    solver = Solver(FJSData(MK01))
+    if algorithm == '--tabu-search':
+        solution = solver.tabu_search_iter(3, num_processes=2, seed=first['seed'])
+    else:
+        solution = solver.genetic_algorithm_iter(3, seed=first['seed'])
+    operations = [[op[key] for key in ('job', 'task', 'sequence', 'machine')] for op in first['operations']]
+    assert operations == solution.operation_2d_array.tolist()
 
-def test_folder_with_setup_times_and_working_hours(run, csv_instance, tmp_path):
+
+def test_folder_with_setup_times_and_working_hours(run, csv_instance, monkeypatch, tmp_path):
+    figures = []
+    # what writes the html file, from which a figure cannot be read back
+    monkeypatch.setattr('JSSP.solution._schedule_creator.plot', lambda figure, **_: figures.append(figure))
+
     exit_code, stdout, stderr = run(
         *('solve', setup_times_example, '--genetic-algorithm', '--iterations', 1, '--json', '-'),
-        *('--excel', tmp_path / 'schedule.xlsx', '--start-date', '2027-01-04', '--working-hours', '22:00-06:30'),
+        *('--gantt', tmp_path / 'gantt.html', '--excel', tmp_path / 'schedule.xlsx'),
+        *('--start-date', '2027-01-04', '--working-hours', '22:00-06:30'),
     )
 
     assert (exit_code, stderr) == (0, '')
     solution = check_result(csv_instance, json.loads(stdout))
-    check_excel_file(
-        csv_instance,
-        solution,
-        tmp_path / 'schedule.xlsx',
-        start_date=datetime.date(2027, 1, 4),
-        start_time=datetime.time(22),
-        end_time=datetime.time(6, 30),
-    )
+    calendar = {
+        'start_date': datetime.date(2027, 1, 4),
+        'start_time': datetime.time(22),
+        'end_time': datetime.time(6, 30),
+    }
+    check_excel_file(csv_instance, solution, tmp_path / 'schedule.xlsx', **calendar)
+    check_gantt_chart(csv_instance, solution, *figures, **calendar)
 
 
 def test_folder_without_setup_times(run, tmp_path):
