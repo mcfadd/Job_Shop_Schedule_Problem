@@ -17,6 +17,12 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - `highlight_jobs`, a parameter of `Solution.create_gantt_chart_figure`, `create_gantt_chart_html_file` and
   `iplot_gantt_chart`: a list of job ids that stay in color while all other jobs are gray. An unknown id raises a
   `ValueError`.
+- `seed` parameter for `Solver.tabu_search_time`, `tabu_search_iter`, `genetic_algorithm_time`,
+  `genetic_algorithm_iter`, for `TabuSearchAgent`, `GeneticAlgorithmAgent` and `SolutionFactory`. The same seed, the
+  same parameters and the same number of iterations return the same solution, on every platform and for every start
+  method of the worker processes. A seed is an int, a sequence of ints or a `numpy.random.SeedSequence`.
+- `Solver.seed` has the seed of the last search, also if it was drawn from the operating system, and `verbose=True`
+  prints it.
 
 ### Changed
 
@@ -55,6 +61,15 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - If `SolutionFactory` finds no feasible solution in 100 attempts it raises `InfeasibleSolutionException` with a
   message. It used to end in `RecursionError`, or to return a random solution from the processing-time methods. Those
   can raise it although a feasible solution exists, if the processing time rule leads to a dead end.
+- JSSP draws its random numbers from generators of its own. `random.seed()` and `numpy.random.seed()` no longer
+  influence JSSP, and JSSP no longer changes the global random state.
+- The searches make their random initial solutions with a factory of their own and do not use
+  `Solver.solution_factory` any more.
+- With a seed, `tabu_search_iter` does not use `neighborhood_wait`; it makes at most `4 * neighborhood_size` attempts
+  per neighborhood instead, so that the result does not depend on the speed of the machine.
+- The members of `GASelectionEnum` accept the random number generator of the search as an optional third argument.
+- A seed means other random choices than in an earlier version, where a script seeded the global generators. Searches
+  that run for a certain time (`tabu_search_time`, `genetic_algorithm_time`) are not repeatable, by design.
 
 ### Fixed
 
