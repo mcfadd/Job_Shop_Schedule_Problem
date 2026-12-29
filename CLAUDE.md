@@ -30,7 +30,7 @@ after editing a `.pyx` file run `pip install -e .` again, otherwise you are test
 |---|---|---|
 | Lint | `ruff check .` | seconds |
 | Format | `ruff format .` (CI runs it with `--check`) | seconds |
-| Unit tests | `pytest -n 3 tests/unit` | under a minute |
+| Unit tests | `pytest -n 3 tests/unit` | about a minute |
 | Functional tests | `pytest -n 3 tests/functional` | 1 to 3 minutes |
 | README and docs examples | `python tools/check_examples.py --readme --docs` | about 3 minutes |
 | Notebooks | `python tools/check_examples.py --notebooks` | about 8 minutes |
@@ -85,6 +85,8 @@ tools/check_examples.py      runs the README, docs and notebook examples against
 - **Worker processes.** Tabu search runs in `multiprocessing` workers. They are started with spawn or forkserver
   on Windows, on macOS and, from Python 3.14, on Linux. Any script that calls tabu search needs
   `if __name__ == "__main__":`, and everything handed to a worker has to be picklable.
+  Where they are forked (Linux before 3.14), Python 3.12 and 3.13 print a `DeprecationWarning` about `fork()` in a
+  multi-threaded process when the tests run with `-n`: pytest-xdist keeps a thread of its own in every worker.
 - **Randomness is global.** The algorithms use the module-level `random` and `numpy.random` state and have no
   seed parameter. A test must not assert on an outcome that is only *likely*: build the case deterministically
   (see the `infeasible_operations` fixture; the test that uses it used to fail about once in 200 runs).
