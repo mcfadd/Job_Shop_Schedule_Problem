@@ -55,13 +55,11 @@ def assert_follows_processing_time_rule(data, solution, first):
     for job_id, task_id, _, machine in solution.operation_2d_array.tolist():
         candidates = []
         for job in data.jobs:
-            left = [task for task in job.get_tasks() if (job.get_job_id(), task.get_task_id()) not in scheduled]
+            left = [task for task in job.tasks if (job.job_id, task.task_id) not in scheduled]
             for task in left:
-                is_available = task.get_sequence() == min(t.get_sequence() for t in left)
-                if is_available and any(
-                    can_follow(job.get_job_id(), task.get_task_id(), m) for m in task.get_usable_machines()
-                ):
-                    candidates.append(average_processing_time(data, job.get_job_id(), task.get_task_id()))
+                is_available = task.sequence == min(t.sequence for t in left)
+                if is_available and any(can_follow(job.job_id, task.task_id, m) for m in task.usable_machines):
+                    candidates.append(average_processing_time(data, job.job_id, task.task_id))
 
         assert can_follow(job_id, task_id, machine)
         assert average_processing_time(data, job_id, task_id) == first(candidates)

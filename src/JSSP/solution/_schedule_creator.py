@@ -408,7 +408,7 @@ def make_gantt_chart_figure(
         {
             'job': int(operation.job_id),
             'task': int(operation.task_id),
-            'sequence': int(solution.data.get_job(operation.job_id).get_task(operation.task_id).get_sequence()),
+            'sequence': int(solution.data.get_job(operation.job_id).get_task(operation.task_id).sequence),
             'machine': int(operation.machine),
             # whole seconds, the same resolution the schedule excel file is written in
             'setup_start': operation.setup_start_time.replace(microsecond=0),

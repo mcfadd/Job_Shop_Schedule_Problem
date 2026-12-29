@@ -48,9 +48,9 @@ Solving an instance needs a Python script with a `__main__` guard. A small `jssp
   runs it on a small instance.
 
 ### 3.5 API conventions
-Java-style getters (`get_job_id()`), `UserWarning` raised as an exception, a `benchmark=True` flag that changes
-what the agents record, `Solution` defines `__eq__` but not `__hash__` (so it cannot be put in a set, hence the
-hand-written `_SolutionSet`), and no type hints anywhere.
+`UserWarning` raised as an exception, a `benchmark=True` flag that changes what the agents record, `Solution` defines
+`__eq__` but not `__hash__` (so it cannot be put in a set, hence the hand-written `_SolutionSet`), and no type hints
+anywhere.
 - Changing public names is a breaking change: add the new spelling, keep the old one working with a
   `DeprecationWarning`, and bump the major version only when the maintainer decides to remove the old names.
 - Done when (per pull request): one convention fixed, old spelling still works, tests for both.

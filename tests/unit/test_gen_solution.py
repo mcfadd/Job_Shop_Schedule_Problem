@@ -24,13 +24,13 @@ def test_task_wrapper_class(csv_data):
 def test_heap(csv_data, max_heap, in_order):
     heap = _JobTaskHeap(csv_data, max_heap=max_heap)
     for job in csv_data.jobs:
-        for task in job.get_tasks():
+        for task in job.tasks:
             heap.push(task)
 
     avg_processing_times = []
     while len(heap) > 0:
         task = heap.pop()
-        task_index = csv_data.job_task_index_matrix[task.get_job_id(), task.get_task_id()]
+        task_index = csv_data.job_task_index_matrix[task.job_id, task.task_id]
 
         processing_times = [
             processing_time

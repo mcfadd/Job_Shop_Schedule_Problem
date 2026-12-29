@@ -1,12 +1,15 @@
 import re
+import warnings
 from abc import ABC, abstractmethod
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
+from ._deprecation import HasDeprecatedGetters, deprecated_getter
 
-class Task:
+
+class Task(HasDeprecatedGetters):
     """
     Task ADT.
 
@@ -43,37 +46,55 @@ class Task:
         self._pieces = pieces
         self._processing_times = processing_times
 
-    def get_job_id(self):
+    @property
+    def job_id(self):
+        """ID of the job that this Task belongs to."""
         return self._job_id
 
-    def get_task_id(self):
+    @property
+    def task_id(self):
+        """ID of this Task within its job."""
         return self._task_id
 
-    def get_sequence(self):
+    @property
+    def sequence(self):
+        """Sequence number of this Task, a job runs its tasks in the order of these numbers."""
         return self._sequence
 
-    def get_usable_machines(self):
+    @property
+    def usable_machines(self):
+        """IDs of the machines that this Task can be processed on."""
         return self._usable_machines
 
-    def get_pieces(self):
+    @property
+    def pieces(self):
+        """Number of pieces, -1 if the instance gives processing times instead."""
         return self._pieces
 
-    def get_processing_times(self):
+    @property
+    def processing_times(self):
+        """Minutes on each of the usable machines, in the same order, or None if they follow from the pieces."""
         return self._processing_times
+
+    get_job_id = deprecated_getter(job_id)
+    get_task_id = deprecated_getter(task_id)
+    get_sequence = deprecated_getter(sequence)
+    get_usable_machines = deprecated_getter(usable_machines)
+    get_pieces = deprecated_getter(pieces)
 
     def __eq__(self, other):
         return (
-            self._job_id == other.get_job_id()
-            and self._task_id == other.get_task_id()
-            and self._sequence == other.get_sequence()
-            and np.array_equal(self._usable_machines, other.get_usable_machines())
+            self._job_id == other.job_id
+            and self._task_id == other.task_id
+            and self._sequence == other.sequence
+            and np.array_equal(self._usable_machines, other.usable_machines)
         )  # note pieces and processing times are omitted
 
     def __str__(self):
         return f'[{self._job_id}, {self._task_id}, {self._sequence}, {self._usable_machines}, {self._pieces}]'
 
 
-class Job:
+class Job(HasDeprecatedGetters):
     """
     Job ADT.
 
@@ -91,30 +112,58 @@ class Job:
         self._tasks = []
         self._max_sequence = 0
 
-    def set_max_sequence(self, max_sequence):
-        self._max_sequence = max_sequence
-
-    def get_max_sequence(self):
-        return self._max_sequence
-
-    def get_tasks(self):
-        return self._tasks
-
-    def get_task(self, task_id):
-        return self._tasks[task_id]
-
-    def get_job_id(self):
+    @property
+    def job_id(self):
+        """ID of this Job."""
         return self._job_id
 
-    def get_number_of_tasks(self):
+    @property
+    def tasks(self):
+        """List of the Tasks of this Job. A Task is at the position of its task ID."""
+        return self._tasks
+
+    @property
+    def number_of_tasks(self):
+        """Number of Tasks of this Job."""
         return len(self._tasks)
 
-    def __eq__(self, other):
-        return (
-            self._job_id == other.get_job_id()
-            and self._max_sequence == other.get_max_sequence()
-            and self._tasks == other.get_tasks()
+    @property
+    def max_sequence(self):
+        """Highest sequence number of the Tasks. It is not computed from tasks, so set it after adding a Task."""
+        return self._max_sequence
+
+    @max_sequence.setter
+    def max_sequence(self, max_sequence):
+        self._max_sequence = max_sequence
+
+    def get_task(self, task_id):
+        """
+        Gets the Task with task id = task_id.
+
+        :type task_id: int
+        :param task_id: id of the Task to get
+
+        :rtype: Task
+        :returns: Task with id = task_id
+        """
+        return self._tasks[task_id]
+
+    get_job_id = deprecated_getter(job_id)
+    get_tasks = deprecated_getter(tasks)
+    get_number_of_tasks = deprecated_getter(number_of_tasks)
+    get_max_sequence = deprecated_getter(max_sequence)
+
+    def set_max_sequence(self, max_sequence):
+        """Deprecated, assign to the property max_sequence."""
+        warnings.warn(
+            'Job.set_max_sequence() is deprecated, assign to the property max_sequence',
+            DeprecationWarning,
+            stacklevel=2,
         )
+        self.max_sequence = max_sequence
+
+    def __eq__(self, other):
+        return self._job_id == other.job_id and self._max_sequence == other.max_sequence and self._tasks == other.tasks
 
 
 class Data(ABC):
@@ -220,7 +269,7 @@ class Data(ABC):
         )
 
         for job in self.jobs:
-            for task in job.get_tasks():
+            for task in job.tasks:
                 result += str(task) + '\n'
 
         if self.sequence_dependency_matrix is not None:
@@ -455,8 +504,8 @@ class SpreadsheetData(Data):
             self.sequence_dependency_matrix = np.zeros((num_tasks, num_tasks), dtype=np.intc)
 
         self.total_number_of_jobs = len(self.jobs)
-        self.total_number_of_tasks = sum(len(job.get_tasks()) for job in self.jobs)
-        self.max_tasks_for_a_job = max(job.get_number_of_tasks() for job in self.jobs)
+        self.total_number_of_tasks = sum(len(job.tasks) for job in self.jobs)
+        self.max_tasks_for_a_job = max(job.number_of_tasks for job in self.jobs)
         self.total_number_of_machines = self.machine_speeds.shape[0]
 
         self.job_task_index_matrix = np.full((self.total_number_of_jobs, self.max_tasks_for_a_job), -1, dtype=np.intc)
@@ -470,23 +519,21 @@ class SpreadsheetData(Data):
         # process all job-tasks
         task_index = 0
         for job in self.jobs:
-            for task in job.get_tasks():
+            for task in job.tasks:
                 # create mapping of (job id, task id) to index
-                self.job_task_index_matrix[job.get_job_id(), task.get_task_id()] = task_index
+                self.job_task_index_matrix[job.job_id, task.task_id] = task_index
 
                 # create row in usable_machines_matrix
-                self.usable_machines_matrix[task_index] = np.resize(
-                    task.get_usable_machines(), self.total_number_of_machines
-                )
+                self.usable_machines_matrix[task_index] = np.resize(task.usable_machines, self.total_number_of_machines)
 
                 # create row in task_processing_times
-                machines = task.get_usable_machines()
-                if task.get_processing_times() is None:
+                machines = task.usable_machines
+                if task.processing_times is None:
                     self.task_processing_times_matrix[task_index, machines] = (
-                        task.get_pieces() / self.machine_speeds[machines]
+                        task.pieces / self.machine_speeds[machines]
                     )
                 else:
-                    self.task_processing_times_matrix[task_index, machines] = task.get_processing_times()
+                    self.task_processing_times_matrix[task_index, machines] = task.processing_times
 
                 task_index += 1
 
@@ -581,12 +628,12 @@ class SpreadsheetData(Data):
         for row_number, (_, row) in enumerate(job_tasks_df.iterrows(), first_row):
             where = f'{name}, row {row_number} (Job {row["Job"]}, Task {row["Task"]})'
             task = self._read_task(row, where)
-            job_id, task_id = task.get_job_id(), task.get_task_id()
+            job_id, task_id = task.job_id, task.task_id
 
             # Jobs and tasks are looked up by position, and so are their setup times. Sorting the rows here would
             # not help: nothing tells whether the setup times are in the order of the rows or in sorted order.
             if self.jobs:
-                last_job_id, next_task_id = len(self.jobs) - 1, self.jobs[-1].get_number_of_tasks()
+                last_job_id, next_task_id = len(self.jobs) - 1, self.jobs[-1].number_of_tasks
                 expected = [(last_job_id, next_task_id), (last_job_id + 1, 0)]
             else:
                 expected = [(0, 0)]
@@ -601,7 +648,7 @@ class SpreadsheetData(Data):
             if task_id == 0:
                 self.jobs.append(Job(job_id))
 
-            for machine in task.get_usable_machines():
+            for machine in task.usable_machines:
                 if not 0 <= machine < num_machines:
                     raise ValueError(
                         f'{where}: Usable_Machines contains machine {machine}, '
@@ -609,11 +656,11 @@ class SpreadsheetData(Data):
                     )
 
             # update job's max sequence number
-            if task.get_sequence() > self.get_job(job_id).get_max_sequence():
-                self.get_job(job_id).set_max_sequence(task.get_sequence())
+            if task.sequence > self.get_job(job_id).max_sequence:
+                self.get_job(job_id).max_sequence = task.sequence
 
             # append task to associated job.tasks list
-            self.get_job(job_id).get_tasks().append(task)
+            self.get_job(job_id).tasks.append(task)
 
         self._check_sequences(name, first_row)
 
@@ -633,10 +680,10 @@ class SpreadsheetData(Data):
         """
         row_number = first_row
         for job in self.jobs:
-            sequences = {task.get_sequence() for task in job.get_tasks()}
-            for task in job.get_tasks():
-                sequence = task.get_sequence()
-                where = f'{name}, row {row_number} (Job {job.get_job_id()}, Task {task.get_task_id()})'
+            sequences = {task.sequence for task in job.tasks}
+            for task in job.tasks:
+                sequence = task.sequence
+                where = f'{name}, row {row_number} (Job {job.job_id}, Task {task.task_id})'
                 if sequence < 0:
                     raise ValueError(f'{where}: Sequence is {sequence}, expected 0 or higher')
                 if sequence > 0 and sequence - 1 not in sequences:
@@ -661,7 +708,7 @@ class SpreadsheetData(Data):
 
         :returns: None
         """
-        job_tasks = [(job.get_job_id(), task.get_task_id()) for job in self.jobs for task in job.get_tasks()]
+        job_tasks = [(job.job_id, task.task_id) for job in self.jobs for task in job.tasks]
         num_rows, num_columns = len(seq_dep_matrix_df), len(seq_dep_matrix_df.columns) - 1
         if (num_rows, num_columns) != (len(job_tasks), len(job_tasks)):
             raise ValueError(
@@ -937,7 +984,7 @@ class FJSData(Data):
 
             for task_id, (usable_machines, processing_times) in enumerate(tasks):
                 # the tasks of a job run in the order of their ids
-                job.get_tasks().append(Task(job_id, task_id, task_id, usable_machines, -1, processing_times))
+                job.tasks.append(Task(job_id, task_id, task_id, usable_machines, -1, processing_times))
 
                 self.task_processing_times_matrix[task_index, usable_machines] = processing_times
                 self.usable_machines_matrix[task_index] = np.resize(
@@ -946,4 +993,4 @@ class FJSData(Data):
                 self.job_task_index_matrix[job_id, task_id] = task_index
                 task_index += 1
 
-            job.set_max_sequence(len(tasks) - 1)
+            job.max_sequence = len(tasks) - 1
