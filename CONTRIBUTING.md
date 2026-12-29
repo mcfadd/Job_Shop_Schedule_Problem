@@ -5,6 +5,11 @@ Before suggesting a new change please see the [open issues](https://github.com/m
 When contributing to this repository, discuss the change you wish to make via issue,
 email, or pull request conversation.
 
+[ROADMAP.md](https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/ROADMAP.md) lists known weaknesses and
+improvements that would be welcome, each small enough for one pull request.
+[CLAUDE.md](https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/CLAUDE.md) is written for AI coding agents,
+but it is also the quickest overview of the code base, the commands and the pitfalls for a human contributor.
+
 If you would like to become a collaborator so you have direct write access, contact the repository owner at mrfadd8@gmail.com
 
 ### Code of Conduct
@@ -54,9 +59,11 @@ Every pull request runs two GitHub Actions workflows:
 - [Wheels](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/wheels.yml) builds a wheel for every
   supported platform with [cibuildwheel](https://cibuildwheel.pypa.io/) and runs the unit tests against each installed wheel.
 
-To run the same lint check locally:
+To run the checks locally, install everything they need and see the command table in
+[CLAUDE.md](https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/CLAUDE.md):
 
 ```bash
-pip install -e ".[test,lint]"
+pip install -e ".[dev]"
 ruff check .
+pytest
 ```
