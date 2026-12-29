@@ -189,12 +189,12 @@ def _assign_job_colors(operations: list[Operation], num_jobs: int, highlighted: 
 
 def _check_output_path(output_path: StrPath, file_ext: str) -> Path:
     """
-    Creates the output path if it doesnt exist.
+    Creates the folder of an output file if it does not exist, and gives the file its extension.
 
-    :param output_path: the output path to create
-    :param file_ext: file extension of the output path
+    :param output_path: path to the output file, which is not created
+    :param file_ext: extension that the file has to have, e.g. .html
 
-    :returns: the output path with the file extension
+    :returns: the output path, with the extension in place of another one
     """
     output_path = Path(output_path)
     if not output_path.parent.exists():
@@ -215,7 +215,7 @@ def create_schedule_xlsx_file(
     continuous: bool = False,
 ) -> None:
     """
-    Creates an excel file in the output_dir directory that contains the schedule for each machine of the solution parameter.
+    Creates an excel file that contains the schedule for each machine of the solution parameter.
 
     :param solution: solution to create a schedule for
     :param output_path: path to the excel file to create
@@ -294,19 +294,20 @@ def create_gantt_chart(
     highlight_jobs: Iterable[AnyInt] | None = None,
 ) -> None:
     """
-    Creates a gantt chart html file of the solution parameters in the output_dir directory if iplot_bool is false,
-    else it plots a gantt chart of the solution parameter in an ipyton notebook.
+    Creates a gantt chart html file of the solution parameter if iplot_bool is false,
+    else it plots a gantt chart of the solution parameter in an ipython notebook.
 
-    :param solution: solution to create a schedule for
-    :param output_path: path to the gantt chart file to create
+    :param solution: solution to create a gantt chart for
+    :param output_path: path to the gantt chart html file to create, not used if iplot_bool is true
     :param title: name of the gantt chart
     :param start_date: date to start the schedule from, defaults to today
     :param start_time: start time of the work day
     :param end_time: end time of the work day, on the next day if it is earlier than start_time
-    :param iplot_bool: if true plots the gantt chart in an ipyton notebook
+    :param iplot_bool: if true plots the gantt chart in an ipython notebook
     :param auto_open: if true the gantt chart html file is automatically opened in a browser
     :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
-    :param include_plotlyjs: True, 'cdn' or 'directory', see Solution.create_gantt_chart_html_file
+    :param include_plotlyjs: True, 'cdn' or 'directory', see Solution.create_gantt_chart_html_file. Not used if
+        iplot_bool is true.
     :param highlight_jobs: ids of the jobs to highlight, see Solution.create_gantt_chart_figure
 
     :raise: ValueError if include_plotlyjs has another value or highlight_jobs has an id that is not in the data

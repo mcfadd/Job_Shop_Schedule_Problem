@@ -34,12 +34,12 @@ class SolutionFactory:
     the original.
 
     :param data: JSSP instance data
-    :param seed: seed of the random number generator, None takes entropy from the operating system
+    :param seed: seed of the random number generator, None takes entropy from the operating system. A search passes its
+        own generator, which the factory then draws from.
     """
 
     def __init__(self, data: Data, seed: Seed | Rng = None) -> None:
         self.jssp_instance_data = data
-        # a search hands over its own generator instead of a seed for the solutions that it needs on its way
         self._rng = seed if isinstance(seed, Rng) else Rng(seed)
 
     def get_n_solutions(self, n: int) -> list[Solution]:
@@ -288,6 +288,13 @@ class _JobTaskHeap(Heap[Any]):
 
 
 class TaskWrapper:
+    """
+    Compares Tasks by their average processing time on the machines that can run them, for _JobTaskHeap.
+
+    :param data: JSSP instance data
+    :param val: the Task
+    """
+
     def __init__(self, data: Data, val: Task) -> None:
         self.data = data
         self.val = val

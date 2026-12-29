@@ -52,12 +52,12 @@ def get_stop_condition(
     Gets a function for checking the stopping condition of an optimization function.
 
     :param time_condition: If True then runtime is used as the stopping condition
-    :param runtime: number of seconds that the optimization function should run for
-    :param max_iterations: maximum number of iterations that the optimization function should execute
+    :param runtime: number of seconds that the optimization function should run for, not used if time_condition is false
+    :param max_iterations: maximum number of iterations that the optimization function should execute, not used if
+        time_condition is true
 
-    :returns: function which returns True if the stopping condition is met
+    :returns: function which takes the number of iterations so far and returns True if the stopping condition is met
     """
-    # only the one that time_condition asks for has to be a number
     if time_condition:
         stop_time = time.time() + cast(float, runtime)
 

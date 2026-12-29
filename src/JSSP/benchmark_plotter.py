@@ -129,7 +129,7 @@ def output_benchmark_results(
     :param ts_agent_list: list of TabuSearchAgent instances to output the benchmark results for
     :param ga_agent: GeneticAlgorithmAgent instance to output the benchmark results for
     :param output_dir: path to the output directory to place the html files into
-    :param title: name of the benchmark run, default to current datetime
+    :param title: name of the benchmark run, defaults to "Benchmark Run" and the current date and time
     :param auto_open: if true the benchmark output is automatically opened in a browser
     :param include_plotlyjs: True, 'cdn' or 'directory', see Solver.output_benchmark_results
 
@@ -216,13 +216,12 @@ def _create_ts_plots(
     ts_agent_list: Sequence[TabuSearchAgent], output_directory: Path, include_plotlyjs: IncludePlotlyjs
 ) -> None:
     """
-    Formats TS benchmark results in an html file & creates plots (html files).
+    Creates the plots (html files) of the TS benchmark results, and the gantt chart (html file) and the schedule (excel
+    file) of the best solution.
 
     :param ts_agent_list: list of TabuSearchAgent instances to output the benchmark results for
-    :param output_directory: path to the directory to place the html files containing plots into
+    :param output_directory: path to the directory to place the files into
     :param include_plotlyjs: True, 'cdn' or 'directory', see Solver.output_benchmark_results
-
-    :returns: html containing benchmark results
     """
 
     # create traces for plots
@@ -265,13 +264,12 @@ def _create_ga_plots(
     ga_agent: GeneticAlgorithmAgent, output_directory: Path, include_plotlyjs: IncludePlotlyjs
 ) -> None:
     """
-    Formats GA benchmark results in an html file & creates plots (html files).
+    Creates the plot (html file) of the GA benchmark results, and the gantt chart (html file) and the schedule (excel
+    file) of the best solution.
 
     :param ga_agent: GeneticAlgorithmAgent instance to output the benchmark results for
-    :param output_directory: path to the directory to place the html files containing plots
+    :param output_directory: path to the directory to place the files into
     :param include_plotlyjs: True, 'cdn' or 'directory', see Solver.output_benchmark_results
-
-    :returns: html containing benchmark results
     """
 
     # create trace for plot
@@ -303,7 +301,7 @@ def _make_ts_traces(
 
     :param ts_agent_list: list of TabuSearchAgent instances to make traces and layouts for
 
-    :returns: list of traces and layouts
+    :returns: the traces and the layout of the plot of the makespans, of the evaluations and of the tabu moves
     """
     makespans, evaluations, tabu_moves = [], [], []
     for ts_agent in ts_agent_list:
@@ -487,11 +485,11 @@ def _thin_out(
 
 def _make_ga_traces(ga_agent: GeneticAlgorithmAgent) -> tuple[list[go.Scatter], _Layout]:
     """
-    Makes and returns traces and layouts of the benchmark results of ga_agent.
+    Makes and returns the traces and the layout of the benchmark results of ga_agent.
 
-    :param ga_agent: GeneticAlgorithmAgent instance to make traces and layouts for
+    :param ga_agent: GeneticAlgorithmAgent instance to make the traces for
 
-    :returns: tuple containing (trace, layout)
+    :returns: the traces and the layout of the plot of the makespans
     """
     # create traces for plot
     makespans_traces = [

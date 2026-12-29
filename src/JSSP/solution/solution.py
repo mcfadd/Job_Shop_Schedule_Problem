@@ -23,8 +23,16 @@ class Operation:
     An operation of a schedule with its calendar times.
 
     The setup starts at setup_start_time and ends at setup_end_time, which is also when the run starts.
-    The run ends at runtime_end_time. setup and runtime are in minutes. wait is the time in minutes that the machine
-    is idle before the setup starts, which includes the time outside the working hours.
+    The run ends at runtime_end_time.
+
+    :param job_id: job id of the job-task
+    :param task_id: task id of the job-task
+    :param machine: id of the machine that it runs on
+    :param wait: minutes that the machine is idle before the setup starts, which includes the time outside the working
+        hours
+    :param setup: setup time in minutes
+    :param runtime: run time in minutes
+    :param start_time: start of the setup
     """
 
     def __init__(
@@ -82,8 +90,12 @@ class Solution:
     """
     Solution class which is composed of a 2d nparray of operations where
     an operation is a 1d nparray in the form [job_id, task_id, sequence, machine],
-    a 1d nparray memory view of machine makespan times,
+    the makespan times of the machines,
     and the makespan time.
+
+    The operations have to be feasible: every operation of the data exactly once, each with the sequence number of its
+    task and on a machine that can run it, the operations of a job in the order of their sequence numbers, and no
+    operation directly after one on its machine that the setup times do not allow.
 
     Two Solutions are equal if their operations are: the same rows in the same order. Equal Solutions have the same
     hash, so Solutions can be put in a set and used as keys of a dict. For that the operations of a Solution do not
@@ -92,6 +104,11 @@ class Solution:
 
     :param data: JSSP instance data
     :param operation_2d_array: 2d nparray of operations
+
+    :raise: InfeasibleSolutionException if the solution is infeasible
+    :raise: ValueError if an operation has fewer than 4 numbers
+    :raise: IncompleteSolutionException if the solution is incomplete, i.e. it has another number of operations than
+        the data
     """
 
     data: Data
@@ -107,23 +124,6 @@ class Solution:
     _hash: int | None
 
     def __init__(self, data: Data, operation_2d_array: IntcArray) -> None:
-        """
-        Initializes an instance of Solution.
-
-        First it checks if the operation_2d_array parameter is feasible,
-        then it computes the nparray of machine makespan times and the makespan time of the Solution.
-
-        A feasible solution has every operation of the data exactly once, each with the sequence number of its task and
-        on a machine that can run it, the operations of a job in the order of their sequence numbers, and no operation
-        directly after one on its machine that the setup times do not allow.
-
-        :raise: InfeasibleSolutionException if solution is infeasible
-        :raise: ValueError if an operation has fewer than 4 numbers
-        :raise: IncompleteSolutionException if solution is incomplete, i.e. it has another number of operations than
-            the data
-
-        See help(Solution)
-        """
         if operation_2d_array.shape[0] != data.total_number_of_tasks:
             raise IncompleteSolutionException(
                 f'Incomplete Solution of size {operation_2d_array.shape[0]}. Should be {data.total_number_of_tasks}'
@@ -323,7 +323,8 @@ class Solution:
 
         See get_operation_list_for_machine for how operations are placed within the working hours.
 
-        :param output_path: path to the excel file to create
+        :param output_path: path to the excel file to create. Folders that do not exist are created too, and another
+            extension than .xlsx is replaced.
         :param start_date: date to start the schedule from, defaults to today
         :param start_time: start time of the work day
         :param end_time: end time of the work day, on the next day if it is earlier than start_time
@@ -451,7 +452,8 @@ class Solution:
         For the address of another copy of plotly.js use the figure:
         create_gantt_chart_figure().write_html(output_path, include_plotlyjs='https://...').
 
-        :param output_path: path to the gantt chart html file to create
+        :param output_path: path to the gantt chart html file to create. Folders that do not exist are created too, and
+            another extension than .html is replaced.
         :param title: name of the gantt chart
         :param start_date: date to start the schedule from, defaults to today
         :param start_time: start time of the work day
@@ -486,7 +488,7 @@ class Solution:
         machines: Container[AnyInt] | None = None,
     ) -> list[Operation]:
         """
-        Gets a list of Operations for a machine or set of machines.
+        Gets a list of Operations with their calendar times, for all machines or for some of them.
 
         The operations are scheduled in the order of this Solution. Each one starts as soon as its machine is free and
         all operations of its job with a lower sequence number are finished. If continuous is false it is also kept
@@ -507,9 +509,9 @@ class Solution:
         :param start_time: start time of the work day
         :param end_time: end time of the work day, on the next day if it is earlier than start_time
         :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
-        :param machines: list of machine ids, or None
+        :param machines: ids of the machines, None for all of them
 
-        :returns: list of Operations
+        :returns: list of Operations in the order of this Solution
         """
         if start_date is None:
             # resolved here, at call time: a default of datetime.date.today() in the signature

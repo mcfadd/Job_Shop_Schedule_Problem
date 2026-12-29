@@ -41,11 +41,6 @@ class Task(HasDeprecatedGetters):
         pieces: int,
         processing_times: Sequence[float] | None = None,
     ) -> None:
-        """
-        Initializes an instance of Task.
-
-        See help(_Task)
-        """
         self._job_id = job_id
         self._task_id = task_id
         self._sequence = sequence
@@ -109,11 +104,6 @@ class Job(HasDeprecatedGetters):
     """
 
     def __init__(self, job_id: int) -> None:
-        """
-        Initializes an instance of Job.
-
-        See help(_Job)
-        """
         self._job_id = job_id
         self._tasks: list[Task] = []
         self._max_sequence = 0
@@ -158,7 +148,11 @@ class Job(HasDeprecatedGetters):
     get_max_sequence = deprecated_getter(max_sequence)
 
     def set_max_sequence(self, max_sequence: int) -> None:
-        """Deprecated, assign to the property max_sequence."""
+        """
+        Deprecated, assign to the property max_sequence.
+
+        :param max_sequence: highest sequence number of the Tasks
+        """
         warnings.warn(
             'Job.set_max_sequence() is deprecated, assign to the property max_sequence',
             DeprecationWarning,
@@ -186,22 +180,22 @@ class Data(ABC):
         not_read_yet: Any = None
 
         self.sequence_dependency_matrix: IntcArray = not_read_yet
-        '2d nparray of sequence dependency matrix'
+        'setup times in minutes, see get_setup_time for the rows and columns, -1 means not allowed'
 
         self.job_task_index_matrix: IntcArray = not_read_yet
-        '2d nparray of (job, task): index mapping'
+        'index of a job-task in the other matrices, by job id and task id, -1 if the job has no such task'
 
         self.usable_machines_matrix: IntcArray = not_read_yet
-        '2d nparray of usable machines'
+        'usable machines of every job-task, repeated from the start until there is one value for each machine'
 
         self.task_processing_times_matrix: FloatArray = not_read_yet
-        '2d nparray of task processing times on machines'
+        'minutes of every job-task (row) on every machine (column), -1 if the machine cannot run it'
 
         self.machine_speeds: FloatArray | None = None
-        '1d nparray of machine speeds'
+        'run speeds of the machines, None for a .fjs file, which has processing times'
 
         self.jobs: list[Job] = []
-        'list of all Job instances'
+        'all Jobs, each at the position of its job id'
 
         self.total_number_of_jobs = 0
         self.total_number_of_tasks = 0
@@ -229,7 +223,7 @@ class Data(ABC):
         :param job2_id: job id of the previous job-task on the machine, negative if there is none
         :param job2_task_id: task id of the previous job-task on the machine, negative if there is none
 
-        :returns: setup time in minutes
+        :returns: setup time in minutes, -1 if this order is not allowed
         """
         if min(job1_id, job1_task_id, job2_id, job2_task_id) < 0:
             return 0
@@ -247,7 +241,7 @@ class Data(ABC):
         :param task_id: task id
         :param machine: id of machine
 
-        :returns: run time
+        :returns: run time in minutes, -1 if the machine cannot run the job-task
         """
         runtime: float = self.task_processing_times_matrix[self.job_task_index_matrix[job_id, task_id], machine]
         return runtime
@@ -403,7 +397,7 @@ def _load_table(
     """
     Returns a data frame, and what to call it and its first row in an error message.
 
-    :param source: path to a csv or xlsx file, or a Dataframe
+    :param source: path to a csv or xlsx file, or a DataFrame
     :param parameter: name of the parameter that the source was passed as
     :param columns: names of the columns that the table has to have
 
@@ -449,10 +443,23 @@ class SpreadsheetData(Data):
     - setup times are not negative, except for -1, which means not allowed
     - there is one row and one column of setup times for each job-task
 
-    :param seq_dep_matrix: path to the csv or xlsx file or a Dataframe containing the sequence dependency setup times
-    :param machine_speeds: path to the csv or xlsx file or a Dataframe containing all of the machine speeds
-    :param job_tasks: path to the csv or xlsx file or a Dataframe containing all of the job-tasks
+    :param seq_dep_matrix: path to the csv or xlsx file or a DataFrame containing the sequence dependency setup times,
+        None if all setup times are 0 minutes
+    :param machine_speeds: path to the csv or xlsx file or a DataFrame containing all of the machine speeds
+    :param job_tasks: path to the csv or xlsx file or a DataFrame containing all of the job-tasks
+
+    :raise: ValueError if the input breaks one of the rules
+    :raise: UnsupportedFileTypeException if a file has another extension than .csv or .xlsx
     """
+
+    machine_speeds_df: pd.DataFrame
+    'table of the machine speeds as it was read'
+
+    job_tasks_df: pd.DataFrame
+    'table of the job-tasks as it was read'
+
+    seq_dep_matrix_df: pd.DataFrame | None
+    'table of the setup times as it was read, None if there is none'
 
     def __init__(
         self,
@@ -460,22 +467,9 @@ class SpreadsheetData(Data):
         machine_speeds: StrPath | pd.DataFrame,
         job_tasks: StrPath | pd.DataFrame,
     ) -> None:
-        """
-        Initializes all of the static data from the csv files.
-
-        See help(SpreadsheetData) for the rules that the input has to follow.
-
-        :param seq_dep_matrix: path to the csv or xlsx file or a Dataframe containing the sequence dependency setup times.
-        If this param is None, then it is assumed that all setup times are 0 minutes.
-        :param machine_speeds: path to the csv or xlsx file or a Dataframe containing all of the machine speeds
-        :param job_tasks: path to the csv or xlsx file or a Dataframe containing all of the job-tasks
-
-        :raise: ValueError if the input breaks one of the rules
-        :raise: UnsupportedFileTypeException if a file has another extension than .csv or .xlsx
-        """
         super().__init__()
+        # Not None here. In the body of the class Sphinx would take this for the type of the parameter.
         self.machine_speeds: FloatArray
-        self.seq_dep_matrix_df: pd.DataFrame | None
 
         # every table is checked against the ones before it
         self.machine_speeds_df, name, first_row = _load_table(machine_speeds, 'machine_speeds', ['Machine', 'RunSpeed'])
@@ -895,16 +889,11 @@ class FJSData(Data):
     - processing times are integers that are not negative
 
     :param input_file: path to the fjs file to read the data from
+
+    :raise: ValueError if the file breaks one of the rules
     """
 
     def __init__(self, input_file: StrPath) -> None:
-        """
-        Initializes all of the static data from a fjs file.
-
-        :param input_file: path to the fjs file to read the data from
-
-        :raise: ValueError if the file breaks one of the rules
-        """
         super().__init__()
         self.fjs_file_path = Path(input_file)
         self.total_number_of_machines, jobs = _read_fjs(self.fjs_file_path)
