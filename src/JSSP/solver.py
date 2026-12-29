@@ -536,7 +536,8 @@ class Solver:
             print(f'stopping_condition = {stopping_condition} {"seconds" if time_condition else "iterations"}')
             print('time_condition =', time_condition)
             print('population_size =', population_size)
-            print('selection_method =', selection_method_enum.__name__)
+            # not every callable has a __name__, e.g. functools.partial objects do not
+            print('selection_method =', getattr(selection_method_enum, '__name__', selection_method_enum))
             print('mutation_probability =', mutation_probability)
             if selection_method_enum is genetic_algorithm.GASelectionEnum.TOURNAMENT:
                 print('selection_size =', selection_size)
