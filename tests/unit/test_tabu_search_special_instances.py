@@ -115,6 +115,7 @@ def search(search_process):
             }
             assert len(schedules) == len(agent.all_solutions)
             assert agent.min_makespan_coordinates[1] == agent.best_solution.makespan
+            assert agent.neighborhood_size_v_iter.max() <= max(agent.neighborhood_size, 2)
         assert agents[0].benchmark_iterations == ITERATIONS
         assert agents[1].benchmark_iterations > 0
         return agents[0]
@@ -168,6 +169,18 @@ def test_single_job_without_a_choice_of_machines(tmp_path, search):
 
     assert agent.all_solutions == [agent.initial_solution]
     assert agent.best_solution.makespan == 5
+
+
+def test_probability_of_zero_keeps_every_operation_on_its_machine(tmp_path, search):
+    """No operation can move on its own machine, which is where the search tries a random move."""
+    job_tasks = [(0, task, task, [0, 1], 30) for task in range(4)]
+    files = write_instance(tmp_path, job_tasks, speeds=[10, 30])
+
+    agent = search(files, [[0, task, task, 0] for task in range(4)], probability_change_machine=0)
+
+    # the other machine would be three times as fast
+    assert agent.all_solutions == [agent.initial_solution]
+    assert (agent.seed_solution_makespan_v_iter == 12).all()
 
 
 def test_one_machine(tmp_path, search):
@@ -301,7 +314,9 @@ def test_setup_times_example(search):
     assert agent.best_solution.makespan < agent.initial_solution.makespan
 
 
-@pytest.mark.parametrize('parameters', [{'tabu_list_size': 0}, {'neighborhood_size': 1}, {'reset_threshold': 0}])
+@pytest.mark.parametrize(
+    'parameters', [{'tabu_list_size': 0}, {'neighborhood_size': 1}, {'reset_threshold': 0}], ids=str
+)
 def test_smallest_parameters(tmp_path, search, parameters):
     agent = search(write_random_instance(tmp_path, 3), **parameters)
 

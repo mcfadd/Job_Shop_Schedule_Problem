@@ -12,8 +12,9 @@ from JSSP import FJSData, SolutionFactory, SpreadsheetData
 from JSSP._rng import Rng
 from JSSP.exception import InfeasibleSolutionException
 from JSSP.solution import Solution
+from JSSP.solution._makespan import compute_machine_makespans
 from JSSP.tabu_search._critical_path import CriticalPathSearch
-from tests.made_up_instances import write_random_instance
+from tests.made_up_instances import write_instance, write_random_instance
 from tests.util import fjs_data
 
 
@@ -261,6 +262,96 @@ def test_same_seed_gives_the_same_search(mk01):
     second.run(80)
 
     np.testing.assert_array_equal(first.operations(), second.operations())
+
+
+def get_critical_operations(data, operations):
+    """An operation is on a longest path if the makespan grows with its processing time."""
+    makespan = Solution(data, operations).makespan
+    critical = []
+    for job, task, _, machine in operations:
+        op = data.job_task_index_matrix[job, task]
+        processing_times = data.task_processing_times_matrix.copy()
+        processing_times[op, machine] += 0.25
+        machine_makespans = compute_machine_makespans(
+            operations, processing_times, data.sequence_dependency_matrix, data.job_task_index_matrix
+        )
+        if max(machine_makespans) == pytest.approx(makespan + 0.25, rel=1e-12):
+            critical.append(op)
+    return critical
+
+
+def get_position(machine_sequences, op):
+    for machine, sequence in enumerate(machine_sequences):
+        if op in sequence:
+            index = sequence.index(op)
+            return machine, sequence[index - 1] if index > 0 else -1
+
+
+def without(machine_sequences, op):
+    return [[other for other in sequence if other != op] for sequence in machine_sequences]
+
+
+@pytest.mark.parametrize('seeds', [range(1, 11), range(11, 21), range(21, 31)], ids=str)
+def test_every_move_is_the_best_one_of_a_critical_operation(mk01, seeds):
+    """
+    Without a tabu rule and without a limit, no other place of the operation that moves gives a shorter schedule.
+    The search looks at an interval of every machine only, insertions_of at all places. An interval that is too small by
+    one place shows in few of the moves, so this takes many searches.
+    """
+    for seed in seeds:
+        initial_solution = SolutionFactory(mk01, seed=seed).get_solution()
+        search = CriticalPathSearch(mk01, initial_solution.operation_2d_array, Rng(seed), 1, 0, 100_000, 1.0, 0)
+        check_moves(mk01, search, iterations=20)
+
+
+def check_moves(data, search, iterations):
+    for _ in range(iterations):
+        before, makespan = search.machine_sequences(), search.makespan
+        listed = {op: search.insertions_of(op) for op in get_critical_operations(data, search.operations())}
+        search.run(1)
+        after = search.machine_sequences()
+
+        # Every operation that this may have been the move of. If two neighbors swap their places, it is one of the two.
+        moved = [op for op in listed if after != before and without(after, op) == without(before, op)]
+        assert moved
+        best_makespans = []
+        for op in moved:
+            machine, _ = get_position(before, op)
+            # The best place of its own machine may be the one where the operation is now, which it cannot get again.
+            best_makespans.append(
+                min(
+                    (bound for (other, _), (_, bound) in listed[op].items() if other != machine or bound < makespan),
+                    default=search.makespan,
+                )
+            )
+        assert search.makespan <= max(best_makespans) * (1 + 1e-9)
+
+
+def test_tabu_rule_keeps_the_search_from_going_in_circles(mk01):
+    def count_schedules(tabu_list_size):
+        search, _ = make_search(mk01, tabu_list_size=tabu_list_size)
+        schedules = set()
+        for _ in range(300):
+            search.run(1)
+            schedules.add(str(search.machine_sequences()))
+        return len(schedules)
+
+    # 71 and 293 when this was written
+    assert count_schedules(0) < 150 < 250 < count_schedules(20)
+
+
+@pytest.mark.parametrize('change', ['repeated', 'job', 'task'])
+def test_initial_solution_without_every_operation(tmp_path, change):
+    """
+    A search that took one of these lists would read uninitialized memory: the operation that is missing would get a
+    place at the end of the first machine, so that the schedule looks complete.
+    """
+    data = SpreadsheetData(*write_instance(tmp_path, [(job, 0, 0, [0, 1, 2], 10) for job in range(4)], [1, 1, 1]))
+    operations = np.array([[0, 0, 0, 0], [1, 0, 0, 1], [2, 0, 0, 1], [3, 0, 0, 2]], dtype=np.intc)
+    operations[3, :2] = {'repeated': (1, 0), 'job': (-1, 0), 'task': (3, -1)}[change]
+
+    with pytest.raises(ValueError, match='every operation exactly once'):
+        CriticalPathSearch(data, operations, Rng(1), 1, 20, 200, 0.8, 100)
 
 
 def test_initial_solution_on_a_machine_that_the_task_cannot_use(mk01):

@@ -131,6 +131,10 @@ cdef class CriticalPathSearch:
         cdef int n = self.P.shape[0], m = self.P.shape[1], row, i, k
         if ops.ndim != 2 or ops.shape[0] != n or ops.shape[1] != 4:
             raise ValueError(f'the initial solution has to have {n} operations of 4 numbers, not {ops.shape}')
+        # an op that is missing would leave its row in rows uninitialized
+        if np.any(ops[:, :2] < 0) \
+                or not np.array_equal(np.sort(np.asarray(index)[ops[:, 0], ops[:, 1]]), np.arange(n)):
+            raise ValueError('the initial solution has to have every operation exactly once')
         self.n = n
         self.n_machines = m
         self.rng = rng
@@ -507,7 +511,7 @@ cdef class CriticalPathSearch:
             schedule than v, and before the ops that end later and have a shorter way. That is the interval of
             Mastrolilli and Gambardella, who prove that it has a best position of the machine; with setup times it is
             only a filter, and if they leave it empty all positions are taken;
-            1 = every feasible position on every usable machine
+            1 = every feasible position on every usable machine, or on its own if probability_change_machine is 0
         :param limit: most positions to list
         :returns: number of positions listed
         """
@@ -524,8 +528,11 @@ cdef class CriticalPathSearch:
             return 0
         for j in range(self.ustart[v], self.ustart[v + 1]):
             k = self.ulist[j]
-            if k != cur and not everything and random_double(self.bitgen) >= self.probability_change_machine:
-                continue
+            if k != cur:
+                if not everything and random_double(self.bitgen) >= self.probability_change_machine:
+                    continue
+                if self.probability_change_machine == 0:
+                    continue
             pv = self.P[v, k]
             # positions are numbered by the number of ops of machine k (without v) before v
             lo = 0
@@ -711,14 +718,16 @@ cdef class CriticalPathSearch:
             chosen_k = tabu_k
             chosen_x = tabu_x
         if chosen_v < 0:
-            # Nothing on the path can move. The ops are tried in a row from a random one, at most as many as an
-            # iteration may evaluate: on a large instance where no op can move this would take too long otherwise.
+            # Nothing on the path can move. The ops are tried in a row from a random one, as many as there are
+            # evaluations left: on a large instance where no op can move this would take too long otherwise. There is
+            # at least one left, because the loop above leaves one for a position. The positions do not count here,
+            # one of them is drawn without a look at its value.
             v = <int> random_below(self.bitgen, self.n)
-            for i in range(self.n if self.n < self.budget else self.budget):
+            t = self.budget - evaluations
+            for i in range(self.n if self.n < t else t):
                 evaluations += 1
                 if self.without(v):
                     c = self.insertions(v, 1, self.n + self.n_machines)
-                    evaluations += c
                     if c > 0:
                         j = <int> random_below(self.bitgen, c)
                         chosen_v = v
@@ -884,7 +893,8 @@ cdef class CriticalPathSearch:
     def insertions_of(self, int op):
         """
         :returns: every feasible position of an op but the one it has, as a dict {(machine, op after which it goes or
-            -1): (longest path through the op, estimated makespan)}, or None if the op cannot be taken out
+            -1): (longest path through the op, estimated makespan)}, or None if the op cannot be taken out. Only
+            those on its own machine if probability_change_machine is 0.
         """
         if not 0 <= op < self.n:
             raise ValueError(f'there is no operation {op}')
