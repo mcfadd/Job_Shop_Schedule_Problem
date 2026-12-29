@@ -282,7 +282,7 @@ cpdef crossover(parent1, parent2, double probability_mutate, const int[:, ::1] d
     :rtype: Solution
     :returns: child Solution
     :raise: InfeasibleSolutionException if the child is infeasible
-    :raise: ValueError if the parents have fewer than two operations, or operations that are not of the same instance
+    :raise: ValueError if the parents have no operations, or operations that are not of the same instance
     """
     cdef const int[:, ::1] p1 = parent1.operation_2d_array
     cdef const int[:, ::1] p2 = parent2.operation_2d_array
@@ -292,12 +292,14 @@ cpdef crossover(parent1, parent2, double probability_mutate, const int[:, ::1] d
     cdef bitgen_t *bitgen = rng.bitgen
 
     cdef Py_ssize_t num_operations = p1.shape[0]
-    if num_operations < 2:
-        raise ValueError('crossover needs solutions with at least two operations')
+    if num_operations < 1:
+        raise ValueError('crossover needs solutions with operations')
 
     # the block is p1[block_start:block_end], it has up to num_operations - 1 operations and may be empty
-    cdef Py_ssize_t block_start = random_below(bitgen, num_operations - 1)
-    cdef Py_ssize_t block_end = block_start + <Py_ssize_t> random_below(bitgen, num_operations - block_start)
+    cdef Py_ssize_t block_start = 0, block_end = 0
+    if num_operations > 1:
+        block_start = random_below(bitgen, num_operations - 1)
+        block_end = block_start + <Py_ssize_t> random_below(bitgen, num_operations - block_start)
 
     if p2.shape[0] != num_operations or p1.shape[1] != 4 or p2.shape[1] != 4:
         raise ValueError(_NOT_THE_SAME_INSTANCE)
