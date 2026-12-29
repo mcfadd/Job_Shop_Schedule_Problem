@@ -389,9 +389,10 @@ class GeneticAlgorithmAgent:
                     not_done = False
 
                 # Deterministic crowding: each child competes with the parent that it is more similar to, and takes
-                # its place in the next generation if it is at least as good. The best two of the four took the place
-                # of both parents here before, which were often two children of the better parent. That way the whole
-                # population became copies of one solution with small differences within a few hundred generations.
+                # its place in the next generation if it is at least as good. If the best two of the four went on
+                # instead, they would often be the better parent and the child that resembles it, the other parent
+                # would be lost, and the whole population would become copies of one solution with small differences
+                # within a few hundred generations.
                 if not_done:
                     if children_resemble_own_parents(
                         parent1, parent2, child1, child2, dependency_matrix_index_encoding
@@ -401,10 +402,10 @@ class GeneticAlgorithmAgent:
                         competitions = ((child1, parent2), (child2, parent1))
 
                     for child, parent in competitions:
-                        # A child that is as good as its parent wins: the search can then cross a plateau of
-                        # solutions with the same makespan, where it used to stand still.
+                        # A child that is as good as its parent wins, so that the search can move on among equally
+                        # good solutions.
                         winner, loser = (parent, child) if parent < child else (child, parent)
-                        # no solution is in a generation twice
+                        # a solution that is in the next generation already is not added again
                         if winner in in_next_population:
                             # if both are in next_population already, add a random solution
                             winner = factory.get_solution() if loser in in_next_population else loser
