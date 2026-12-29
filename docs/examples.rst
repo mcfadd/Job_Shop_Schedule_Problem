@@ -263,9 +263,8 @@ The example below runs both algorithms on the same instance and writes a report 
     stopping_condition = 1000 iterations
     time_condition = False
     population_size = 200
-    selection_method = TOURNAMENT
+    selection_method = RANDOM
     mutation_probability = 0.8
-    selection_size = 10
     seed = 2026
 
 The report is about the searches that ran with ``benchmark=True``. If there is none, ``output_benchmark_results`` and
