@@ -9,16 +9,6 @@ Finished items are removed. The numbers of the others stay the same, because ite
 
 ## 1. Bugs
 
-### 1.2 `Data.convert_fjs_to_csv` loses processing times
-The converter writes one `Pieces` value per task (the time on the first listed machine) and gives every machine
-speed 1, so every machine ends up with the same processing time for a task.
-- Evidence: converting `Brandimarte_Mk01.fjs` and reading the csv files back changes 52 of the 115 real
-  task-machine processing times. `tests/unit/test_data.py` has a TODO that skips exactly this comparison.
-- The csv format (pieces divided by machine speed) cannot represent arbitrary per-machine times. Either make the
-  converter refuse instances it cannot represent, or extend the csv format. Do not silently produce a different instance.
-- Done when: the commented-out `assert_array_equal` on `task_processing_times_matrix` in `test_data.py` is enabled
-  and passes, or the converter raises a clear error for such instances and a test covers that.
-
 ### 1.4 Unsorted input fails with an unhelpful error
 `SpreadsheetData` needs the job-task rows sorted by (job, task) and job ids that start at 0 without gaps. Anything
 else ends in an `IndexError` deep inside, or worse, in silently wrong data.

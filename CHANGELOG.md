@@ -4,6 +4,11 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 
 ## Unreleased
 
+### Added
+
+- `jobTasks.csv` can have an optional column `Processing_Times` with the minutes on each usable machine, for
+  processing times that do not follow from pieces and run speeds. `Task.get_processing_times()` returns them.
+
 ### Changed
 
 - The verbose output and the benchmark report show the selection method as `TOURNAMENT` instead of
@@ -23,6 +28,11 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - Schedules and Gantt charts made with `continuous=False` (the default) ignored `start_time` and `end_time`.
   Operations are now kept within the working hours, an operation that is moved to the next day keeps its setup time,
   and the later tasks of its job wait for it on other machines too. The output for `continuous=True` has not changed.
+- `Data.convert_fjs_to_csv` gave every machine of a task the same processing time. Files converted with an older
+  version from an instance with different times per machine (all Brandimarte and half of the Dauzere instances in
+  `data/fjs_data`) describe a different instance and have to be converted again.
+- A list in `Usable_Machines` without its square brackets was read without its first and last character. It is now a
+  `ValueError`.
 
 ## 2.2.0 (2026-12-28)
 
