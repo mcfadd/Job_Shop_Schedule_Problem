@@ -1,5 +1,5 @@
 """
-docs/how_it_works.rst: what the page says about its example is what the package computes.
+docs/how_it_works.rst: what the page says about its example, and about what is tabu, is what the package does.
 
 tools/check_examples.py also runs the script of the page, but does not look at what it prints.
 """
@@ -11,11 +11,12 @@ import textwrap
 import numpy as np
 import pytest
 
+from JSSP import FJSData
 from JSSP._rng import Rng
 from JSSP.exception import InfeasibleSolutionException
-from JSSP.solution import Solution
+from JSSP.solution import Solution, SolutionFactory
 from JSSP.tabu_search._critical_path import CriticalPathSearch
-from tests.util import project_root
+from tests.util import fjs_data, project_root
 
 path = project_root / 'docs/how_it_works.rst'
 if not path.parent.exists():
@@ -116,3 +117,34 @@ def test_other_operations_of_the_path_have_no_better_place(page, data):
     for job, task in (0, 0), (1, 1):
         moves = search.insertions_of(data.job_task_index_matrix[job, task])
         assert all(value > 11 for value, _ in moves.values())
+
+
+@pytest.mark.parametrize('tabu_list_size', [5, 20])
+def test_operation_that_left_a_machine_does_not_come_back_while_it_is_tabu(tabu_list_size):
+    """
+    The section "What Is Tabu". Moves within a machine are not looked at, because one that swaps two neighbors can be
+    the move of either. With this instance and seed the search always finds a move that is not tabu.
+    """
+    mk06 = FJSData(fjs_data / 'Brandimarte' / 'Brandimarte_Mk06.fjs')
+    initial_solution = SolutionFactory(mk06, seed=1).get_solution()
+    search = CriticalPathSearch(mk06, initial_solution.operation_2d_array, Rng(1), 1, tabu_list_size, 300, 1.0, 0)
+
+    def get_machines():
+        return {op: machine for machine, ops in enumerate(search.machine_sequences()) for op in ops}
+
+    left_at = {}  # (operation, machine) -> last iteration that took it from there
+    iterations_until_return = []
+    for iteration in range(1000):
+        best_makespan, before = search.best_makespan, get_machines()
+        search.run(1)
+        after = get_machines()
+        for op in before:
+            if after[op] != before[op]:
+                # a move that is expected to give a new best solution is allowed although it is tabu
+                is_exception = search.best_makespan < best_makespan
+                if (op, after[op]) in left_at and not is_exception:
+                    iterations_until_return.append(iteration - left_at[op, after[op]])
+                left_at[op, before[op]] = iteration
+
+    # tabu in the next tabu_list_size iterations, allowed in the one after them
+    assert min(iterations_until_return) == tabu_list_size + 1
