@@ -223,6 +223,7 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   end.
 - The machine mutation of the genetic algorithm chose some machines of a task more often than others if the number of
   its machines does not divide the number of all machines.
+- The genetic algorithm raised a `ValueError` for an instance with a single operation.
 
 ## 2.2.0 (2026-12-28)
 
