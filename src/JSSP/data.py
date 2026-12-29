@@ -455,6 +455,7 @@ class SpreadsheetData(Data):
     - every task has at least one usable machine, the machine table contains it, and it is listed once
     - run speeds are positive
     - pieces and setup times are whole numbers, which can be written as 2.0
+    - setup times are not negative, except for -1, which means not allowed
     - there is one row and one column of setup times for each job-task
 
     :type seq_dep_matrix: Path | str | Dataframe
@@ -733,7 +734,10 @@ class SpreadsheetData(Data):
         for row_number, (_, row) in enumerate(seq_dep_matrix_df.iterrows(), first_row):
             try:
                 # numpy would cut a fraction, and a setup time of -0.5 would become 0
-                tmp.append(np.array([_to_int(value) for value in row.tolist()], dtype=np.intc))
+                setup_times = [_to_int(value) for value in row.tolist()]
+                if min(setup_times) < -1:
+                    raise ValueError(f'found {min(setup_times)}')
+                tmp.append(np.array(setup_times, dtype=np.intc))
             except (OverflowError, TypeError, ValueError) as e:
                 raise ValueError(
                     f'{name}, row {row_number}: cannot read a setup time ({e}), '
@@ -905,8 +909,9 @@ def _read_fjs(path):
                 raise ValueError(f'{where}: found {word!r}, expected an integer') from e
         return numbers
 
-    # a character that cannot be decoded is not part of a number either, so read_numbers names its line
-    with open(path, errors='replace') as fin:
+    # A character that cannot be decoded is not part of a number either, so read_numbers names its line. Some editors on
+    # Windows put a byte order mark at the start of the file, which utf-8-sig skips.
+    with open(path, encoding='utf-8-sig', errors='replace') as fin:
         # blank lines are skipped, but counted like an editor does
         lines = [(f'{path}, line {number}', line.split()) for number, line in enumerate(fin, 1) if line.strip()]
     if not lines:

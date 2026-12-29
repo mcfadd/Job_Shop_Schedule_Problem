@@ -178,9 +178,9 @@ def test_empty_setup_time(load):
     assert str(error.value).startswith(load.row_name('seq_dep_matrix', 3) + ': a setup time is empty')
 
 
-@pytest.mark.parametrize('value', ['x', np.inf, 1.9, -0.5])
+@pytest.mark.parametrize('value', ['x', np.inf, 1.9, -0.5, -2, -10])
 def test_setup_time_that_is_not_a_number_of_minutes(value, load):
-    """Fractions were cut: 1.9 minutes became 1, and -0.5 became 0."""
+    """Fractions were cut: 1.9 minutes became 1, and -0.5 became 0. Every negative number meant not allowed, like -1."""
     matrix = setup_times().astype({'0_2': object})
     matrix.loc[3, '0_2'] = value
 
