@@ -16,10 +16,8 @@ def deprecated_getter(prop: property | Callable[[Any], _T]) -> Callable[[Any], _
     """
     Makes the old getter of a property. It is called get_ and then the name of the property.
 
-    :type prop: property
     :param prop: property that replaced the getter
 
-    :rtype: function
     :returns: method that gives a DeprecationWarning and returns the value of the property
     """
     assert isinstance(prop, property) and prop.fget is not None

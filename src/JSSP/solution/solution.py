@@ -63,19 +63,11 @@ def _get_start_within_working_hours(
     """
     Gets the time at which an operation that is not interrupted can start.
 
-    :type earliest_start: datetime.datetime
     :param earliest_start: time from which on the machine is free and the job is ready
-
-    :type duration: datetime.timedelta
     :param duration: setup time plus run time of the operation
-
-    :type first_day_start: datetime.datetime
     :param first_day_start: start of the first working day of the schedule
-
-    :type day_length: datetime.timedelta
     :param day_length: length of a working day
 
-    :rtype: datetime.datetime
     :returns: earliest_start if the operation fits into what is left of that working day or if it is the start of a
         working day, else the start of the next working day
     """
@@ -98,10 +90,7 @@ class Solution:
     change after it is made: operation_2d_array is a copy of the array that was handed over, and it is read-only.
     To get another schedule make another Solution, e.g. from ``solution.operation_2d_array.copy()``.
 
-    :type data: Data
     :param data: JSSP instance data
-
-    :type operation_2d_array: nparray
     :param operation_2d_array: 2d nparray of operations
     """
 
@@ -179,19 +168,11 @@ class Solution:
         """
         Makes a Solution from parts that the caller has computed and checked, for the search algorithms.
 
-        :type data: Data
         :param data: JSSP instance data
-
-        :type operation_2d_array: nparray
         :param operation_2d_array: feasible operations, a read-only array that nothing else will change
-
-        :type machine_makespans: nparray
         :param machine_makespans: memory view of the makespans that compute_machine_makespans gives for the operations
-
-        :type makespan: float
         :param makespan: largest of the machine makespans
 
-        :rtype: Solution
         :returns: the same Solution that cls(data, operation_2d_array) makes
         """
         solution = cls.__new__(cls)
@@ -257,10 +238,8 @@ class Solution:
         Returns true if self is "better" than other_solution.
         Better is defined as having a lower makespan or machine_makespans if the makespans are equal.
 
-        :type other_solution: Solution
         :param other_solution: solution to compare
 
-        :rtype: bool
         :returns: true if self is "better" than other_solution
         """
         if self.makespan < other_solution.makespan:
@@ -286,10 +265,8 @@ class Solution:
         Returns true if self is "worse" than other_solution.
         Worse is defined as having a greater makespan or machine_makespans if the makespans are equal.
 
-        :type other_solution: Solution
         :param other_solution: solution to compare
 
-        :rtype: bool
         :returns: true if self is "worse" than other_solution
         """
         if self.makespan > other_solution.makespan:
@@ -346,22 +323,11 @@ class Solution:
 
         See get_operation_list_for_machine for how operations are placed within the working hours.
 
-        :type output_path: Path | str
         :param output_path: path to the excel file to create
-
-        :type start_date: datetime.date
         :param start_date: date to start the schedule from, defaults to today
-
-        :type start_time: datetime.time
         :param start_time: start time of the work day
-
-        :type end_time: datetime.time
         :param end_time: end time of the work day, on the next day if it is earlier than start_time
-
-        :type continuous: bool
         :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
-
-        :returns: None
         """
         create_schedule_xlsx_file(
             self, output_path, start_date=start_date, start_time=start_time, end_time=end_time, continuous=continuous
@@ -401,26 +367,14 @@ class Solution:
 
         See get_operation_list_for_machine for how operations are placed within the working hours.
 
-        :type title: str
         :param title: name of the gantt chart
-
-        :type start_date: datetime.date
         :param start_date: date to start the schedule from, defaults to today
-
-        :type start_time: datetime.time
         :param start_time: start time of the work day
-
-        :type end_time: datetime.time
         :param end_time: end time of the work day, on the next day if it is earlier than start_time
-
-        :type continuous: bool
         :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
-
-        :type highlight_jobs: [int]
         :param highlight_jobs: ids of the jobs to highlight, all other jobs are gray and have no labels. None or an empty
             list draws every job in color.
 
-        :rtype: plotly.graph_objects.Figure
         :returns: gantt chart, a new figure for every call
 
         :raise: ValueError if highlight_jobs has an id that is not in the data
@@ -449,25 +403,12 @@ class Solution:
 
         See get_operation_list_for_machine for how operations are placed within the working hours.
 
-        :type title: str
         :param title: name of the gantt chart
-
-        :type start_date: datetime.date
         :param start_date: date to start the schedule from, defaults to today
-
-        :type start_time: datetime.time
         :param start_time: start time of the work day
-
-        :type end_time: datetime.time
         :param end_time: end time of the work day, on the next day if it is earlier than start_time
-
-        :type continuous: bool
         :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
-
-        :type highlight_jobs: [int]
         :param highlight_jobs: ids of the jobs to highlight, see create_gantt_chart_figure
-
-        :returns: None
 
         :raise: ValueError if highlight_jobs has an id that is not in the data
         """
@@ -510,34 +451,15 @@ class Solution:
         For the address of another copy of plotly.js use the figure:
         create_gantt_chart_figure().write_html(output_path, include_plotlyjs='https://...').
 
-        :type output_path: Path | str
         :param output_path: path to the gantt chart html file to create
-
-        :type title: str
         :param title: name of the gantt chart
-
-        :type start_date: datetime.date
         :param start_date: date to start the schedule from, defaults to today
-
-        :type start_time: datetime.time
         :param start_time: start time of the work day
-
-        :type end_time: datetime.time
         :param end_time: end time of the work day, on the next day if it is earlier than start_time
-
-        :type auto_open: bool
         :param auto_open: if true the gantt chart html file is automatically opened in a browser
-
-        :type continuous: bool
         :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
-
-        :type include_plotlyjs: bool | str
         :param include_plotlyjs: True, 'cdn' or 'directory', see above
-
-        :type highlight_jobs: [int]
         :param highlight_jobs: ids of the jobs to highlight, see create_gantt_chart_figure
-
-        :returns: None
 
         :raise: ValueError if include_plotlyjs has another value or highlight_jobs has an id that is not in the data
         """
@@ -581,22 +503,12 @@ class Solution:
         The makespan of this Solution is that of the continuous schedule, a schedule within working hours can take
         longer.
 
-        :type start_date: datetime.date
         :param start_date: date to start the schedule from, defaults to today
-
-        :type start_time: datetime.time
         :param start_time: start time of the work day
-
-        :type end_time: datetime.time
         :param end_time: end time of the work day, on the next day if it is earlier than start_time
-
-        :type continuous: bool
         :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
-
-        :type machines: [int]
         :param machines: list of machine ids, or None
 
-        :rtype: [Operation]
         :returns: list of Operations
         """
         if start_date is None:
@@ -634,7 +546,6 @@ class Solution:
         """
         Iterates over the operations of this Solution in scheduling order.
 
-        :rtype: iterator
         :returns: tuples (job_id, task_id, sequence, machine, setup, runtime), where setup and runtime are in minutes
         """
         # latest (job, task) that was processed on each machine
@@ -650,10 +561,8 @@ class Solution:
         """
         Schedules the operations of this Solution without regard to working hours.
 
-        :type start_datetime: datetime.datetime
         :param start_datetime: start of the schedule
 
-        :rtype: [Operation]
         :returns: list of Operations in scheduling order
         """
         result = []
@@ -691,13 +600,9 @@ class Solution:
         """
         Schedules the operations of this Solution within the working hours.
 
-        :type start_datetime: datetime.datetime
         :param start_datetime: start of the schedule and of the first working day
-
-        :type day_length: datetime.timedelta
         :param day_length: length of a working day
 
-        :rtype: [Operation]
         :returns: list of Operations in scheduling order
         """
         result = []

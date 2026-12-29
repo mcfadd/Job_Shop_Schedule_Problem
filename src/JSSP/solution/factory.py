@@ -33,10 +33,7 @@ class SolutionFactory:
     same solutions in the same order. A copy of a factory, e.g. in another process, goes on with the same solutions as
     the original.
 
-    :type data: Data
     :param data: JSSP instance data
-
-    :type seed: None | int | [int] | numpy.random.SeedSequence
     :param seed: seed of the random number generator, None takes entropy from the operating system
     """
 
@@ -49,10 +46,8 @@ class SolutionFactory:
         """
         Gets n random Solution instances.
 
-        :type n: int
         :param n: number of Solutions to get
 
-        :rtype: [Solution]
         :returns: n randomly generated Solution instances
         """
         return [self.get_solution() for _ in range(n)]
@@ -61,7 +56,6 @@ class SolutionFactory:
         """
         Gets a random Solution instance.
 
-        :rtype: Solution
         :returns: randomly generated Solution instance
         """
         return self._generate_solution()
@@ -70,10 +64,8 @@ class SolutionFactory:
         """
         Gets n random Solution instances that are generated using longest processing time first criteria.
 
-        :type n: int
         :param n: number of Solutions to get
 
-        :rtype: [Solution]
         :returns: n randomly generated Solution instances
         """
         return [self._generate_solution_w_processing_time_criteria(lpt=True) for _ in range(n)]
@@ -82,7 +74,6 @@ class SolutionFactory:
         """
         Gets a random Solution instance that is generated using longest processing time first criteria.
 
-        :rtype: Solution
         :returns: randomly generated Solution instance
         """
         return self._generate_solution_w_processing_time_criteria(lpt=True)
@@ -91,10 +82,8 @@ class SolutionFactory:
         """
         Gets n random Solution instances that are generated using shortest processing time first criteria.
 
-        :type n: int
         :param n: number of Solutions to get
 
-        :rtype: [Solution]
         :returns: n randomly generated Solution instances
         """
         return [self._generate_solution_w_processing_time_criteria(lpt=False) for _ in range(n)]
@@ -103,7 +92,6 @@ class SolutionFactory:
         """
         Gets a random Solution instance that is generated using shortest processing time first criteria.
 
-        :rtype: Solution
         :returns: randomly generated Solution instance
         """
         return self._generate_solution_w_processing_time_criteria(lpt=False)
@@ -114,16 +102,10 @@ class SolutionFactory:
         """
         Checks if a task can be the next one on a machine, i.e. if its setup time after the last task there is not -1.
 
-        :type task: Task
         :param task: task to schedule
-
-        :type machine: int
         :param machine: machine to schedule the task on
-
-        :type last_task_scheduled_on_machine: [Task]
         :param last_task_scheduled_on_machine: the last task that was scheduled on each machine, None for an idle machine
 
-        :rtype: bool
         :returns: True if the task can be scheduled on the machine next
         """
         last_task = last_task_scheduled_on_machine[machine]
@@ -142,7 +124,6 @@ class SolutionFactory:
         """
         Generates a random Solution instance.
 
-        :rtype: Solution
         :returns: randomly generated Solution instance
 
         :raise: InfeasibleSolutionException if no feasible solution was found
@@ -158,7 +139,6 @@ class SolutionFactory:
         """
         Makes one attempt to generate the operations of a random solution.
 
-        :rtype: [[int]]
         :returns: operations in the form [job_id, task_id, sequence, machine], or None if the attempt got stuck
         """
         rng = self._rng
@@ -211,10 +191,8 @@ class SolutionFactory:
         available, i.e. whose predecessors in the job are scheduled, and that can follow the last task of at least one
         of their machines. The machine is chosen at random.
 
-        :type lpt: bool
         :param lpt: if True a random Solution with longest processing time first criteria is returned
 
-        :rtype: Solution
         :returns: randomly generated Solution instance
 
         :raise: InfeasibleSolutionException if no feasible solution was found
@@ -230,10 +208,8 @@ class SolutionFactory:
         """
         Makes one attempt to generate the operations of a solution with processing time criteria.
 
-        :type lpt: bool
         :param lpt: if True the task with the longest processing time is first
 
-        :rtype: [[int]]
         :returns: operations in the form [job_id, task_id, sequence, machine], or None if the attempt got stuck
         """
         operation_list: list[list[AnyInt]] = []

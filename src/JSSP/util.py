@@ -16,10 +16,8 @@ def get_seed_sequence(seed: Seed) -> np.random.SeedSequence:
     The caller may spawn children from the result. A SeedSequence that is passed in is copied for that reason: spawning
     changes a SeedSequence, and the same seed has to give the same result when it is used again.
 
-    :type seed: None | int | [int] | numpy.random.SeedSequence
     :param seed: seed of a search, None takes entropy from the operating system
 
-    :rtype: numpy.random.SeedSequence
     :returns: a SeedSequence that nobody else has
     """
     if isinstance(seed, np.random.SeedSequence):
@@ -38,10 +36,8 @@ def get_seed_to_repeat(seed_sequence: np.random.SeedSequence) -> Seed:
     """
     Gets a value for a seed parameter that stands for a SeedSequence as it is now.
 
-    :type seed_sequence: numpy.random.SeedSequence
     :param seed_sequence: SeedSequence to describe
 
-    :rtype: int | [int] | numpy.random.SeedSequence
     :returns: the entropy if that is all there is to the SeedSequence, which is easier to write down, else a copy
     """
     if seed_sequence.spawn_key == () and seed_sequence.n_children_spawned == 0 and seed_sequence.pool_size == 4:
@@ -55,17 +51,11 @@ def get_stop_condition(
     """
     Gets a function for checking the stopping condition of an optimization function.
 
-    :type time_condition: bool
     :param time_condition: If True then runtime is used as the stopping condition
-
-    :type runtime: float
     :param runtime: number of seconds that the optimization function should run for
-
-    :type max_iterations: int
     :param max_iterations: maximum number of iterations that the optimization function should execute
 
-    :rtype: function
-    :return: function which returns True if the stopping condition is met
+    :returns: function which returns True if the stopping condition is met
     """
     # only the one that time_condition asks for has to be a number
     if time_condition:
@@ -88,10 +78,7 @@ def check_include_plotlyjs(include_plotlyjs: object) -> None:
 
     plotly also accepts False, which makes a file that shows nothing, and the address of another copy of plotly.js.
 
-    :type include_plotlyjs: bool | str
     :param include_plotlyjs: value to check
-
-    :returns: None
 
     :raise: ValueError if include_plotlyjs is not True, 'cdn' or 'directory'
     """

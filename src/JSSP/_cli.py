@@ -142,7 +142,6 @@ def _get_parser() -> argparse.ArgumentParser:
     """
     Gets the parser of the command line.
 
-    :rtype: ArgumentParser
     :returns: parser whose result has the function to call as run
     """
     # an abbreviation in a script would stop working when a new option starts with the same letters
@@ -278,13 +277,9 @@ def _read_instance(path: Path, quiet: bool) -> Data:
     """
     Reads the instance.
 
-    :type path: Path
     :param path: .fjs file or folder with csv files
-
-    :type quiet: bool
     :param quiet: if false a note tells that there are no setup times in the folder
 
-    :rtype: Data
     :returns: the instance
 
     :raise: _CommandError if it cannot be read
@@ -333,7 +328,6 @@ def _search(data: Data, args: argparse.Namespace, seed: int) -> tuple[Solution, 
     """
     Runs the algorithm. All parameters that have no option are left to the defaults of the solver.
 
-    :rtype: (Solution, int)
     :returns: the best solution, and the number of processes that searched for it
     """
     from .exception import InfeasibleSolutionException, TabuSearchWorkerException
@@ -462,7 +456,6 @@ def _get_outputs(
     """
     Gets what has to be written.
 
-    :rtype: [(str, Path | str, function)]
     :returns: for each output what it is, where it goes and the function that writes it
     """
     calendar: dict[str, Any] = {'start_date': args.start_date, 'continuous': args.working_hours is None}
@@ -533,10 +526,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     """
     Runs the command line interface.
 
-    :type argv: [str]
     :param argv: arguments, None takes those of the process
 
-    :rtype: int
     :returns: exit code, 0 or, if the command failed, 1. A mistake in the arguments exits with the code 2, Ctrl-C with 130.
     """
     signal.signal(signal.SIGINT, _stop)

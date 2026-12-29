@@ -23,22 +23,11 @@ class Task(HasDeprecatedGetters):
     """
     Task ADT.
 
-    :type job_id: int
     :param job_id: job ID of this Task
-
-    :type task_id: int
     :param task_id: task ID of this Task
-
-    :type sequence: int
     :param sequence: sequence number of this Task
-
-    :type usable_machines: 1d nparray
     :param usable_machines: usable machines that this Task can be processed on
-
-    :type pieces: int
     :param pieces: number of pieces this Task has, -1 if the instance gives processing times instead
-
-    :type processing_times: [float]
     :param processing_times: minutes on each of the usable machines, in the same order,
         or None if they follow from the number of pieces and the machine speeds
     """
@@ -116,7 +105,6 @@ class Job(HasDeprecatedGetters):
     """
     Job ADT.
 
-    :type job_id: int
     :param job_id: job ID of this Job
     """
 
@@ -158,10 +146,8 @@ class Job(HasDeprecatedGetters):
         """
         Gets the Task with task id = task_id.
 
-        :type task_id: int
         :param task_id: id of the Task to get
 
-        :rtype: Task
         :returns: Task with id = task_id
         """
         return self._tasks[task_id]
@@ -238,20 +224,12 @@ class Data(ABC):
         In the sequence dependency matrix the row is the job-task being scheduled and the column is the job-task
         that ran on the machine before it, so job 1 is the row and job 2 is the column.
 
-        :type job1_id: int
         :param job1_id: job id of the job-task being scheduled
-
-        :type job1_task_id: int
         :param job1_task_id: task id of the job-task being scheduled
-
-        :type job2_id: int
         :param job2_id: job id of the previous job-task on the machine, negative if there is none
-
-        :type job2_task_id: int
         :param job2_task_id: task id of the previous job-task on the machine, negative if there is none
 
-        :rtype: int
-        :return: setup time in minutes
+        :returns: setup time in minutes
         """
         if min(job1_id, job1_task_id, job2_id, job2_task_id) < 0:
             return 0
@@ -265,16 +243,10 @@ class Data(ABC):
         """
         Gets the run time for running (job_id, task_id) on machine.
 
-        :type job_id: int
         :param job_id: job id
-
-        :type task_id: int
         :param task_id: task id
-
-        :type machine: int
         :param machine: id of machine
 
-        :rtype: float
         :returns: run time
         """
         runtime: float = self.task_processing_times_matrix[self.job_task_index_matrix[job_id, task_id], machine]
@@ -284,10 +256,8 @@ class Data(ABC):
         """
         Gets the Job with job id = job_id.
 
-        :type job_id: int
         :param job_id: id of the Job to get
 
-        :rtype: Job
         :returns: Job with id = job_id
         """
         return self.jobs[job_id]
@@ -343,13 +313,9 @@ class Data(ABC):
         The processing times go into the Processing_Times column of jobTasks.csv and the Pieces column is left empty,
         so SpreadsheetData reads the same problem instance from the csv files that FJSData reads from the fjs file.
 
-        :type fjs_file: Path | str
         :param fjs_file: path to the fjs file containing a flexible job shop schedule problem instance
-
-        :type output_dir: Path | str
         :param output_dir: path to the directory to place the csv files into
 
-        :returns: None
         :raise: ValueError if the file breaks one of the rules of the format, see help(FJSData). Nothing is written then.
         """
         total_num_machines, jobs = _read_fjs(fjs_file)
@@ -414,13 +380,9 @@ def _parse_list(cell: Any, convert: Callable[[Any], _T]) -> list[_T]:
     """
     Returns the numbers in a cell such as '[4 5]'. A cell of a DataFrame can also hold a list or a nparray.
 
-    :type cell: str | list | nparray
     :param cell: cell to parse
-
-    :type convert: function
     :param convert: function that converts an element of the list to a number
 
-    :rtype: list
     :returns: list of numbers
     :raise: ValueError if the cell does not hold a list of numbers
     """
@@ -441,16 +403,10 @@ def _load_table(
     """
     Returns a data frame, and what to call it and its first row in an error message.
 
-    :type source: Path | str | Dataframe
     :param source: path to a csv or xlsx file, or a Dataframe
-
-    :type parameter: str
     :param parameter: name of the parameter that the source was passed as
-
-    :type columns: iterable
     :param columns: names of the columns that the table has to have
 
-    :rtype: (DataFrame, str, int)
     :returns: the data frame, its name and the number of its first row
     :raise: ValueError if the table is empty or a column is missing
     :raise: UnsupportedFileTypeException if the file is not a csv or xlsx file
@@ -493,16 +449,9 @@ class SpreadsheetData(Data):
     - setup times are not negative, except for -1, which means not allowed
     - there is one row and one column of setup times for each job-task
 
-    :type seq_dep_matrix: Path | str | Dataframe
     :param seq_dep_matrix: path to the csv or xlsx file or a Dataframe containing the sequence dependency setup times
-
-    :type machine_speeds: Path | str | Dataframe
     :param machine_speeds: path to the csv or xlsx file or a Dataframe containing all of the machine speeds
-
-    :type job_tasks: Path | str | Dataframe
     :param job_tasks: path to the csv or xlsx file or a Dataframe containing all of the job-tasks
-
-    :returns: None
     """
 
     def __init__(
@@ -516,17 +465,11 @@ class SpreadsheetData(Data):
 
         See help(SpreadsheetData) for the rules that the input has to follow.
 
-        :type seq_dep_matrix: Path | str | Dataframe
         :param seq_dep_matrix: path to the csv or xlsx file or a Dataframe containing the sequence dependency setup times.
         If this param is None, then it is assumed that all setup times are 0 minutes.
-
-        :type machine_speeds: Path | str | Dataframe
         :param machine_speeds: path to the csv or xlsx file or a Dataframe containing all of the machine speeds
-
-        :type job_tasks: Path | str | Dataframe
         :param job_tasks: path to the csv or xlsx file or a Dataframe containing all of the job-tasks
 
-        :returns: None
         :raise: ValueError if the input breaks one of the rules
         :raise: UnsupportedFileTypeException if a file has another extension than .csv or .xlsx
         """
@@ -590,13 +533,9 @@ class SpreadsheetData(Data):
         """
         Creates a Task from a row of the job-task data frame.
 
-        :type row: Series
         :param row: row to read
-
-        :type where: str
         :param where: name of the row for error messages
 
-        :rtype: Task
         :returns: the Task
         :raise: ValueError if a value cannot be read
         """
@@ -655,16 +594,9 @@ class SpreadsheetData(Data):
         """
         Populates self.jobs by reading the job_tasks_df data frame.
 
-        :type job_tasks_df: DataFrame
         :param job_tasks_df: data frame that contains the job-task data
-
-        :type name: str
         :param name: name of the table for error messages
-
-        :type first_row: int
         :param first_row: number of the first row for error messages
-
-        :returns: None
         """
         if 'Processing_Times' not in job_tasks_df.columns:
             # The column is optional, so nobody would notice that it was skipped for its spelling and Pieces was used.
@@ -717,13 +649,9 @@ class SpreadsheetData(Data):
         Checks that the sequence numbers of every job start at 0 and have no gaps. They may be in any order:
         nothing relies on a task with a higher task id having a higher sequence number.
 
-        :type name: str
         :param name: name of the table for error messages
-
-        :type first_row: int
         :param first_row: number of the first row for error messages
 
-        :returns: None
         :raise: ValueError if a sequence number is missing
         """
         row_number = first_row
@@ -745,16 +673,9 @@ class SpreadsheetData(Data):
         """
         Populates self.sequence_dependency_matrix by reading the seq_dep_matrix_df data frame.
 
-        :type seq_dep_matrix_df: DataFrame
         :param seq_dep_matrix_df: data frame that contains the sequence dependency matrix
-
-        :type name: str
         :param name: name of the table for error messages
-
-        :type first_row: int
         :param first_row: number of the first row for error messages
-
-        :returns: None
         """
         job_tasks = [(job.job_id, task.task_id) for job in self.jobs for task in job.tasks]
         num_rows, num_columns = len(seq_dep_matrix_df), len(seq_dep_matrix_df.columns) - 1
@@ -795,16 +716,10 @@ class SpreadsheetData(Data):
 
         The labels are optional. They are only checked if there is one in the form job_task, such as 0_1.
 
-        :type labels: iterable
         :param labels: labels of the rows or of the columns
-
-        :type job_tasks: [(int, int)]
         :param job_tasks: (job id, task id) of all job-tasks in the order of the job-task table
-
-        :type where: str
         :param where: where the labels are, for error messages
 
-        :returns: None
         :raise: ValueError if a label belongs to another job-task
         """
         labels = [str(label).strip() for label in labels]
@@ -823,16 +738,9 @@ class SpreadsheetData(Data):
         """
         Populates self.machine_speeds by reading the machine_speeds_df data frame.
 
-        :type machine_speeds_df: DataFrame
         :param machine_speeds_df: data frame that contains the machine run speeds
-
-        :type name: str
         :param name: name of the table for error messages
-
-        :type first_row: int
         :param first_row: number of the first row for error messages
-
-        :returns: None
         """
         num_machines = len(machine_speeds_df)
         speeds = {}
@@ -861,16 +769,10 @@ def _read_fjs_job(numbers: list[int], num_machines: int, where: str) -> list[_Fj
     """
     Splits the numbers in a job line of a .fjs file into the operations of the job.
 
-    :type numbers: [int]
     :param numbers: numbers in the line
-
-    :type num_machines: int
     :param num_machines: number of machines in the instance
-
-    :type where: str
     :param where: name of the line for error messages
 
-    :rtype: [([int], [int])]
     :returns: for each operation its usable machines, zero indexed, and the processing times on them in the same order
     :raise: ValueError if the line does not describe a job
     """
@@ -934,10 +836,8 @@ def _read_fjs(path: StrPath) -> tuple[int, list[list[_FjsOperation]]]:
     """
     Reads and checks a .fjs file.
 
-    :type path: Path | str
     :param path: path to the file
 
-    :rtype: (int, [[([int], [int])]])
     :returns: the number of machines, and the operations of each job as _read_fjs_job returns them
     :raise: ValueError that names the file and the line if the file breaks one of the rules of the format
     """
@@ -994,20 +894,15 @@ class FJSData(Data):
     - every operation has at least one machine, from 1 to the number of machines, and none of them twice
     - processing times are integers that are not negative
 
-    :type input_file: Path | str
     :param input_file: path to the fjs file to read the data from
-
-    :returns: None
     """
 
     def __init__(self, input_file: StrPath) -> None:
         """
         Initializes all of the static data from a fjs file.
 
-        :type input_file: Path | str
         :param input_file: path to the fjs file to read the data from
 
-        :returns: None
         :raise: ValueError if the file breaks one of the rules
         """
         super().__init__()

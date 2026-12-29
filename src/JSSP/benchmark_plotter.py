@@ -48,13 +48,9 @@ def _select_agents(
     """
     Selects the agents that have benchmark results.
 
-    :type ts_agent_list: [TabuSearchAgent]
     :param ts_agent_list: list of TabuSearchAgent instances, or None
-
-    :type ga_agent: GeneticAlgorithmAgent
     :param ga_agent: GeneticAlgorithmAgent instance, or None
 
-    :rtype: ([TabuSearchAgent], GeneticAlgorithmAgent)
     :returns: the parameters, with None for an algorithm that has no benchmark results
 
     :raise: NoBenchmarkResultsException if neither algorithm has benchmark results
@@ -84,13 +80,8 @@ def iplot_benchmark_results(
     """
     Plots the benchmark results in an ipython notebook.
 
-    :type ts_agent_list: [TabuSearchAgent]
     :param ts_agent_list: list of TabuSearchAgent instances to plot the benchmark results for
-
-    :type ga_agent: GeneticAlgorithmAgent
     :param ga_agent: GeneticAlgorithmAgent to plot the results for
-
-    :returns: None
 
     :raise: NoBenchmarkResultsException if neither algorithm has benchmark results
     """
@@ -135,25 +126,12 @@ def output_benchmark_results(
     """
     Outputs html files containing benchmark results in the output directory specified.
 
-    :type ts_agent_list: [TabuSearchAgent]
     :param ts_agent_list: list of TabuSearchAgent instances to output the benchmark results for
-
-    :type ga_agent: GeneticAlgorithmAgent
     :param ga_agent: GeneticAlgorithmAgent instance to output the benchmark results for
-
-    :type output_dir: Path | str
     :param output_dir: path to the output directory to place the html files into
-
-    :type title: str
     :param title: name of the benchmark run, default to current datetime
-
-    :type auto_open: bool
     :param auto_open: if true the benchmark output is automatically opened in a browser
-
-    :type include_plotlyjs: bool | str
     :param include_plotlyjs: True, 'cdn' or 'directory', see Solver.output_benchmark_results
-
-    :returns: None
 
     :raise: NoBenchmarkResultsException if neither algorithm has benchmark results
     :raise: ValueError if include_plotlyjs has another value
@@ -240,16 +218,10 @@ def _create_ts_plots(
     """
     Formats TS benchmark results in an html file & creates plots (html files).
 
-    :type ts_agent_list: [TabuSearchAgent]
     :param ts_agent_list: list of TabuSearchAgent instances to output the benchmark results for
-
-    :type output_directory: Path
     :param output_directory: path to the directory to place the html files containing plots into
-
-    :type include_plotlyjs: bool | str
     :param include_plotlyjs: True, 'cdn' or 'directory', see Solver.output_benchmark_results
 
-    :rtype: str
     :returns: html containing benchmark results
     """
 
@@ -295,16 +267,10 @@ def _create_ga_plots(
     """
     Formats GA benchmark results in an html file & creates plots (html files).
 
-    :type ga_agent: GeneticAlgorithmAgent
     :param ga_agent: GeneticAlgorithmAgent instance to output the benchmark results for
-
-    :type output_directory: Path
     :param output_directory: path to the directory to place the html files containing plots
-
-    :type include_plotlyjs: bool | str
     :param include_plotlyjs: True, 'cdn' or 'directory', see Solver.output_benchmark_results
 
-    :rtype: str
     :returns: html containing benchmark results
     """
 
@@ -335,10 +301,8 @@ def _make_ts_traces(
     """
     Makes and returns traces and layouts of the benchmark results of the TabuSearchAgent instances in ts_agent_list.
 
-    :type ts_agent_list: [TabuSearchAgent]
     :param ts_agent_list: list of TabuSearchAgent instances to make traces and layouts for
 
-    :rtype: [trace, layout]
     :returns: list of traces and layouts
     """
     makespans, evaluations, tabu_moves = [], [], []
@@ -413,13 +377,9 @@ def _make_pale_and_strong_traces(
     Makes two traces per search in the same color: a pale one with the values of the iterations, and a line that can be
     followed when many iterations are close together. A click on a search in the legend hides or shows both.
 
-    :type points_per_search: [((nparray, nparray), (nparray, nparray))]
     :param points_per_search: iterations and values of the pale trace, then those of the line, for every search
-
-    :type strong_shape: str
     :param strong_shape: how plotly connects the points of the lines
 
-    :rtype: [go.Scatter]
     :returns: all pale traces, then all lines, so that no line is covered by the values of another search
     """
     colors = _get_colors(len(points_per_search))
@@ -441,10 +401,8 @@ def _get_best_so_far(ts_agent: TabuSearchAgent) -> _Points:
     """
     Gets the lowest makespan that a search has seen up to every iteration, the initial solution included.
 
-    :type ts_agent: TabuSearchAgent
     :param ts_agent: TabuSearchAgent instance with benchmark results
 
-    :rtype: (nparray, nparray)
     :returns: the first and the last iteration and those with a new best makespan, at most MAX_POINTS_PER_TRACE of
         them, and the makespans
     """
@@ -459,13 +417,9 @@ def _get_means(series: npt.ArrayLike, max_points: int = MAX_POINTS_PER_MEAN) -> 
     """
     Cuts a series into stretches of about the same length and gets the mean of each of them.
 
-    :type series: sequence
     :param series: one value per iteration
-
-    :type max_points: int
     :param max_points: most stretches to make
 
-    :rtype: (nparray, nparray)
     :returns: the iteration in the middle of every stretch, counted from 0, and the means
     """
     values = np.asarray(series, dtype=float)
@@ -484,10 +438,8 @@ def _get_makespans_range(ts_agent_list: Sequence[TabuSearchAgent]) -> list[float
     these to a line. So the axis ends at the highest makespan after the first tenth of the iterations, if everything
     above that would take more than half of the height.
 
-    :type ts_agent_list: [TabuSearchAgent]
     :param ts_agent_list: list of TabuSearchAgent instances with benchmark results
 
-    :rtype: [float]
     :returns: lowest and highest value of the axis, or None if everything fits
     """
     all_series = [np.asarray(ts_agent.seed_solution_makespan_v_iter) for ts_agent in ts_agent_list]
@@ -515,13 +467,9 @@ def _thin_out(
     are kept, so that the plot shows every minimum and how far the values spread, and so are the first and the last
     value of the series.
 
-    :type series: sequence
     :param series: one value per iteration
-
-    :type max_points: int
     :param max_points: most points to keep
 
-    :rtype: (nparray, nparray)
     :returns: the iterations that are kept, counted from 0, and their values
     """
     values = np.asarray(series)
@@ -541,10 +489,8 @@ def _make_ga_traces(ga_agent: GeneticAlgorithmAgent) -> tuple[list[go.Scatter], 
     """
     Makes and returns traces and layouts of the benchmark results of ga_agent.
 
-    :type ga_agent: GeneticAlgorithmAgent
     :param ga_agent: GeneticAlgorithmAgent instance to make traces and layouts for
 
-    :rtype: (trace, layout)
     :returns: tuple containing (trace, layout)
     """
     # create traces for plot

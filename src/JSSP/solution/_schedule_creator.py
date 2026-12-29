@@ -73,16 +73,10 @@ def _get_bars(
     """
     Gets the arguments of a bar trace that has one bar per row, from row[start] to row[end].
 
-    :type rows: [dict]
     :param rows: operations as make_gantt_chart_figure lists them
-
-    :type start: str
     :param start: key of the time at which the bars start
-
-    :type end: str
     :param end: key of the time at which the bars end
 
-    :rtype: dict
     :returns: position and length of the bars, and what the templates of the label and the hover text need
     """
     return {
@@ -121,13 +115,9 @@ def _check_highlight_jobs(highlight_jobs: Iterable[AnyInt] | None, num_jobs: int
     """
     Checks the highlight_jobs parameter of the gantt chart functions.
 
-    :type highlight_jobs: [int]
     :param highlight_jobs: ids of the jobs to highlight, or None
-
-    :type num_jobs: int
     :param num_jobs: number of jobs in the data
 
-    :rtype: [int]
     :returns: the ids without repetitions, empty for None
 
     :raise: ValueError if there is no job with one of the ids
@@ -147,16 +137,10 @@ def _assign_job_colors(operations: list[Operation], num_jobs: int, highlighted: 
     share colors, and which ones depends on the schedule: jobs that follow each other on a machine get different colors
     as far as possible, and all colors are used about equally often. The same schedule always gets the same colors.
 
-    :type operations: [Operation]
     :param operations: operations in scheduling order
-
-    :type num_jobs: int
     :param num_jobs: number of jobs in the data
-
-    :type highlighted: [int]
     :param highlighted: ids of the highlighted jobs, which do not share a color as long as there are enough of them
 
-    :rtype: [int]
     :returns: index of the color for every job
     """
     num_colors = len(_JOB_COLORS)
@@ -207,14 +191,10 @@ def _check_output_path(output_path: StrPath, file_ext: str) -> Path:
     """
     Creates the output path if it doesnt exist.
 
-    :type output_path: Path | str
     :param output_path: the output path to create
-
-    :type file_ext: str
     :param file_ext: file extension of the output path
 
-    :rtype: Path
-    :return: the output path with the file extension
+    :returns: the output path with the file extension
     """
     output_path = Path(output_path)
     if not output_path.parent.exists():
@@ -237,25 +217,12 @@ def create_schedule_xlsx_file(
     """
     Creates an excel file in the output_dir directory that contains the schedule for each machine of the solution parameter.
 
-    :type solution: Solution
     :param solution: solution to create a schedule for
-
-    :type output_path: Path | str
     :param output_path: path to the excel file to create
-
-    :type start_date: datetime.date
     :param start_date: start date of the schedule, defaults to today
-
-    :type start_time: datetime.time
     :param start_time: start time of the work day
-
-    :type end_time: datetime.time
     :param end_time: end time of the work day, on the next day if it is earlier than start_time
-
-    :type continuous: bool
     :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
-
-    :returns: None
     """
     output_path = _check_output_path(output_path, '.xlsx')
 
@@ -330,40 +297,17 @@ def create_gantt_chart(
     Creates a gantt chart html file of the solution parameters in the output_dir directory if iplot_bool is false,
     else it plots a gantt chart of the solution parameter in an ipyton notebook.
 
-    :type solution: Solution
     :param solution: solution to create a schedule for
-
-    :type output_path: Path | str
     :param output_path: path to the gantt chart file to create
-
-    :type title: str
     :param title: name of the gantt chart
-
-    :type start_date: datetime.date
     :param start_date: date to start the schedule from, defaults to today
-
-    :type start_time: datetime.time
     :param start_time: start time of the work day
-
-    :type end_time: datetime.time
     :param end_time: end time of the work day, on the next day if it is earlier than start_time
-
-    :type iplot_bool: bool
     :param iplot_bool: if true plots the gantt chart in an ipyton notebook
-
-    :type auto_open: bool
     :param auto_open: if true the gantt chart html file is automatically opened in a browser
-
-    :type continuous: bool
     :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
-
-    :type include_plotlyjs: bool | str
     :param include_plotlyjs: True, 'cdn' or 'directory', see Solution.create_gantt_chart_html_file
-
-    :type highlight_jobs: [int]
     :param highlight_jobs: ids of the jobs to highlight, see Solution.create_gantt_chart_figure
-
-    :returns: None
 
     :raise: ValueError if include_plotlyjs has another value or highlight_jobs has an id that is not in the data
     """
@@ -399,28 +343,14 @@ def make_gantt_chart_figure(
     """
     Makes the gantt chart of the solution parameter as a plotly figure, without showing or saving it.
 
-    :type solution: Solution
     :param solution: solution to create a gantt chart for
-
-    :type title: str
     :param title: name of the gantt chart
-
-    :type start_date: datetime.date
     :param start_date: date to start the schedule from, defaults to today
-
-    :type start_time: datetime.time
     :param start_time: start time of the work day
-
-    :type end_time: datetime.time
     :param end_time: end time of the work day, on the next day if it is earlier than start_time
-
-    :type continuous: bool
     :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
-
-    :type highlight_jobs: [int]
     :param highlight_jobs: ids of the jobs to highlight, see Solution.create_gantt_chart_figure
 
-    :rtype: plotly.graph_objects.Figure
     :returns: gantt chart with one row per machine, one trace per job and one trace for all setups
 
     :raise: ValueError if highlight_jobs has an id that is not in the data
