@@ -17,6 +17,11 @@ dist
 *.pyd
 /docs/_build
 
+# coverage
+.coverage
+.coverage.*
+htmlcov
+
 # output of the examples and of local benchmark runs
 /output/
 example_output

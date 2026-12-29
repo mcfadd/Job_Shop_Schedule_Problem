@@ -62,11 +62,6 @@ No annotations. Add them module by module, starting with `data.py` and `solver.p
 once the package passes.
 - Done when: the chosen checker runs clean in CI on the annotated modules.
 
-### 4.4 Coverage
-Coverage is not measured, and the Cython code would not be counted by default.
-- Done when: CI reports coverage including the `.pyx` files (Cython line tracing in a dedicated job), and the
-  number is in the README.
-
 ## 5. Documentation
 
 ### 5.1 Explain the method

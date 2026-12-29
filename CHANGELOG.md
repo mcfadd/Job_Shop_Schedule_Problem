@@ -70,6 +70,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - The members of `GASelectionEnum` accept the random number generator of the search as an optional third argument.
 - A seed means other random choices than in an earlier version, where a script seeded the global generators. Searches
   that run for a certain time (`tabu_search_time`, `genetic_algorithm_time`) are not repeatable, by design.
+- CI measures the coverage of the tests, including the Cython code and the code that runs in worker processes, and
+  fails below 95%. The new `coverage` extra installs what is needed to measure it locally.
+- The `test` extra installs openpyxl, because reading `.xlsx` instances is tested now.
 
 ### Fixed
 

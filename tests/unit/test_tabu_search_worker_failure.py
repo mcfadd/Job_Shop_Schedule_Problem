@@ -355,18 +355,21 @@ def test_worker_that_ignores_sigterm(start_method, monkeypatch, tmp_path):
 
 
 def keep_process_alive():
-    threading.Thread(target=LONG_SEARCH).start()
+    # Threads inherit daemon, and a forked worker comes from the daemon thread of with_time_limit.
+    threading.Thread(target=LONG_SEARCH, daemon=False).start()
 
 
-def test_worker_that_does_not_exit(monkeypatch):
+def test_worker_that_does_not_exit(start_method, monkeypatch):
     # it has sent its result, but the interpreter waits for the thread before it exits
     monkeypatch.setattr(_workers, '_EXIT_TIMEOUT', 0.5)
 
     def run():
         with _workers.start_workers([SmallAgent(keep_process_alive)]) as workers:
-            return _workers.collect_results(workers, lambda: None)
+            return _workers.collect_results(workers, lambda: None), workers[0][0]
 
-    assert with_time_limit(run)[0].is_done
+    (ts_agent,), process = with_time_limit(run)
+    assert ts_agent.is_done
+    assert process.exitcode != 0, 'the worker exited by itself'
     assert multiprocessing.active_children() == []
 
 

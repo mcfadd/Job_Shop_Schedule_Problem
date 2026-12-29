@@ -93,6 +93,9 @@ pip install -e ".[test]"
 pytest
 ```
 
+The tests cover at least 95% of the code: lines and branches of the Python code and lines of the Cython code, including
+what runs in worker processes. CI measures this and fails below that number.
+
 ## How to Use
 
 After installation, JSSP can be imported as a normal python module.  

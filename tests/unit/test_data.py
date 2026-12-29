@@ -34,6 +34,24 @@ def test_create_spreadsheet_data(to_input):
     assert csv_data.machine_speeds is not None
 
 
+def test_excel_files_give_the_same_instance_as_csv_files(csv_data, tmp_path):
+    excel_files = []
+    for name in ('sequenceDependencyMatrix', 'machineRunSpeed', 'jobTasks'):
+        excel_files.append(tmp_path / f'{name}.xlsx')
+        pd.read_csv(setup_times_example / f'{name}.csv').to_excel(excel_files[-1], index=False)
+
+    excel_data = data.SpreadsheetData(*excel_files)
+
+    assert excel_data.jobs == csv_data.jobs
+    assert str(excel_data) == str(csv_data)
+    np.testing.assert_array_equal(excel_data.sequence_dependency_matrix, csv_data.sequence_dependency_matrix)
+
+
+def test_other_file_types_are_refused(tmp_path):
+    with pytest.raises(UserWarning, match='must either be .csv or .xlsx'):
+        data.SpreadsheetData(None, tmp_path / 'machineRunSpeed.ods', tmp_path / 'jobTasks.ods')
+
+
 def test_create_spreadsheet_data_no_seq_dep():
     machine_df = pd.read_csv(setup_times_example / 'machineRunSpeed.csv')
     jobs_df = pd.read_csv(setup_times_example / 'jobTasks.csv')
@@ -87,3 +105,15 @@ def test_converting_fjs_instances(fjs_instance, tmp_path):
     assert fjs_data.max_tasks_for_a_job == csv_data.max_tasks_for_a_job
 
     shutil.rmtree(tmp_path)  # fails on Windows if the package left a file open
+
+
+def test_converting_makes_the_output_folder(tmp_path):
+    output_dir = tmp_path / 'converted' / 'instance'
+
+    data.Data.convert_fjs_to_csv(all_fjs_instances[0].values[0], output_dir)
+
+    assert {path.name for path in output_dir.iterdir()} == {
+        'jobTasks.csv',
+        'machineRunSpeed.csv',
+        'sequenceDependencyMatrix.csv',
+    }

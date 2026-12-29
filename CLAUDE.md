@@ -32,6 +32,7 @@ after editing a `.pyx` or `.pxd` file run `pip install -e .` again, otherwise yo
 | Format | `ruff format .` (CI runs it with `--check`) | seconds |
 | Unit tests | `pytest -n 3 tests/unit` | about a minute |
 | Functional tests | `pytest -n 3 tests/functional` | 1 to 3 minutes |
+| Coverage, `.pyx` files included | `JSSP_LINETRACE=1 pip install -e ".[coverage]"`, then `coverage erase`, `coverage run -m pytest -n 3`, `python tools/combine_coverage.py`, `coverage report` (or `html`). Afterwards `pip install -e .` makes the extensions fast again | about 10 minutes |
 | README and docs examples | `python tools/check_examples.py --readme --docs` | about 3 minutes |
 | Notebooks | `python tools/check_examples.py --notebooks` | about 8 minutes |
 | Docs build | `python -m sphinx -b html -W --keep-going docs docs/_build/html` | seconds |

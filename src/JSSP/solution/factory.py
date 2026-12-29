@@ -334,6 +334,3 @@ class TaskWrapper:
     def __gt__(self, other):
         other_avg_processing_time, self_avg_processing_time = self._get_avg_processing_time(other)
         return self_avg_processing_time > other_avg_processing_time
-
-    def __eq__(self, other):
-        return self.val == other.val
