@@ -33,6 +33,8 @@ def csv_data():
             getattr(shared, matrix), getattr(unmodified, matrix), err_msg=f'a test modified csv_data.{matrix}'
         )
     assert shared.jobs == unmodified.jobs, 'a test modified csv_data.jobs'
+    # the text also has the totals and the pieces of every task, which the comparison of two jobs leaves out
+    assert str(shared) == str(unmodified), 'a test modified csv_data'
 
 
 @pytest.fixture(scope='session')
