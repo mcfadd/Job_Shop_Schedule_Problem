@@ -82,6 +82,9 @@ testpaths = ["tests"]
 # By default pytest keeps the tmp_path folders of the last three runs. These tests write almost 700 MB per run,
 # mostly html files with plotly.js in them, so only the folders of failed tests are kept.
 tmp_path_retention_policy = "failed"
+# JSSP and its tests must not use what is deprecated, in JSSP itself or in one of its dependencies. The third field is
+# the start of the name of the module that the warning is about.
+filterwarnings = ["error::DeprecationWarning:JSSP", "error::DeprecationWarning:tests"]
 
 # How to measure is in CLAUDE.md. The .pyx files are only in the report if the extensions were built with
 # JSSP_LINETRACE=1, see setup.py.

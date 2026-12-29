@@ -126,8 +126,8 @@ class SolutionFactory:
         index_matrix = self.jssp_instance_data.job_task_index_matrix
         return (
             self.jssp_instance_data.sequence_dependency_matrix[
-                index_matrix[task.get_job_id(), task.get_task_id()],
-                index_matrix[last_task.get_job_id(), last_task.get_task_id()],
+                index_matrix[task.job_id, task.task_id],
+                index_matrix[last_task.job_id, last_task.task_id],
             ]
             >= 0
         )
@@ -159,15 +159,14 @@ class SolutionFactory:
         operation_list = []
         last_task_scheduled_on_machine = [None] * self.jssp_instance_data.total_number_of_machines
         available = {
-            job.get_job_id(): [task for task in job.get_tasks() if task.get_sequence() == 0]
-            for job in self.jssp_instance_data.jobs
+            job.job_id: [task for task in job.tasks if task.sequence == 0] for job in self.jssp_instance_data.jobs
         }
 
         while 0 < len(available):
             get_unstuck = 0
             rand_job_id = rng.choice(list(available.keys()))
             rand_task = rng.choice(available[rand_job_id])
-            rand_machine = rng.choice(rand_task.get_usable_machines())
+            rand_machine = rng.choice(rand_task.usable_machines)
 
             # A setup time of -1 says that the task must not follow the last one on the machine, so draw again.
             # It may be that no task which is left can go anywhere. That is not looked for, the attempt is given up
@@ -175,26 +174,26 @@ class SolutionFactory:
             while not self._is_allowed_on_machine(rand_task, rand_machine, last_task_scheduled_on_machine):
                 rand_job_id = rng.choice(list(available.keys()))
                 rand_task = rng.choice(available[rand_job_id])
-                rand_machine = rng.choice(rand_task.get_usable_machines())
+                rand_machine = rng.choice(rand_task.usable_machines)
                 get_unstuck += 1
                 if get_unstuck > 50:
                     return None
 
             available[rand_job_id].remove(rand_task)
             if len(available[rand_job_id]) == 0:
-                if rand_task.get_sequence() == self.jssp_instance_data.get_job(rand_job_id).get_max_sequence():
+                if rand_task.sequence == self.jssp_instance_data.get_job(rand_job_id).max_sequence:
                     # all of the tasks in the job have been scheduled
                     del available[rand_job_id]
                 else:
                     # add all the tasks in the same job with the next sequence number
                     available[rand_job_id] = [
                         t
-                        for t in self.jssp_instance_data.get_job(rand_job_id).get_tasks()
-                        if t.get_sequence() == rand_task.get_sequence() + 1
+                        for t in self.jssp_instance_data.get_job(rand_job_id).tasks
+                        if t.sequence == rand_task.sequence + 1
                     ]
 
             last_task_scheduled_on_machine[rand_machine] = rand_task
-            operation_list.append([rand_job_id, rand_task.get_task_id(), rand_task.get_sequence(), rand_machine])
+            operation_list.append([rand_job_id, rand_task.task_id, rand_task.sequence, rand_machine])
 
         return operation_list
 
@@ -251,11 +250,11 @@ class SolutionFactory:
                 tmp_task_list.append(rand_task)
                 allowed_machines = [
                     machine
-                    for machine in rand_task.get_usable_machines()
+                    for machine in rand_task.usable_machines
                     if self._is_allowed_on_machine(rand_task, machine, last_task_scheduled_on_machine)
                 ]
 
-            rand_job_id = rand_task.get_job_id()
+            rand_job_id = rand_task.job_id
             rand_machine = self._rng.choice(allowed_machines)
 
             # add the tasks that were removed but could not be scheduled back
@@ -263,17 +262,17 @@ class SolutionFactory:
                 available_heap.push(task)
 
             if len(available_heap.dict[rand_job_id]) == 0:
-                if rand_task.get_sequence() == self.jssp_instance_data.get_job(rand_job_id).get_max_sequence():
+                if rand_task.sequence == self.jssp_instance_data.get_job(rand_job_id).max_sequence:
                     # all of the tasks in the job have been scheduled
                     del available_heap.dict[rand_job_id]
                 else:
                     # add all the tasks in the same job with the next sequence number
-                    for t in self.jssp_instance_data.get_job(rand_job_id).get_tasks():
-                        if t.get_sequence() == rand_task.get_sequence() + 1:
+                    for t in self.jssp_instance_data.get_job(rand_job_id).tasks:
+                        if t.sequence == rand_task.sequence + 1:
                             available_heap.push(t)
 
             last_task_scheduled_on_machine[rand_machine] = rand_task
-            operation_list.append([rand_job_id, rand_task.get_task_id(), rand_task.get_sequence(), rand_machine])
+            operation_list.append([rand_job_id, rand_task.task_id, rand_task.sequence, rand_machine])
 
         return operation_list
 
@@ -289,19 +288,19 @@ class _JobTaskHeap(Heap):
         self.data = data
         self.dict = {}
         for job in data.jobs:
-            self.dict[job.get_job_id()] = []
-            for task in job.get_tasks():
-                if task.get_sequence() == 0:
+            self.dict[job.job_id] = []
+            for task in job.tasks:
+                if task.sequence == 0:
                     self.push(task)
 
     def push(self, task):
         super().push(TaskWrapper(self.data, task))
-        self.dict[task.get_job_id()].append(task)
+        self.dict[task.job_id].append(task)
 
     def pop(self):
         task_wrapper = super().pop()
         task = task_wrapper.val
-        self.dict[task.get_job_id()].remove(task)
+        self.dict[task.job_id].remove(task)
         return task
 
 
@@ -311,8 +310,8 @@ class TaskWrapper:
         self.val = val
 
     def _get_avg_processing_time(self, other):
-        self_index = self.data.job_task_index_matrix[self.val.get_job_id(), self.val.get_task_id()]
-        other_index = self.data.job_task_index_matrix[other.val.get_job_id(), other.val.get_task_id()]
+        self_index = self.data.job_task_index_matrix[self.val.job_id, self.val.task_id]
+        other_index = self.data.job_task_index_matrix[other.val.job_id, other.val.task_id]
         self_processing_times = [
             processing_time
             for processing_time in self.data.task_processing_times_matrix[self_index]

@@ -126,7 +126,7 @@ def test_valid_file(content, tmp_path):
     assert data.total_number_of_tasks == 3
     assert data.total_number_of_machines == 3
     assert data.max_tasks_for_a_job == 2
-    assert [job.get_max_sequence() for job in data.jobs] == [1, 0]
+    assert [job.max_sequence for job in data.jobs] == [1, 0]
     np.testing.assert_array_equal(data.task_processing_times_matrix, [[5, -1, 0], [-1, 6, -1], [-1, -1, 7]])
     np.testing.assert_array_equal(data.job_task_index_matrix, [[0, 1], [2, -1]])
     for matrix in MATRICES:

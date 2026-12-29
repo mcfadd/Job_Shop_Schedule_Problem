@@ -61,9 +61,9 @@ def test_converted_instance_is_identical(instance, tmp_path):
     assert csv_data.total_number_of_machines == fjs_data.total_number_of_machines
     assert csv_data.jobs == fjs_data.jobs
     for csv_job, fjs_job in zip(csv_data.jobs, fjs_data.jobs, strict=True):
-        for csv_task, fjs_task in zip(csv_job.get_tasks(), fjs_job.get_tasks(), strict=True):
-            assert csv_task.get_processing_times() == fjs_task.get_processing_times()
-            assert csv_task.get_pieces() == fjs_task.get_pieces()
+        for csv_task, fjs_task in zip(csv_job.tasks, fjs_job.tasks, strict=True):
+            assert csv_task.processing_times == fjs_task.processing_times
+            assert csv_task.pieces == fjs_task.pieces
 
 
 def test_processing_times_without_pieces(source, tmp_path):

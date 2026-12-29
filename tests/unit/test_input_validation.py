@@ -200,7 +200,7 @@ def test_whole_numbers_with_a_decimal_point(load):
 
     assert data.sequence_dependency_matrix.dtype == np.intc
     assert data.sequence_dependency_matrix[0].tolist() == [-1, 2, 2, 2, 2]
-    assert data.get_job(0).get_task(1).get_pieces() == 40
+    assert data.get_job(0).get_task(1).pieces == 40
     assert data.task_processing_times_matrix[1].tolist() == [4, 2, 1]
 
 

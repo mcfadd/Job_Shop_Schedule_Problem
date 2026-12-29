@@ -93,7 +93,7 @@ def assert_same_instance(instance, data):
     job_tasks = [(job, task) for job, tasks in enumerate(instance.jobs) for task in range(len(tasks))]
     assert len(job_tasks) == data.total_number_of_tasks
     for job, task in job_tasks:
-        assert instance.sequences[job][task] == data.get_job(job).get_task(task).get_sequence()
+        assert instance.sequences[job][task] == data.get_job(job).get_task(task).sequence
         for machine in range(data.total_number_of_machines):
             # JSSP has -1 for a machine that cannot run the task
             assert instance.jobs[job][task].get(machine, -1) == data.get_runtime(job, task, machine)
