@@ -41,6 +41,8 @@ When releasing a new version make sure to increment the versions in the followin
 - README.md
 - pyproject.toml
 
+and give the release its section in [CHANGELOG.md](https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/CHANGELOG.md).
+
 To prepare a release create an annotated git tag with the name of the version (i.e. MAJOR.MINOR.PATCH) and push it.
 The [Wheels workflow](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/wheels.yml) then builds
 and tests wheels for Linux, macOS and Windows plus a source distribution, and attaches them to a **draft** GitHub release.

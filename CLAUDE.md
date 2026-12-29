@@ -86,8 +86,8 @@ tools/check_examples.py      runs the README, docs and notebook examples against
 - **Windows and macOS are first-class.** No file names that differ only in case, no POSIX-only calls.
 - **Dependencies have lower bounds only**, and CI tests those bounds. If you start using an API that is newer
   than a declared bound, raise the bound in `pyproject.toml` in the same pull request.
-- **The version** is written in `pyproject.toml` and in `README.md`. Bumping it is part of a release, which is the
-  maintainer's call.
+- **The version** is written in `pyproject.toml` and in `README.md`, and each release has a section in
+  `CHANGELOG.md`. Bumping it is part of a release, which is the maintainer's call.
 
 ## Changing the algorithms
 
@@ -112,4 +112,6 @@ An improvement to solution quality or speed is a claim, and it needs evidence a 
   docs build pass.
 - New behavior comes with a test that fails without the change. A bug fix comes with a test that reproduces
   the bug.
+- A change that users of the package can notice adds a line to `CHANGELOG.md`, under an `Unreleased` heading at
+  the top (create the heading if it is not there).
 - The pull request description says what changed, why, how it was verified, and what was not verified.
