@@ -242,12 +242,13 @@ class Solution:
         .. code-block:: python
 
             figure = solution.create_gantt_chart_figure(title='Schedule', continuous=True)
-            figure.update_layout(height=600, font_size=16)
+            figure.update_layout(font_size=16, plot_bgcolor='whitesmoke')
             figure.write_image('schedule.svg')  # needs the package kaleido
 
-        The chart has one row per machine and is as high as the number of machines needs. The numbers in a bar are the job
-        and, below it, the task. A bar that is too narrow for them has none until you zoom in. The details of an
-        operation are shown when the mouse is over its bar. The gray bars without numbers are the setups.
+        The chart has one row per machine and is as high as the number of machines needs. All labels disappear if you set
+        a height that leaves less than about 41 pixels for a row. The numbers in a bar are the job and, below it, the
+        task. A bar that is too narrow for them has none until you zoom in. The details of an operation are shown when
+        the mouse is over its bar. The gray bars without numbers are the setups.
 
         There are eight colors, which can also be told apart with a color vision deficiency. With more than eight jobs
         some jobs share a color. Which ones depends on the schedule, so that jobs next to each other differ. The legend

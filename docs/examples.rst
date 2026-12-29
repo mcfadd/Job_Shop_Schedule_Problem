@@ -128,7 +128,10 @@ Use it to change how the chart looks, or to export it as an image:
 
     # save the changed figure as html or as an image
     figure.write_html('restyled_gantt_chart.html')
-    figure.write_image('restyled_gantt_chart.png', width=1200, height=600)
+    figure.write_image('restyled_gantt_chart.png', width=1200)
+
+The height of the chart follows the number of machines. If you set a height, leave at least 45 pixels for every machine and about 130 for
+the title and the time axis. All labels disappear when the rows are too low for them.
 
 Every job is a trace with the name ``Job 0``, ``Job 1`` and so on, and all setups are in the trace ``setup``.
 This puts all of them into a legend that can be scrolled, also if there are more than eight jobs:
