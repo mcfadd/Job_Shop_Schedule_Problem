@@ -1,6 +1,10 @@
+from typing import Any
+
 import numpy as np
 
 from .._rng import Rng
+from .._types import AnyInt, Seed
+from ..data import Data, Task
 from ..exception import InfeasibleSolutionException
 from ..util import Heap
 from .solution import Solution
@@ -36,12 +40,12 @@ class SolutionFactory:
     :param seed: seed of the random number generator, None takes entropy from the operating system
     """
 
-    def __init__(self, data, seed=None):
+    def __init__(self, data: Data, seed: Seed | Rng = None) -> None:
         self.jssp_instance_data = data
         # a search hands over its own generator instead of a seed for the solutions that it needs on its way
         self._rng = seed if isinstance(seed, Rng) else Rng(seed)
 
-    def get_n_solutions(self, n):
+    def get_n_solutions(self, n: int) -> list[Solution]:
         """
         Gets n random Solution instances.
 
@@ -53,7 +57,7 @@ class SolutionFactory:
         """
         return [self.get_solution() for _ in range(n)]
 
-    def get_solution(self):
+    def get_solution(self) -> Solution:
         """
         Gets a random Solution instance.
 
@@ -62,7 +66,7 @@ class SolutionFactory:
         """
         return self._generate_solution()
 
-    def get_n_longest_process_time_first_solution(self, n):
+    def get_n_longest_process_time_first_solution(self, n: int) -> list[Solution]:
         """
         Gets n random Solution instances that are generated using longest processing time first criteria.
 
@@ -74,7 +78,7 @@ class SolutionFactory:
         """
         return [self._generate_solution_w_processing_time_criteria(lpt=True) for _ in range(n)]
 
-    def get_longest_process_time_first_solution(self):
+    def get_longest_process_time_first_solution(self) -> Solution:
         """
         Gets a random Solution instance that is generated using longest processing time first criteria.
 
@@ -83,7 +87,7 @@ class SolutionFactory:
         """
         return self._generate_solution_w_processing_time_criteria(lpt=True)
 
-    def get_n_shortest_process_time_first_solution(self, n):
+    def get_n_shortest_process_time_first_solution(self, n: int) -> list[Solution]:
         """
         Gets n random Solution instances that are generated using shortest processing time first criteria.
 
@@ -95,7 +99,7 @@ class SolutionFactory:
         """
         return [self._generate_solution_w_processing_time_criteria(lpt=False) for _ in range(n)]
 
-    def get_shortest_process_time_first_solution(self):
+    def get_shortest_process_time_first_solution(self) -> Solution:
         """
         Gets a random Solution instance that is generated using shortest processing time first criteria.
 
@@ -104,7 +108,9 @@ class SolutionFactory:
         """
         return self._generate_solution_w_processing_time_criteria(lpt=False)
 
-    def _is_allowed_on_machine(self, task, machine, last_task_scheduled_on_machine):
+    def _is_allowed_on_machine(
+        self, task: Task, machine: AnyInt, last_task_scheduled_on_machine: list[Task | None]
+    ) -> bool:
         """
         Checks if a task can be the next one on a machine, i.e. if its setup time after the last task there is not -1.
 
@@ -124,7 +130,7 @@ class SolutionFactory:
         if last_task is None:
             return True
         index_matrix = self.jssp_instance_data.job_task_index_matrix
-        return (
+        return bool(
             self.jssp_instance_data.sequence_dependency_matrix[
                 index_matrix[task.job_id, task.task_id],
                 index_matrix[last_task.job_id, last_task.task_id],
@@ -132,7 +138,7 @@ class SolutionFactory:
             >= 0
         )
 
-    def _generate_solution(self):
+    def _generate_solution(self) -> Solution:
         """
         Generates a random Solution instance.
 
@@ -148,7 +154,7 @@ class SolutionFactory:
 
         raise InfeasibleSolutionException(_NO_SOLUTION_MESSAGE)
 
-    def _generate_operation_list(self):
+    def _generate_operation_list(self) -> list[list[AnyInt]] | None:
         """
         Makes one attempt to generate the operations of a random solution.
 
@@ -156,8 +162,8 @@ class SolutionFactory:
         :returns: operations in the form [job_id, task_id, sequence, machine], or None if the attempt got stuck
         """
         rng = self._rng
-        operation_list = []
-        last_task_scheduled_on_machine = [None] * self.jssp_instance_data.total_number_of_machines
+        operation_list: list[list[AnyInt]] = []
+        last_task_scheduled_on_machine: list[Task | None] = [None] * self.jssp_instance_data.total_number_of_machines
         available = {
             job.job_id: [task for task in job.tasks if task.sequence == 0] for job in self.jssp_instance_data.jobs
         }
@@ -197,7 +203,7 @@ class SolutionFactory:
 
         return operation_list
 
-    def _generate_solution_w_processing_time_criteria(self, lpt):
+    def _generate_solution_w_processing_time_criteria(self, lpt: bool) -> Solution:
         """
         Generates a random Solution instance with either shortest or longest processing time first criteria.
 
@@ -220,7 +226,7 @@ class SolutionFactory:
 
         raise InfeasibleSolutionException(_NO_SOLUTION_MESSAGE)
 
-    def _generate_operation_list_w_processing_time_criteria(self, lpt):
+    def _generate_operation_list_w_processing_time_criteria(self, lpt: bool) -> list[list[AnyInt]] | None:
         """
         Makes one attempt to generate the operations of a solution with processing time criteria.
 
@@ -230,8 +236,8 @@ class SolutionFactory:
         :rtype: [[int]]
         :returns: operations in the form [job_id, task_id, sequence, machine], or None if the attempt got stuck
         """
-        operation_list = []
-        last_task_scheduled_on_machine = [None] * self.jssp_instance_data.total_number_of_machines
+        operation_list: list[list[AnyInt]] = []
+        last_task_scheduled_on_machine: list[Task | None] = [None] * self.jssp_instance_data.total_number_of_machines
         available_heap = _JobTaskHeap(self.jssp_instance_data, max_heap=lpt)
 
         while 0 < len(available_heap):
@@ -239,7 +245,7 @@ class SolutionFactory:
             # of the heap that has a machine left is scheduled. Choosing the machine first and then looking for a task
             # that fits passed over tasks that had another machine, and ran out of tasks.
             tmp_task_list = []
-            allowed_machines = []
+            allowed_machines: list[AnyInt] = []
             while len(allowed_machines) == 0:
                 if len(available_heap) == 0:
                     # none of the available tasks can go anywhere, other machines for the earlier tasks may avoid this
@@ -282,34 +288,35 @@ Data structures
 """
 
 
-class _JobTaskHeap(Heap):
-    def __init__(self, data, max_heap=False):
+# push and pop take and return a Task, the elements of the heap are TaskWrappers
+class _JobTaskHeap(Heap[Any]):
+    def __init__(self, data: Data, max_heap: bool = False) -> None:
         super().__init__(max_heap)
         self.data = data
-        self.dict = {}
+        self.dict: dict[int, list[Task]] = {}
         for job in data.jobs:
             self.dict[job.job_id] = []
             for task in job.tasks:
                 if task.sequence == 0:
                     self.push(task)
 
-    def push(self, task):
+    def push(self, task: Task) -> None:
         super().push(TaskWrapper(self.data, task))
         self.dict[task.job_id].append(task)
 
-    def pop(self):
+    def pop(self) -> Task:
         task_wrapper = super().pop()
-        task = task_wrapper.val
+        task: Task = task_wrapper.val
         self.dict[task.job_id].remove(task)
         return task
 
 
 class TaskWrapper:
-    def __init__(self, data, val):
+    def __init__(self, data: Data, val: Task) -> None:
         self.data = data
         self.val = val
 
-    def _get_avg_processing_time(self, other):
+    def _get_avg_processing_time(self, other: 'TaskWrapper') -> tuple[float, float]:
         self_index = self.data.job_task_index_matrix[self.val.job_id, self.val.task_id]
         other_index = self.data.job_task_index_matrix[other.val.job_id, other.val.task_id]
         self_processing_times = [
@@ -326,10 +333,10 @@ class TaskWrapper:
         other_avg_processing_time = sum(other_processing_times) / len(other_processing_times)
         return other_avg_processing_time, self_avg_processing_time
 
-    def __lt__(self, other):
+    def __lt__(self, other: 'TaskWrapper') -> bool:
         other_avg_processing_time, self_avg_processing_time = self._get_avg_processing_time(other)
-        return self_avg_processing_time < other_avg_processing_time
+        return bool(self_avg_processing_time < other_avg_processing_time)
 
-    def __gt__(self, other):
+    def __gt__(self, other: 'TaskWrapper') -> bool:
         other_avg_processing_time, self_avg_processing_time = self._get_avg_processing_time(other)
-        return self_avg_processing_time > other_avg_processing_time
+        return bool(self_avg_processing_time > other_avg_processing_time)

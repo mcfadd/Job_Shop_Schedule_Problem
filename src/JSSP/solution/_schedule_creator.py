@@ -1,14 +1,23 @@
+from __future__ import annotations
+
 import datetime
 import math
 from collections import Counter
+from collections.abc import Iterable, Sequence
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, Literal, TypedDict
 
 import plotly.graph_objects as go
 import plotly.io as pio
 import xlsxwriter
 from plotly.offline import iplot, plot
 
+from .._types import AnyInt, IncludePlotlyjs, StrPath
 from ..util import check_include_plotlyjs
+
+if TYPE_CHECKING:
+    # solution.py imports this module
+    from .solution import Operation, Solution
 
 # Colors for the bars of the jobs, each with the color of the labels on it. Any two of them can be told apart, also with
 # protanopia, deuteranopia or tritanopia, and they work on a light and on a dark background.
@@ -44,7 +53,23 @@ _HOVER_TEMPLATE = (
 )
 
 
-def _get_bars(rows, start, end):
+class _Row(TypedDict):
+    """
+    An operation as the gantt chart shows it.
+    """
+
+    job: int
+    task: int
+    sequence: int
+    machine: int
+    setup_start: datetime.datetime
+    setup_end: datetime.datetime
+    run_end: datetime.datetime
+
+
+def _get_bars(
+    rows: list[_Row], start: Literal['setup_start', 'setup_end'], end: Literal['setup_end', 'run_end']
+) -> dict[str, Any]:
     """
     Gets the arguments of a bar trace that has one bar per row, from row[start] to row[end].
 
@@ -82,7 +107,7 @@ def _get_bars(rows, start, end):
     }
 
 
-def _format_duration(duration):
+def _format_duration(duration: datetime.timedelta) -> str:
     """
     Formats a timedelta of whole seconds, e.g. '2 h 9 min', '45 min 30 s' or '0 min'.
     """
@@ -92,7 +117,7 @@ def _format_duration(duration):
     return ' '.join(parts) or '0 min'
 
 
-def _check_highlight_jobs(highlight_jobs, num_jobs):
+def _check_highlight_jobs(highlight_jobs: Iterable[AnyInt] | None, num_jobs: int) -> list[int]:
     """
     Checks the highlight_jobs parameter of the gantt chart functions.
 
@@ -114,7 +139,7 @@ def _check_highlight_jobs(highlight_jobs, num_jobs):
     return list(dict.fromkeys(int(job_id) for job_id in job_ids))
 
 
-def _assign_job_colors(operations, num_jobs, highlighted=()):
+def _assign_job_colors(operations: list[Operation], num_jobs: int, highlighted: Sequence[int] = ()) -> list[int]:
     """
     Assigns one of the _JOB_COLORS to every job.
 
@@ -139,8 +164,8 @@ def _assign_job_colors(operations, num_jobs, highlighted=()):
         return list(range(num_jobs))
 
     # how often two jobs follow each other on a machine
-    neighbors = [Counter() for _ in range(num_jobs)]
-    previous_on_machine = {}
+    neighbors: list[Counter[AnyInt]] = [Counter() for _ in range(num_jobs)]
+    previous_on_machine: dict[AnyInt, AnyInt] = {}
     for operation in operations:
         previous = previous_on_machine.get(operation.machine, operation.job_id)
         if previous != operation.job_id:
@@ -151,12 +176,12 @@ def _assign_job_colors(operations, num_jobs, highlighted=()):
     # Greedy graph coloring. The first pass gives every job a color, starting with the jobs that have the most neighbors.
     # In the passes after it a job only changes its color if that leaves fewer neighbors with the same one.
     order = sorted(range(num_jobs), key=lambda job_id: (-neighbors[job_id].total(), job_id))
-    colors = [None] * num_jobs
+    colors = [-1] * num_jobs  # none yet
     changed = True
     while changed:
         changed = False
         for job_id in order:
-            times_next_to = Counter()
+            times_next_to: Counter[int] = Counter()
             for other_job_id, count in neighbors[job_id].items():
                 times_next_to[colors[other_job_id]] += count
             best = min(
@@ -169,7 +194,7 @@ def _assign_job_colors(operations, num_jobs, highlighted=()):
 
     # a highlighted job keeps its color unless another highlighted job already has it
     if len(highlighted) <= num_colors:
-        taken = set()
+        taken: set[int] = set()
         for job_id in highlighted:
             if colors[job_id] in taken:
                 kept = {colors[other_job_id] for other_job_id in highlighted}
@@ -178,7 +203,7 @@ def _assign_job_colors(operations, num_jobs, highlighted=()):
     return colors
 
 
-def _check_output_path(output_path, file_ext):
+def _check_output_path(output_path: StrPath, file_ext: str) -> Path:
     """
     Creates the output path if it doesnt exist.
 
@@ -202,13 +227,13 @@ def _check_output_path(output_path, file_ext):
 
 
 def create_schedule_xlsx_file(
-    solution,
-    output_path,
-    start_date=None,
-    start_time=datetime.time(hour=8, minute=0),
-    end_time=datetime.time(hour=20, minute=0),
-    continuous=False,
-):
+    solution: Solution,
+    output_path: StrPath,
+    start_date: datetime.date | None = None,
+    start_time: datetime.time = datetime.time(hour=8, minute=0),
+    end_time: datetime.time = datetime.time(hour=20, minute=0),
+    continuous: bool = False,
+) -> None:
     """
     Creates an excel file in the output_dir directory that contains the schedule for each machine of the solution parameter.
 
@@ -240,6 +265,7 @@ def create_schedule_xlsx_file(
     worksheet = workbook.add_worksheet('Schedule')
 
     col = 0
+    machine: AnyInt
     # Write headers to excel worksheet and format cells
     for machine in range(solution.data.total_number_of_machines):
         worksheet.set_column(col, col, 12)
@@ -288,18 +314,18 @@ def create_schedule_xlsx_file(
 
 
 def create_gantt_chart(
-    solution,
-    output_path,
-    title='Gantt Chart',
-    start_date=None,
-    start_time=datetime.time(hour=8, minute=0),
-    end_time=datetime.time(hour=20, minute=0),
-    iplot_bool=False,
-    auto_open=False,
-    continuous=False,
-    include_plotlyjs=True,
-    highlight_jobs=None,
-):
+    solution: Solution,
+    output_path: StrPath,
+    title: str = 'Gantt Chart',
+    start_date: datetime.date | None = None,
+    start_time: datetime.time = datetime.time(hour=8, minute=0),
+    end_time: datetime.time = datetime.time(hour=20, minute=0),
+    iplot_bool: bool = False,
+    auto_open: bool = False,
+    continuous: bool = False,
+    include_plotlyjs: IncludePlotlyjs = True,
+    highlight_jobs: Iterable[AnyInt] | None = None,
+) -> None:
     """
     Creates a gantt chart html file of the solution parameters in the output_dir directory if iplot_bool is false,
     else it plots a gantt chart of the solution parameter in an ipyton notebook.
@@ -362,14 +388,14 @@ def create_gantt_chart(
 
 
 def make_gantt_chart_figure(
-    solution,
-    title='Gantt Chart',
-    start_date=None,
-    start_time=datetime.time(hour=8, minute=0),
-    end_time=datetime.time(hour=20, minute=0),
-    continuous=False,
-    highlight_jobs=None,
-):
+    solution: Solution,
+    title: str = 'Gantt Chart',
+    start_date: datetime.date | None = None,
+    start_time: datetime.time = datetime.time(hour=8, minute=0),
+    end_time: datetime.time = datetime.time(hour=20, minute=0),
+    continuous: bool = False,
+    highlight_jobs: Iterable[AnyInt] | None = None,
+) -> go.Figure:
     """
     Makes the gantt chart of the solution parameter as a plotly figure, without showing or saving it.
 
@@ -404,7 +430,7 @@ def make_gantt_chart_figure(
     highlighted = _check_highlight_jobs(highlight_jobs, num_jobs)
 
     operations = solution.get_operation_list_for_machine(start_date, start_time, end_time, continuous=continuous)
-    rows = [
+    rows: list[_Row] = [
         {
             'job': int(operation.job_id),
             'task': int(operation.task_id),
@@ -438,6 +464,7 @@ def make_gantt_chart_figure(
         job_rows = [row for row in rows if row['job'] == job_id]
         color, label_color = _JOB_COLORS[colors[job_id]]
         line_widths = [1 if row['run_end'] - row['setup_end'] >= min_length_for_line else 0 for row in job_rows]
+        style: dict[str, Any]
         if highlighted and job_id not in highlighted:
             style = {'marker_color': _DIMMED_COLOR, 'opacity': _DIMMED_OPACITY}
         else:

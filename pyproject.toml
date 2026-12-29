@@ -154,7 +154,6 @@ module = [
     "JSSP._cli",
     "JSSP.benchmark_plotter",
     "JSSP.genetic_algorithm.*",
-    "JSSP.solution.*",
     "JSSP.solver",
     "JSSP.tabu_search.*",
 ]

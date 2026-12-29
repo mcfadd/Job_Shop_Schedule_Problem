@@ -1,7 +1,13 @@
 import datetime
+from collections.abc import Container, Iterable, Iterator, Sequence
+from typing import Any, Self
 
 import numpy as np
+import numpy.typing as npt
+import plotly.graph_objects as go
 
+from .._types import AnyInt, FloatArray, IncludePlotlyjs, IntcArray, StrPath
+from ..data import Data
 from ..exception import IncompleteSolutionException, InfeasibleSolutionException
 from ._makespan import compute_machine_makespans_and_makespan
 from ._schedule_creator import create_gantt_chart, create_schedule_xlsx_file, make_gantt_chart_figure
@@ -21,7 +27,16 @@ class Operation:
     is idle before the setup starts, which includes the time outside the working hours.
     """
 
-    def __init__(self, job_id, task_id, machine, wait, setup, runtime, start_time):
+    def __init__(
+        self,
+        job_id: AnyInt,
+        task_id: AnyInt,
+        machine: AnyInt,
+        wait: float,
+        setup: float,
+        runtime: float,
+        start_time: datetime.datetime,
+    ) -> None:
         self.job_id = job_id
         self.task_id = task_id
         self.machine = machine
@@ -32,14 +47,19 @@ class Operation:
         self.setup_end_time = self.setup_start_time + datetime.timedelta(minutes=setup)
         self.runtime_end_time = self.setup_end_time + datetime.timedelta(minutes=runtime)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return (
             f'job_id={self.job_id}, task_id={self.task_id}, machine={self.machine}, '
             f'wait={self.wait}, setup={self.setup}, runtime={self.runtime}\n'
         )
 
 
-def _get_start_within_working_hours(earliest_start, duration, first_day_start, day_length):
+def _get_start_within_working_hours(
+    earliest_start: datetime.datetime,
+    duration: datetime.timedelta,
+    first_day_start: datetime.datetime,
+    day_length: datetime.timedelta,
+) -> datetime.datetime:
     """
     Gets the time at which an operation that is not interrupted can start.
 
@@ -85,7 +105,19 @@ class Solution:
     :param operation_2d_array: 2d nparray of operations
     """
 
-    def __init__(self, data, operation_2d_array):
+    data: Data
+    'JSSP instance data'
+
+    makespan: float
+    'largest of the machine makespans, in minutes'
+
+    machine_makespans: Sequence[float] | FloatArray
+    'end of the last operation on each machine in minutes, a memory view until the Solution is pickled'
+
+    _operation_2d_array: IntcArray
+    _hash: int | None
+
+    def __init__(self, data: Data, operation_2d_array: IntcArray) -> None:
         """
         Initializes an instance of Solution.
 
@@ -119,20 +151,15 @@ class Solution:
         self.data = data
 
     @staticmethod
-    def _check_sequence_numbers(data, operation_2d_array):
+    def _check_sequence_numbers(data: Data, operation_2d_array: IntcArray) -> None:
         """
         Checks that the operations have the sequence numbers of their tasks.
 
         The makespan is computed from the numbers in the operations, so with other ones it belongs to another instance.
         The searches do not need this check, because they take the operations of a Solution apart and put them together.
 
-        :type data: Data
         :param data: JSSP instance data
-
-        :type operation_2d_array: nparray
         :param operation_2d_array: operations whose jobs and tasks exist
-
-        :returns: None
         :raise: InfeasibleSolutionException if a sequence number is wrong
         """
         job_ids, task_ids, sequences = np.asarray(operation_2d_array)[:, :3].T
@@ -146,7 +173,9 @@ class Solution:
             )
 
     @classmethod
-    def _from_schedule(cls, data, operation_2d_array, machine_makespans, makespan):
+    def _from_schedule(
+        cls, data: Data, operation_2d_array: IntcArray, machine_makespans: Sequence[float] | FloatArray, makespan: float
+    ) -> Self:
         """
         Makes a Solution from parts that the caller has computed and checked, for the search algorithms.
 
@@ -174,7 +203,7 @@ class Solution:
         return solution
 
     @property
-    def operation_2d_array(self):
+    def operation_2d_array(self) -> IntcArray:
         """
         The operations of this Solution in scheduling order, a read-only 2d nparray with one row
         [job_id, task_id, sequence, machine] per operation.
@@ -185,7 +214,7 @@ class Solution:
         return self._operation_2d_array
 
     @operation_2d_array.setter
-    def operation_2d_array(self, operation_2d_array):
+    def operation_2d_array(self, operation_2d_array: npt.NDArray[np.integer]) -> None:
         if operation_2d_array.dtype != _INTC:
             # The same numbers in another type have other bytes, and equal Solutions would have different hashes.
             operation_2d_array = operation_2d_array.astype(_INTC, casting='same_kind')
@@ -195,10 +224,10 @@ class Solution:
             operation_2d_array = operation_2d_array.copy()
             operation_2d_array.setflags(write=False)
 
-        self._operation_2d_array = operation_2d_array
+        self._operation_2d_array = operation_2d_array  # type: ignore[assignment]  # by now it has the type _INTC
         self._hash = None
 
-    def __eq__(self, other_solution):
+    def __eq__(self, other_solution: object) -> bool:
         if not isinstance(other_solution, Solution):
             return NotImplemented
 
@@ -214,16 +243,16 @@ class Solution:
             return operations.shape == other_operations.shape and operations.tobytes() == other_operations.tobytes()
         return np.array_equal(operations, other_operations)
 
-    def __ne__(self, other_solution):
+    def __ne__(self, other_solution: object) -> bool:
         return not self == other_solution
 
-    def __hash__(self):
+    def __hash__(self) -> int:
         # Of the operations only, as __eq__ compares nothing else. They are read-only, so the hash is computed once.
         if self._hash is None:
             self._hash = hash(self._operation_2d_array.tobytes())
         return self._hash
 
-    def __lt__(self, other_solution):
+    def __lt__(self, other_solution: 'Solution') -> bool:
         """
         Returns true if self is "better" than other_solution.
         Better is defined as having a lower makespan or machine_makespans if the makespans are equal.
@@ -249,10 +278,10 @@ class Solution:
 
         return False
 
-    def __le__(self, other_solution):
+    def __le__(self, other_solution: 'Solution') -> bool:
         return not self > other_solution
 
-    def __gt__(self, other_solution):
+    def __gt__(self, other_solution: 'Solution') -> bool:
         """
         Returns true if self is "worse" than other_solution.
         Worse is defined as having a greater makespan or machine_makespans if the makespans are equal.
@@ -278,10 +307,10 @@ class Solution:
 
         return False
 
-    def __ge__(self, other_solution):
+    def __ge__(self, other_solution: 'Solution') -> bool:
         return not self < other_solution
 
-    def __str__(self):
+    def __str__(self) -> str:
         return (
             f'makespan = {self.makespan}\n'
             f'machine_makespans = {list(self.machine_makespans)}\n'
@@ -289,7 +318,7 @@ class Solution:
             f'{self.operation_2d_array}'
         )
 
-    def __getstate__(self):
+    def __getstate__(self) -> dict[str, Any]:
         self.machine_makespans = np.asarray(self.machine_makespans)  # need to convert memory view to np array
         return {
             'operation_2d_array': self.operation_2d_array,
@@ -298,7 +327,7 @@ class Solution:
             'data': self.data,
         }
 
-    def __setstate__(self, state):
+    def __setstate__(self, state: dict[str, Any]) -> None:
         self.operation_2d_array = state['operation_2d_array']
         self.machine_makespans = state['machine_makespans']
         self.makespan = state['makespan']
@@ -306,12 +335,12 @@ class Solution:
 
     def create_schedule_xlsx_file(
         self,
-        output_path,
-        start_date=None,
-        start_time=datetime.time(hour=8, minute=0),
-        end_time=datetime.time(hour=20, minute=0),
-        continuous=False,
-    ):
+        output_path: StrPath,
+        start_date: datetime.date | None = None,
+        start_time: datetime.time = datetime.time(hour=8, minute=0),
+        end_time: datetime.time = datetime.time(hour=20, minute=0),
+        continuous: bool = False,
+    ) -> None:
         """
         Creates an excel file that contains the schedule for each machine of this Solution.
 
@@ -340,13 +369,13 @@ class Solution:
 
     def create_gantt_chart_figure(
         self,
-        title='Gantt Chart',
-        start_date=None,
-        start_time=datetime.time(hour=8, minute=0),
-        end_time=datetime.time(hour=20, minute=0),
-        continuous=False,
-        highlight_jobs=None,
-    ):
+        title: str = 'Gantt Chart',
+        start_date: datetime.date | None = None,
+        start_time: datetime.time = datetime.time(hour=8, minute=0),
+        end_time: datetime.time = datetime.time(hour=20, minute=0),
+        continuous: bool = False,
+        highlight_jobs: Iterable[AnyInt] | None = None,
+    ) -> go.Figure:
         """
         Creates a gantt chart of this Solution as a plotly figure, without showing or saving it.
 
@@ -408,13 +437,13 @@ class Solution:
 
     def iplot_gantt_chart(
         self,
-        title='Gantt Chart',
-        start_date=None,
-        start_time=datetime.time(hour=8, minute=0),
-        end_time=datetime.time(hour=20, minute=0),
-        continuous=False,
-        highlight_jobs=None,
-    ):
+        title: str = 'Gantt Chart',
+        start_date: datetime.date | None = None,
+        start_time: datetime.time = datetime.time(hour=8, minute=0),
+        end_time: datetime.time = datetime.time(hour=20, minute=0),
+        continuous: bool = False,
+        highlight_jobs: Iterable[AnyInt] | None = None,
+    ) -> None:
         """
         Plots a gantt chart of this Solution in an ipython notebook.
 
@@ -456,16 +485,16 @@ class Solution:
 
     def create_gantt_chart_html_file(
         self,
-        output_path,
-        title='Gantt Chart',
-        start_date=None,
-        start_time=datetime.time(hour=8, minute=0),
-        end_time=datetime.time(hour=20, minute=0),
-        auto_open=False,
-        continuous=False,
-        include_plotlyjs=True,
-        highlight_jobs=None,
-    ):
+        output_path: StrPath,
+        title: str = 'Gantt Chart',
+        start_date: datetime.date | None = None,
+        start_time: datetime.time = datetime.time(hour=8, minute=0),
+        end_time: datetime.time = datetime.time(hour=20, minute=0),
+        auto_open: bool = False,
+        continuous: bool = False,
+        include_plotlyjs: IncludePlotlyjs = True,
+        highlight_jobs: Iterable[AnyInt] | None = None,
+    ) -> None:
         """
         Creates a gantt chart html file of the solution.
 
@@ -528,12 +557,12 @@ class Solution:
 
     def get_operation_list_for_machine(
         self,
-        start_date=None,
-        start_time=datetime.time(hour=8),
-        end_time=datetime.time(hour=20),
-        continuous=False,
-        machines=None,
-    ):
+        start_date: datetime.date | None = None,
+        start_time: datetime.time = datetime.time(hour=8),
+        end_time: datetime.time = datetime.time(hour=20),
+        continuous: bool = False,
+        machines: Container[AnyInt] | None = None,
+    ) -> list[Operation]:
         """
         Gets a list of Operations for a machine or set of machines.
 
@@ -601,7 +630,7 @@ class Solution:
 
         return [operation for operation in operations if machines is None or operation.machine in machines]
 
-    def _iterate_with_durations(self):
+    def _iterate_with_durations(self) -> Iterator[tuple[AnyInt, AnyInt, AnyInt, AnyInt, AnyInt, float]]:
         """
         Iterates over the operations of this Solution in scheduling order.
 
@@ -609,7 +638,7 @@ class Solution:
         :returns: tuples (job_id, task_id, sequence, machine, setup, runtime), where setup and runtime are in minutes
         """
         # latest (job, task) that was processed on each machine
-        previous_on_machine = [(-1, -1)] * self.data.total_number_of_machines
+        previous_on_machine: list[tuple[AnyInt, AnyInt]] = [(-1, -1)] * self.data.total_number_of_machines
 
         for job_id, task_id, sequence, machine in self.operation_2d_array:
             setup = self.data.get_setup_time(job_id, task_id, *previous_on_machine[machine])
@@ -617,7 +646,7 @@ class Solution:
             previous_on_machine[machine] = (job_id, task_id)
             yield job_id, task_id, sequence, machine, setup, runtime
 
-    def _schedule_continuously(self, start_datetime):
+    def _schedule_continuously(self, start_datetime: datetime.datetime) -> list[Operation]:
         """
         Schedules the operations of this Solution without regard to working hours.
 
@@ -633,10 +662,10 @@ class Solution:
 
         # Waiting times are computed in minutes, exactly as the makespan is, and not from the datetimes,
         # which are rounded to microseconds.
-        machine_makespans = [0] * num_machines
-        job_end = [0] * num_jobs  # latest end of an operation of the job
-        job_ready = [0] * num_jobs  # end of all operations of the job with a lower sequence number
-        job_sequence = [0] * num_jobs
+        machine_makespans: list[float] = [0] * num_machines
+        job_end: list[float] = [0] * num_jobs  # latest end of an operation of the job
+        job_ready: list[float] = [0] * num_jobs  # end of all operations of the job with a lower sequence number
+        job_sequence: list[AnyInt] = [0] * num_jobs
         machine_datetimes = [start_datetime] * num_machines
 
         for job_id, task_id, sequence, machine, setup, runtime in self._iterate_with_durations():
@@ -656,7 +685,9 @@ class Solution:
 
         return result
 
-    def _schedule_within_working_hours(self, start_datetime, day_length):
+    def _schedule_within_working_hours(
+        self, start_datetime: datetime.datetime, day_length: datetime.timedelta
+    ) -> list[Operation]:
         """
         Schedules the operations of this Solution within the working hours.
 
@@ -677,7 +708,7 @@ class Solution:
         machine_free = [start_datetime] * self.data.total_number_of_machines
         job_end = [start_datetime] * num_jobs  # latest end of an operation of the job
         job_ready = [start_datetime] * num_jobs  # end of all operations of the job with a lower sequence number
-        job_sequence = [0] * num_jobs
+        job_sequence: list[AnyInt] = [0] * num_jobs
 
         for job_id, task_id, sequence, machine, setup, runtime in self._iterate_with_durations():
             if job_sequence[job_id] < sequence:
