@@ -11,6 +11,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - `GeneticAlgorithmAgent.start` takes an optional `callback` that is called once per pair of parents.
 - `Solution.create_gantt_chart_figure` returns the gantt chart as a plotly figure, to restyle it or to export it as an
   image.
+- `Solution.create_gantt_chart_html_file` and `Solver.output_benchmark_results` have a parameter `include_plotlyjs`
+  for smaller html files. `'cdn'` loads plotly.js (about 4.7 MB) from the internet, `'directory'` from one
+  `plotly.min.js` next to the html files. The default, `True`, still writes self-contained files.
 
 ### Changed
 
