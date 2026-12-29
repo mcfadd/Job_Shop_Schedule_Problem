@@ -132,7 +132,8 @@ quote-style = "single"
 known-first-party = ["JSSP"]
 
 [tool.mypy]
-files = ["src/JSSP"]
+# The test has the calls that a user writes. A parameter whose type is too narrow is an error only where it is passed.
+files = ["src/JSSP", "tests/unit/test_typed_calls.py"]
 # There is no python_version here on purpose, so mypy checks for the version of Python that it runs with. In CI that is
 # 3.11, the oldest one that JSSP supports. Newer versions of numpy have types that cannot be read for 3.11: with
 # numpy 2.6 even the sum of two integers was an error.
