@@ -52,6 +52,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - The height of a Gantt chart follows the number of machines, every machine has a row, a zoom only changes the time
   axis, and the background is white. If another default template of plotly is set, such as `plotly_dark`, the chart
   uses that.
+- If `SolutionFactory` finds no feasible solution in 100 attempts it raises `InfeasibleSolutionException` with a
+  message. It used to end in `RecursionError`, or to return a random solution from the processing-time methods. Those
+  can raise it although a feasible solution exists, if the processing time rule leads to a dead end.
 
 ### Fixed
 
@@ -78,6 +81,11 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   the new `JSSP.exception.TabuSearchWorkerException` with the traceback or the exit code of the worker.
 - Tabu search leaves no worker processes behind, also after an error or Ctrl-C.
 - The list passed as `initial_solutions` is no longer modified.
+- `SolutionFactory.get_shortest_process_time_first_solution` and `get_longest_process_time_first_solution` no longer
+  raise `IndexError` on instances with setup times of -1, and their solutions follow the processing time rule for
+  every operation.
+- `SolutionFactory` respects every setup time of -1, also between tasks of different jobs, instead of raising
+  `InfeasibleSolutionException` for a solution it built itself.
 
 ## 2.2.0 (2026-12-28)
 
