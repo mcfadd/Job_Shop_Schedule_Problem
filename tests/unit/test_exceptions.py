@@ -61,7 +61,6 @@ def make_solver(csv_data, csv_data_solution_factory):
                     False,
                     csv_data_solution_factory.get_solution(),
                     neighborhood_size=5,
-                    neighborhood_wait=1,
                     benchmark=ts_benchmark,
                 )
             ]

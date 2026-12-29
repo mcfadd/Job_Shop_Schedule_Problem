@@ -5,6 +5,7 @@ the time limit, and what an iteration-bound search must not do.
 
 import _thread
 import pickle
+import sys
 import threading
 import time
 import warnings
@@ -353,6 +354,7 @@ def test_time_bound_search_keeps_its_time(initial_solution):
     assert 0.3 <= seconds < 10
 
 
+@pytest.mark.skipif(sys.gettrace() is not None, reason='while coverage is measured the interrupt can get lost')
 @pytest.mark.parametrize('time_condition, limit', [(False, 3_000_000), (True, 60)], ids=['iterations', 'time'])
 def test_keyboard_interrupt_stops_a_search(initial_solution, time_condition, limit):
     """Ctrl-C arrives while the search runs without the interpreter lock, and is noticed between two calls of it."""
