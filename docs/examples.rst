@@ -21,7 +21,6 @@ Lastly, an excel file of the production schedule (i.e. solution) is created in t
 
     from JSSP import Solver
     from JSSP.data import SpreadsheetData
-    from JSSP.genetic_algorithm import GASelectionEnum
 
 
     def main():
@@ -52,8 +51,7 @@ Lastly, an excel file of the production schedule (i.e. solution) is created in t
         solution = solver.genetic_algorithm_time(runtime=30,  # seconds
                                                  population=population,
                                                  population_size=100,
-                                                 selection_method_enum=GASelectionEnum.FITNESS_PROPORTIONATE,
-                                                 mutation_probability=0.1
+                                                 mutation_probability=0.8
                                                  )
 
         # create an excel file of the schedule
