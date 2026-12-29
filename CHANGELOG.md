@@ -2,6 +2,22 @@
 
 Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+
+- The verbose output and the benchmark report show the selection method as `TOURNAMENT` instead of
+  `_tournament_selection`.
+- `GASelectionEnum` can no longer be subclassed, because Python does not allow extending an enum that has members.
+  Pass your own selection function instead.
+
+### Fixed
+
+- `GASelectionEnum` had no members. `TOURNAMENT`, `FITNESS_PROPORTIONATE` and `RANDOM` are now real enum members that
+  can be iterated, looked up by name and pickled. They can still be called like functions.
+- A selection method without a `__name__`, such as a `functools.partial` object, raised an `AttributeError` with
+  `verbose=True`.
+
 ## 2.2.0 (2026-12-28)
 
 The first release since 2020. It makes the package installable again on current Python versions.

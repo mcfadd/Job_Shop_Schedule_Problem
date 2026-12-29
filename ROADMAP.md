@@ -5,6 +5,7 @@ request. `CLAUDE.md` has the rules for working in this repository; read it first
 
 Every item says how to tell that it is done. "Evidence" is what was observed when the item was written
 (December 2026); re-check it before starting, the code may have moved on.
+Finished items are removed. The numbers of the others stay the same, because items refer to each other.
 
 ## 1. Bugs
 
@@ -29,12 +30,6 @@ speed 1, so every machine ends up with the same processing time for a task.
   converter refuse instances it cannot represent, or extend the csv format. Do not silently produce a different instance.
 - Done when: the commented-out `assert_array_equal` on `task_processing_times_matrix` in `test_data.py` is enabled
   and passes, or the converter raises a clear error for such instances and a test covers that.
-
-### 1.3 `GASelectionEnum` has no members
-Functions assigned in an `Enum` body are methods, not members. `list(GASelectionEnum)` is empty and
-`GASelectionEnum.TOURNAMENT` is a plain function. Everything works only because the code calls it as a function.
-- Done when: the three selection methods are real enum members (or the enum is replaced by something honest),
-  `Solver` still accepts `GASelectionEnum.TOURNAMENT` and friends, and a test checks membership.
 
 ### 1.4 Unsorted input fails with an unhelpful error
 `SpreadsheetData` needs the job-task rows sorted by (job, task) and job ids that start at 0 without gaps. Anything
