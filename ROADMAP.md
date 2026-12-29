@@ -65,12 +65,6 @@ hand-written `_SolutionSet`), and no type hints anywhere.
 
 ## 4. Code and test quality
 
-### 4.1 Tests that check more than "it ran"
-Most functional tests assert that a result is not `None` and that a file exists. There is no test that a schedule
-written to Excel or drawn in a Gantt chart matches the solution it came from, which is how 1.1 survived.
-- Done when: the independent checker idea from `benchmarks/run_benchmark.py` (`verify_schedule`) is used in the
-  test suite to validate solver output, including with setup times.
-
 ### 4.3 Type hints and static checking
 No annotations. Add them module by module, starting with `data.py` and `solver.py`, and add a type-check job to CI
 once the package passes.
