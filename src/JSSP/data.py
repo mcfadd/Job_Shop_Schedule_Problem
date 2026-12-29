@@ -560,6 +560,12 @@ class SpreadsheetData(Data):
 
         :returns: None
         """
+        if 'Processing_Times' not in job_tasks_df.columns:
+            # The column is optional, so nobody would notice that it was skipped for its spelling and Pieces was used.
+            for column in job_tasks_df.columns:
+                if re.sub(r'[\s_-]', '', str(column)).lower() == 'processingtimes':
+                    raise ValueError(f'{name}: found the column {column!r}, expected Processing_Times')
+
         seen_jobs_ids = set()
         for row_number, (_, row) in enumerate(job_tasks_df.iterrows(), first_row):
             # create task object

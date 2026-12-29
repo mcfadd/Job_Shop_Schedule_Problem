@@ -135,6 +135,13 @@ def test_neither_column_exists(source, tmp_path):
         read(job_tasks(), source, tmp_path)
 
 
+@pytest.mark.parametrize('header', ['Processing_times', ' Processing_Times', 'Processing Times'])
+def test_misspelled_header_is_not_ignored(header, source, tmp_path):
+    """The column is optional: under another name it was skipped, and the times were computed from the pieces."""
+    with pytest.raises(ValueError, match='expected Processing_Times'):
+        read(job_tasks(Pieces=[80, 60], **{header: ['[5 4]', '[7]']}), source, tmp_path)
+
+
 def test_fractional_machine_id_is_not_rounded():
     table = job_tasks(Usable_Machines=[[0, 2], [1.5]], Pieces=[80, 60])
 
