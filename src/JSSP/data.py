@@ -267,46 +267,24 @@ class Data(ABC):
         :param output_dir: path to the directory to place the csv files into
 
         :returns: None
+        :raise: ValueError if the file breaks one of the rules of the format, see help(FJSData). Nothing is written then.
         """
-        total_num_tasks = 0
-
-        fjs_file = Path(fjs_file)
+        total_num_machines, jobs = _read_fjs(fjs_file)
+        total_num_tasks = sum(len(tasks) for tasks in jobs)
         output_dir = Path(output_dir)
 
         if not output_dir.exists():
             output_dir.mkdir(parents=True)
 
-        # read .fjs input file and create jobTasks.csv
-        with open(fjs_file) as fin:
-            with open(output_dir / 'jobTasks.csv', 'w') as fout:
-                fout.write('Job,Task,Sequence,Usable_Machines,Pieces,Processing_Times\n')
-
-                lines = [line for line in [raw_line.strip() for raw_line in fin] if line]
-                # the number of jobs and of machines, an average number of machines per operation may follow
-                total_num_machines = int(lines[0].split()[1])
-
-                # iterate over jobs
-                for job_id, tasks in enumerate(lines[1:]):
-                    # get the tasks data
-                    task_data = [int(s) for s in re.sub(r'\s+', ' ', tasks.strip()).split(' ')]
-                    total_num_tasks += task_data[0]
-                    task_id = 0
-                    sequence = 0
-
-                    # iterate over tasks
-                    i = 1
-                    while i < len(task_data):
-                        num_usable_machines = task_data[i]
-                        next_i = i + num_usable_machines * 2 + 1
-
-                        # machines and processing times alternate, machines are zero indexed in the csv files
-                        usable_machines = ' '.join(str(machine - 1) for machine in task_data[i + 1 : next_i : 2])
-                        processing_times = ' '.join(str(minutes) for minutes in task_data[i + 2 : next_i : 2])
-
-                        fout.write(f'{job_id},{task_id},{sequence},[{usable_machines}],,[{processing_times}]\n')
-                        i = next_i
-                        task_id += 1
-                        sequence += 1
+        # create jobTasks.csv
+        with open(output_dir / 'jobTasks.csv', 'w') as fout:
+            fout.write('Job,Task,Sequence,Usable_Machines,Pieces,Processing_Times\n')
+            for job_id, tasks in enumerate(jobs):
+                for task_id, (machines, runtimes) in enumerate(tasks):
+                    usable_machines = ' '.join(str(machine) for machine in machines)
+                    processing_times = ' '.join(str(minutes) for minutes in runtimes)
+                    # the tasks of a job run in the order of their ids
+                    fout.write(f'{job_id},{task_id},{task_id},[{usable_machines}],,[{processing_times}]\n')
 
         # create machineRunSpeed.csv
         with open(output_dir / 'machineRunSpeed.csv', 'w') as fout:
@@ -781,9 +759,141 @@ class SpreadsheetData(Data):
         self.machine_speeds = np.array([speeds[machine] for machine in range(num_machines)], dtype=np.float64)
 
 
+def _read_fjs_job(numbers, num_machines, where):
+    """
+    Splits the numbers in a job line of a .fjs file into the operations of the job.
+
+    :type numbers: [int]
+    :param numbers: numbers in the line
+
+    :type num_machines: int
+    :param num_machines: number of machines in the instance
+
+    :type where: str
+    :param where: name of the line for error messages
+
+    :rtype: [([int], [int])]
+    :returns: for each operation its usable machines, zero indexed, and the processing times on them in the same order
+    :raise: ValueError if the line does not describe a job
+    """
+    num_operations = numbers[0]
+    if num_operations < 1:
+        raise ValueError(f'{where}: the number of operations is {num_operations}, expected at least 1')
+
+    operations = []
+    i = 1
+    # operations and machines are counted from 1 in the messages, like the file does
+    for operation in range(1, num_operations + 1):
+        if i == len(numbers):
+            raise ValueError(
+                f'{where}: the line ends before operation {operation}, '
+                f'but its number of operations (the first number) is {num_operations}'
+            )
+
+        num_usable_machines = numbers[i]
+        if num_usable_machines < 1:
+            raise ValueError(
+                f'{where}: the number of machines of operation {operation} is {num_usable_machines}, expected at least 1'
+            )
+
+        next_i = i + num_usable_machines * 2 + 1
+        if next_i > len(numbers):
+            raise ValueError(
+                f'{where}: the line ends within operation {operation}, '
+                f'expected a machine and a processing time for each of its machines ({num_usable_machines})'
+            )
+
+        # machines and processing times alternate
+        machines, processing_times = numbers[i + 1 : next_i : 2], numbers[i + 2 : next_i : 2]
+        for machine in machines:
+            if not 1 <= machine <= num_machines:
+                raise ValueError(
+                    f'{where}: operation {operation} has machine {machine}, expected 1 to {num_machines}, '
+                    f'the number of machines in the header is {num_machines}'
+                )
+            if machines.count(machine) > 1:
+                raise ValueError(
+                    f'{where}: operation {operation} has machine {machine} more than once, expected every machine once'
+                )
+        for minutes in processing_times:
+            if minutes < 0:
+                raise ValueError(
+                    f'{where}: operation {operation} has the processing time {minutes}, expected 0 or higher'
+                )
+
+        operations.append(([machine - 1 for machine in machines], processing_times))
+        i = next_i
+
+    if i < len(numbers):
+        raise ValueError(
+            f'{where}: the line goes on after operation {num_operations}, '
+            f'but its number of operations (the first number) is {num_operations}'
+        )
+    return operations
+
+
+def _read_fjs(path):
+    """
+    Reads and checks a .fjs file.
+
+    :type path: Path | str
+    :param path: path to the file
+
+    :rtype: (int, [[([int], [int])]])
+    :returns: the number of machines, and the operations of each job as _read_fjs_job returns them
+    :raise: ValueError that names the file and the line if the file breaks one of the rules of the format
+    """
+
+    def read_numbers(words, where):
+        numbers = []
+        for word in words:
+            try:
+                numbers.append(int(word))
+            except ValueError as e:
+                raise ValueError(f'{where}: found {word!r}, expected an integer') from e
+        return numbers
+
+    # a character that cannot be decoded is not part of a number either, so read_numbers names its line
+    with open(path, errors='replace') as fin:
+        # blank lines are skipped, but counted like an editor does
+        lines = [(f'{path}, line {number}', line.split()) for number, line in enumerate(fin, 1) if line.strip()]
+    if not lines:
+        raise ValueError(f'{path} is empty')
+
+    header, words = lines[0]
+    if len(words) < 2:
+        raise ValueError(f'{header}: found only {words[0]!r}, expected the number of jobs and the number of machines')
+    # an average number of machines per operation may follow these two numbers
+    num_jobs, num_machines = read_numbers(words[:2], header)
+    if num_jobs < 1 or num_machines < 1:
+        raise ValueError(
+            f'{header}: the number of jobs is {num_jobs} and the number of machines is {num_machines}, '
+            'expected at least 1 of each'
+        )
+
+    jobs = []
+    for where, words in lines[1:]:
+        if len(jobs) == num_jobs:
+            raise ValueError(f'{where}: found another line, but the number of jobs in the header is {num_jobs}')
+        jobs.append(_read_fjs_job(read_numbers(words, where), num_machines, where))
+    if len(jobs) < num_jobs:
+        raise ValueError(
+            f'{header}: the number of jobs is {num_jobs}, but the number of lines with a job is {len(jobs)}'
+        )
+    return num_machines, jobs
+
+
 class FJSData(Data):
     """
     JSSP instance data class for .fjs (Flexible Job Shop) data.
+
+    A file that breaks one of these rules raises a ValueError that names the file and the line:
+
+    - the first line has the number of jobs and the number of machines, more numbers in it are ignored
+    - there is one line for each job, blank lines are skipped
+    - the first number in the line of a job is its number of operations, and the line has that many of them
+    - every operation has at least one machine, from 1 to the number of machines, and none of them twice
+    - processing times are integers that are not negative
 
     :type input_file: Path | str
     :param input_file: path to the fjs file to read the data from
@@ -799,77 +909,41 @@ class FJSData(Data):
         :param input_file: path to the fjs file to read the data from
 
         :returns: None
+        :raise: ValueError if the file breaks one of the rules
         """
         super().__init__()
         self.fjs_file_path = Path(input_file)
-        # read .fjs input file
-        with open(self.fjs_file_path) as fin:
-            lines = [line for line in [raw_line.strip() for raw_line in fin] if line]  # read all non-blank lines
-            # an average number of machines per operation may follow these two numbers
-            self.total_number_of_jobs, self.total_number_of_machines = (int(s) for s in lines[0].split()[:2])
+        self.total_number_of_machines, jobs = _read_fjs(self.fjs_file_path)
+        self.total_number_of_jobs = len(jobs)
+        self.total_number_of_tasks = sum(len(tasks) for tasks in jobs)
+        self.max_tasks_for_a_job = max(len(tasks) for tasks in jobs)
 
-            self.total_number_of_tasks = 0
-            self.max_tasks_for_a_job = 0
-            for line in lines[1:]:  # iterate over jobs
-                # convert row (task data) to list of integers
-                line = [int(s) for s in re.sub(r'\s+', ' ', line.strip()).split(' ')]
+        # initialize matrices
+        self.task_processing_times_matrix = np.full(
+            (self.total_number_of_tasks, self.total_number_of_machines), -1, dtype=np.float64
+        )
+        self.sequence_dependency_matrix = np.zeros(
+            (self.total_number_of_tasks, self.total_number_of_tasks), dtype=np.intc
+        )
+        self.usable_machines_matrix = np.empty(
+            (self.total_number_of_tasks, self.total_number_of_machines), dtype=np.intc
+        )
+        self.job_task_index_matrix = np.full((self.total_number_of_jobs, self.max_tasks_for_a_job), -1, dtype=np.intc)
 
-                num_tasks = int(line[0])
-                self.total_number_of_tasks += num_tasks
-                self.max_tasks_for_a_job = max(num_tasks, self.max_tasks_for_a_job)
+        task_index = 0
+        for job_id, tasks in enumerate(jobs):
+            job = Job(job_id)
+            self.jobs.append(job)
 
-            # initialize matrices
-            self.task_processing_times_matrix = np.full(
-                (self.total_number_of_tasks, self.total_number_of_machines), -1, dtype=np.float64
-            )
-            self.sequence_dependency_matrix = np.zeros(
-                (self.total_number_of_tasks, self.total_number_of_tasks), dtype=np.intc
-            )
-            self.usable_machines_matrix = np.empty(
-                (self.total_number_of_tasks, self.total_number_of_machines), dtype=np.intc
-            )
-            self.job_task_index_matrix = np.full(
-                (self.total_number_of_jobs, self.max_tasks_for_a_job), -1, dtype=np.intc
-            )
+            for task_id, (usable_machines, processing_times) in enumerate(tasks):
+                # the tasks of a job run in the order of their ids
+                job.get_tasks().append(Task(job_id, task_id, task_id, usable_machines, -1, processing_times))
 
-            task_index = 0
-            for job_id, task_data in enumerate(lines[1:]):  # iterate over jobs
-                # create and append new Job
-                self.jobs.append(Job(job_id))
+                self.task_processing_times_matrix[task_index, usable_machines] = processing_times
+                self.usable_machines_matrix[task_index] = np.resize(
+                    np.array(usable_machines, dtype=np.intc), self.total_number_of_machines
+                )
+                self.job_task_index_matrix[job_id, task_id] = task_index
+                task_index += 1
 
-                task_id = 0
-                sequence = 0
-
-                # get all the Job's task data
-                task_data = [int(s) for s in re.sub(r'\s+', ' ', task_data.strip()).split(' ')]
-
-                i = 1
-                while i < len(task_data):  # iterate over tasks
-                    num_usable_machines = task_data[i]
-                    usable_machines = []
-                    processing_times = []
-
-                    for j in range(
-                        i + 1, i + num_usable_machines * 2 + 1, 2
-                    ):  # iterate over machines & run times for task
-                        machine = task_data[j] - 1  # machines are zero indexed
-                        runtime = task_data[j + 1]
-
-                        usable_machines.append(machine)
-                        processing_times.append(runtime)
-                        self.task_processing_times_matrix[task_index, machine] = runtime
-
-                    self.jobs[job_id].get_tasks().append(
-                        Task(job_id, task_id, sequence, usable_machines, -1, processing_times)
-                    )
-                    self.usable_machines_matrix[task_index] = np.resize(
-                        np.array(usable_machines, dtype=np.intc), self.total_number_of_machines
-                    )
-                    self.job_task_index_matrix[job_id, task_id] = task_index
-
-                    task_id += 1
-                    sequence += 1
-                    task_index += 1
-                    i += num_usable_machines * 2 + 1
-
-                self.jobs[job_id].set_max_sequence(sequence - 1)
+            job.set_max_sequence(len(tasks) - 1)
