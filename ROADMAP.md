@@ -170,9 +170,8 @@ hints exist (4.3), the `:type:` lines can go.
 
 These need the maintainer's decision; do not start them unasked.
 
-- **Release.** The version is still 2.1.0 although Python older than 3.11 is no longer supported. A release needs a
-  version bump, a changelog, and a decision on whether to publish to PyPI (no package named `JSSP` exists there as of
-  December 2026, but it is not a conventional lowercase package name).
+- **PyPI.** Releases are published on GitHub only. Whether to publish to PyPI is undecided (no package named `JSSP`
+  exists there as of December 2026, but it is not a conventional lowercase package name).
 - **`Development Status :: 5 - Production/Stable`** in `pyproject.toml` overstates things while section 1 is open.
 - **Wheels for free-threaded Python** are skipped because the extensions have not been reviewed for it.
 - **The `develop` branch** holds one unmerged commit from March 2021 (moving `_SolutionSet` to `util.py`).
