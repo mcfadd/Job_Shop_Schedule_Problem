@@ -15,11 +15,6 @@ None known.
 
 The benchmark in the README is the baseline. Follow "Changing the algorithms" in `CLAUDE.md` for every item here.
 
-### 2.5 Genetic algorithm
-In the benchmark the genetic algorithm falls well behind tabu search on all but the easiest instances.
-- Done when: the benchmark shows a lower average gap at the same number of generations, with before and after results
-  in the pull request.
-
 ### 2.6 More benchmark instances
 The benchmark has ten instances, all without setup times, although setup times are what JSSP is made for. Candidates,
 as looked up in December 2026 (nothing was downloaded, so check formats and terms again):

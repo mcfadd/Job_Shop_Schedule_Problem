@@ -40,7 +40,7 @@ _SOLVE_EXAMPLES = """\
 examples:
   jssp solve instance.fjs --time 60 --gantt gantt.html
   jssp solve folder_with_csv_files --excel schedule.xlsx --start-date 2027-01-04 --working-hours 08:00-20:00
-  jssp solve instance.fjs --genetic-algorithm --iterations 100 --seed 1 --json -
+  jssp solve instance.fjs --genetic-algorithm --iterations 1000 --seed 1 --json -
 """
 
 

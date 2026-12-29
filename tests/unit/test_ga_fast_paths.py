@@ -38,7 +38,8 @@ def instance(request, tmp_path):
 def crossover_step_by_step(parent1, parent2, mutation_probability, data, rng):
     """
     The crossover as it was written before it built the child in one pass: every operation of parent2 is placed with
-    _check_placement, and the child goes through the constructor of Solution. It draws the same random numbers.
+    _check_placement, and the child goes through the constructor of Solution. Then the two mutations, with lists in
+    place of the loops of the compiled code. It draws the same random numbers.
     """
     p1 = np.array(parent1.operation_2d_array)
     p2 = np.array(parent2.operation_2d_array)
@@ -57,8 +58,23 @@ def crossover_step_by_step(parent1, parent2, mutation_probability, data, rng):
 
     if rng.random() < mutation_probability:
         row = rng.below(child.shape[0])
-        usable_machines = data.usable_machines_matrix[data.job_task_index_matrix[child[row, 0], child[row, 1]]]
-        child[row, 3] = usable_machines[rng.below(usable_machines.shape[0])]
+        processing_times = data.task_processing_times_matrix[data.job_task_index_matrix[child[row, 0], child[row, 1]]]
+        usable_machines = [machine for machine, time in enumerate(processing_times) if time >= 0]
+        child[row, 3] = usable_machines[rng.below(len(usable_machines))]
+
+    if rng.random() < mutation_probability:
+        row = rng.below(child.shape[0])
+        job_id, _, sequence, _ = operation = child[row].tolist()
+        rows = child.tolist()
+        lower = max((i for i in range(row) if rows[i][0] == job_id and rows[i][2] < sequence), default=-1)
+        upper = min(
+            (i for i in range(row + 1, len(rows)) if rows[i][0] == job_id and rows[i][2] > sequence), default=len(rows)
+        )
+        places = [place for place in range(lower + 1, upper) if place != row]
+        if places:
+            del rows[row]
+            rows.insert(places[rng.below(len(places))], operation)
+            child = np.array(rows, dtype=np.intc)
 
     return Solution(data, child)
 
@@ -79,12 +95,12 @@ def outcome(make_child):
 @pytest.mark.parametrize('mutation_probability', [0.0, 0.5, 1.0])
 def test_crossover_agrees_with_placing_the_operations_one_by_one(instance, mutation_probability):
     population = SolutionFactory(instance, seed=1).get_n_solutions(12)
-    matrices = instance.job_task_index_matrix, instance.usable_machines_matrix
+    index = instance.job_task_index_matrix
     rng, reference_rng = Rng(7), Rng(7)
 
     for parent1 in population:
         for parent2 in population:
-            child = outcome(lambda: crossover(parent1, parent2, mutation_probability, *matrices, rng))  # noqa: B023
+            child = outcome(lambda: crossover(parent1, parent2, mutation_probability, index, rng))  # noqa: B023
             expected = outcome(
                 lambda: crossover_step_by_step(parent1, parent2, mutation_probability, instance, reference_rng)  # noqa: B023
             )
@@ -96,12 +112,12 @@ def test_crossover_agrees_with_placing_the_operations_one_by_one(instance, mutat
 
 def test_child_is_what_the_constructor_of_solution_makes(instance):
     population = SolutionFactory(instance, seed=2).get_n_solutions(10)
-    matrices = instance.job_task_index_matrix, instance.usable_machines_matrix
+    index = instance.job_task_index_matrix
     rng = Rng(3)
     children = []
     for parent1, parent2 in zip(population, population[1:], strict=False):
         try:
-            children.append(crossover(parent1, parent2, 0.8, *matrices, rng))
+            children.append(crossover(parent1, parent2, 0.8, index, rng))
         except InfeasibleSolutionException:
             pass
     assert children, 'every child was infeasible, the test needs other parents'
@@ -133,9 +149,7 @@ def test_crossover_leaves_its_parents_alone(instance):
 
     for _ in range(30):
         try:
-            child = crossover(
-                parent1, parent2, 1.0, instance.job_task_index_matrix, instance.usable_machines_matrix, rng
-            )
+            child = crossover(parent1, parent2, 1.0, instance.job_task_index_matrix, rng)
         except InfeasibleSolutionException:
             continue
         assert child.operation_2d_array is not parent1.operation_2d_array
@@ -154,7 +168,7 @@ def test_crossover_of_solutions_of_two_instances(tmp_path):
 
     for parents in ((parent1, parent2), (parent2, parent1)):
         with pytest.raises(ValueError, match='two solutions of the same instance'):
-            crossover(*parents, 0.8, mk01.job_task_index_matrix, mk01.usable_machines_matrix, Rng(1))
+            crossover(*parents, 0.8, mk01.job_task_index_matrix, Rng(1))
 
 
 def test_crossover_of_solutions_of_two_instances_with_as_many_operations(tmp_path):
@@ -170,7 +184,7 @@ def test_crossover_of_solutions_of_two_instances_with_as_many_operations(tmp_pat
     for parents, data in (((parent1, parent2), two_jobs), ((parent2, parent1), six_jobs)):
         for seed in range(20):
             with pytest.raises(ValueError, match='two solutions of the same instance'):
-                crossover(*parents, 0.8, data.job_task_index_matrix, data.usable_machines_matrix, Rng(seed))
+                crossover(*parents, 0.8, data.job_task_index_matrix, Rng(seed))
 
     with pytest.raises(ValueError, match='two solutions of the same instance'):
         GeneticAlgorithmAgent(1, [parent1, parent2, parent1, parent2], selection_size=2, seed=1).start()
@@ -190,7 +204,7 @@ def test_crossover_with_a_parent_that_has_a_task_twice(tmp_path):
         block_is_empty = rng.below(3 - rng.below(2)) == 0
         # an empty block has nothing to compare, the makespan evaluation finds the second [0, 0, 0, 0] then
         with pytest.raises(InfeasibleSolutionException if block_is_empty else ValueError):
-            crossover(parent, broken, 0.0, data.job_task_index_matrix, data.usable_machines_matrix, Rng(seed))
+            crossover(parent, broken, 0.0, data.job_task_index_matrix, Rng(seed))
 
 
 def test_makespan_comes_with_the_machine_makespans(instance):

@@ -2,6 +2,7 @@
 Tests index.html of the benchmark report: its numbers, its encoding and its links.
 """
 
+import functools
 import re
 import statistics
 from html.parser import HTMLParser
@@ -9,6 +10,7 @@ from urllib.parse import urlsplit
 
 import pytest
 
+from JSSP.genetic_algorithm import GASelectionEnum
 from JSSP.tabu_search import TabuSearchAgent
 
 LINKS = {
@@ -148,3 +150,28 @@ def test_report_leaves_out_an_algorithm_without_benchmark_data(
     index = Index(tmp_path / 'index.html')
     assert [line for line in index.lines if line in LINKS] == [with_benchmark]
     assert sorted(link.removeprefix('./') for link in index.links) == LINKS[with_benchmark]
+
+
+def _first_solution(population, selection_size, rng=None):
+    return population.pop(0)
+
+
+@pytest.mark.parametrize(
+    'selection_method, uses_selection_size',
+    [
+        (GASelectionEnum.TOURNAMENT, True),
+        (GASelectionEnum.RANDOM, False),
+        (GASelectionEnum.FITNESS_PROPORTIONATE, False),
+        (_first_solution, True),
+        (functools.partial(_first_solution, rng=None), True),
+    ],
+    ids=['TOURNAMENT', 'RANDOM', 'FITNESS_PROPORTIONATE', 'function', 'partial'],
+)
+def test_selection_size_is_shown_if_it_is_used(benchmark_solver, tmp_path, selection_method, uses_selection_size):
+    benchmark_solver.genetic_algorithm_iter(
+        1, population_size=10, selection_method_enum=selection_method, selection_size=3, benchmark=True
+    )
+
+    benchmark_solver.output_benchmark_results(tmp_path, auto_open=False)
+
+    assert ('selection size = 3' in Index(tmp_path / 'index.html').lines) == uses_selection_size

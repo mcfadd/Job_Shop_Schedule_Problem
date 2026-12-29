@@ -72,7 +72,7 @@ src/JSSP/
   tabu_search/_workers.py    starts the worker processes and collects their results or failures
   tabu_search/_critical_path.pyx   the search itself: moves operations of a critical path, runs without the GIL
   genetic_algorithm/ga.py    GeneticAlgorithmAgent and the selection methods
-  genetic_algorithm/_ga_helpers.pyx    crossover and mutation
+  genetic_algorithm/_ga_helpers.pyx    crossover, mutation, and which child competes with which parent
   benchmark_plotter.py, templates/     html report for runs made with benchmark=True
 tests/conftest.py            fixtures that all tests share: the csv instance and a solution factory for it
 tests/util.py                paths and the lists of .fjs instances to parametrize with
