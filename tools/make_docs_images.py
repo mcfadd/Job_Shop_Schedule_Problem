@@ -5,7 +5,7 @@ Draws the images that README.md and docs/examples.rst show:
 
 Run it again after a change of how the charts look, and look at the result. It takes about 15 seconds.
 
-The schedule is the result of a short run of the genetic algorithm. The random numbers have a fixed seed, so the chart
+The schedule is the result of a short run of the genetic algorithm. Its seed is fixed, so the chart
 always shows the same schedule, unless the algorithm changed. It is not meant to be a good one.
 
 Usage:
@@ -15,10 +15,7 @@ Usage:
 
 import argparse
 import datetime
-import random
 from pathlib import Path
-
-import numpy as np
 
 from JSSP import SolutionFactory, SpreadsheetData
 from JSSP.genetic_algorithm import GeneticAlgorithmAgent
@@ -37,10 +34,8 @@ def make_example_solution():
         EXAMPLE_DATA / 'machineRunSpeed.csv',
         EXAMPLE_DATA / 'jobTasks.csv',
     )
-    random.seed(0)
-    np.random.seed(0)
-    # the agent runs in this process, unlike tabu search, whose workers have random numbers of their own
-    agent = GeneticAlgorithmAgent(200, SolutionFactory(data).get_n_solutions(200), selection_size=5)
+    population = SolutionFactory(data, seed=0).get_n_solutions(200)
+    agent = GeneticAlgorithmAgent(200, population, selection_size=5, seed=0)
     agent.start()
     return agent.best_solution
 
