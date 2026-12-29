@@ -1,7 +1,6 @@
 from ..solution import Solution
 cimport cython
 import numpy as np
-cimport numpy as np
 
 
 @cython.boundscheck(False)

@@ -20,3 +20,7 @@ dist
 /examples/docs_examples.py
 /examples/docs_examples_output
 /examples/.ipynb_checkpoints
+*.pyd
+*.egg-info
+.venv
+.pytest_cache

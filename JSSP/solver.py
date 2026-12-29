@@ -22,7 +22,7 @@ def _run_progress_bar(seconds):
     """
     time.sleep(.5)
     widgets = [Bar(marker=RotatingMarker()), ' ', ETA()]
-    pbar = ProgressBar(widgets=widgets, maxval=seconds).start()
+    pbar = ProgressBar(widgets=widgets, max_value=seconds).start()
     for i in range(seconds):
         time.sleep(.98)
         pbar.update(i)

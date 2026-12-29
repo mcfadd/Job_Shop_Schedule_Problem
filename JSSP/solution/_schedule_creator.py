@@ -2,7 +2,8 @@ import datetime
 import random
 from pathlib import Path
 
-import plotly.figure_factory as ff
+import pandas as pd
+import plotly.express as px
 import xlsxwriter
 from plotly.offline import plot, iplot
 
@@ -177,14 +178,14 @@ def create_gantt_chart(solution, output_path, title='Gantt Chart', start_date=da
         output_path = _check_output_path(output_path, ".html")
 
     df = []
-    strftime = "%Y-%m-%d %H:%M:%S"
     operations = solution.get_operation_list_for_machine(start_date, start_time, end_time, continuous=continuous)
     for operation in operations:
         job_id = operation.job_id
         machine = operation.machine
-        setup_start = operation.setup_start_time.strftime(strftime)
-        setup_end = operation.setup_end_time.strftime(strftime)
-        runtime_end = operation.runtime_end_time.strftime(strftime)
+        # whole seconds, the same resolution the schedule excel file is written in
+        setup_start = operation.setup_start_time.replace(microsecond=0)
+        setup_end = operation.setup_end_time.replace(microsecond=0)
+        runtime_end = operation.runtime_end_time.replace(microsecond=0)
 
         df.append(dict(Task=f"Machine-{machine}",
                        Start=setup_start,
@@ -200,7 +201,19 @@ def create_gantt_chart(solution, output_path, title='Gantt Chart', start_date=da
     for i, rgb in enumerate(_get_n_colors(solution.data.total_number_of_jobs)):
         colors[f'Job {i}'] = f'rgb{rgb}'
 
-    fig = ff.create_gantt(df, colors, show_colorbar=True, index_col='Resource', title=title, showgrid_x=True, showgrid_y=True, group_tasks=True)
+    # plotly.figure_factory.create_gantt was removed from plotly, plotly.express.timeline is its replacement.
+    # One row per machine (machine 0 at the top) and one color per job, as create_gantt(group_tasks=True) drew it.
+    fig = px.timeline(pd.DataFrame(df, columns=['Task', 'Start', 'Finish', 'Resource']),
+                      x_start='Start', x_end='Finish', y='Task', color='Resource',
+                      color_discrete_map=colors,
+                      category_orders={
+                          'Task': [f'Machine-{machine}' for machine in range(solution.data.total_number_of_machines)],
+                          'Resource': ['setup'] + [f'Job {job}' for job in range(solution.data.total_number_of_jobs)],
+                      },
+                      title=title)
+    fig.update_xaxes(showgrid=True)
+    fig.update_yaxes(showgrid=True, title_text=None)
+    fig.update_layout(legend_title_text=None)
     if iplot_bool:
         iplot(fig)
     else:
