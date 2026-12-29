@@ -84,8 +84,13 @@ class Solution:
         First it checks if the operation_2d_array parameter is feasible,
         then it computes the nparray of machine makespan times and the makespan time of the Solution.
 
+        A feasible solution has every operation of the data exactly once, each on a machine that can run it, the
+        operations of a job in the order of their sequence numbers, and no operation directly after one on its
+        machine that the setup times do not allow.
+
         :raise: InfeasibleSolutionException if solution is infeasible
-        :raise: IncompleteSolutionException if solution is incomplete
+        :raise: IncompleteSolutionException if solution is incomplete, i.e. it has another number of operations than
+            the data
 
         See help(Solution)
         """
