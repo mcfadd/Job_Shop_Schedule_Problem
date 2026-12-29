@@ -6,6 +6,7 @@
    input_data
    getting_started
    command_line
+   how_it_works
    examples
    api
 
@@ -20,6 +21,8 @@ JSSP has two different optimization algorithms: |br|
 
 1. Parallel Tabu Search
 2. Genetic Algorithm
+
+:doc:`how_it_works` explains both, and what their parameters do.
 
 ========
 Features

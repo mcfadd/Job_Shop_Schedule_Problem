@@ -22,6 +22,7 @@ JSSP has two different optimization algorithms:
 6. Solve an instance with one command.
 
 For more information as well as examples, [read the docs](https://job-shop-schedule-problem.readthedocs.io/en/latest/).
+[How It Works](https://job-shop-schedule-problem.readthedocs.io/en/latest/how_it_works.html) explains the two algorithms and what their parameters do.
 
 ### Quick Start
 
