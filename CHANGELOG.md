@@ -184,6 +184,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   exist (a negative job id could end the interpreter). These raise `InfeasibleSolutionException` now.
 - `crossover` of two solutions of different instances raises a `ValueError`. It did not return, or ended the
   interpreter.
+- `Solution` accepted operations with another sequence number than their task has, and computed the makespan from it.
+  It raises `InfeasibleSolutionException` now. Operations with fewer than four numbers raise a `ValueError`; the
+  compiled code read outside of the array.
 
 ## 2.2.0 (2026-12-28)
 

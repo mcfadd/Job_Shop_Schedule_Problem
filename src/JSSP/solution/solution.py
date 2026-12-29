@@ -2,7 +2,7 @@ import datetime
 
 import numpy as np
 
-from ..exception import IncompleteSolutionException
+from ..exception import IncompleteSolutionException, InfeasibleSolutionException
 from ._makespan import compute_machine_makespans_and_makespan
 from ._schedule_creator import create_gantt_chart, create_schedule_xlsx_file, make_gantt_chart_figure
 
@@ -92,11 +92,12 @@ class Solution:
         First it checks if the operation_2d_array parameter is feasible,
         then it computes the nparray of machine makespan times and the makespan time of the Solution.
 
-        A feasible solution has every operation of the data exactly once, each on a machine that can run it, the
-        operations of a job in the order of their sequence numbers, and no operation directly after one on its
-        machine that the setup times do not allow.
+        A feasible solution has every operation of the data exactly once, each with the sequence number of its task and
+        on a machine that can run it, the operations of a job in the order of their sequence numbers, and no operation
+        directly after one on its machine that the setup times do not allow.
 
         :raise: InfeasibleSolutionException if solution is infeasible
+        :raise: ValueError if an operation has fewer than 4 numbers
         :raise: IncompleteSolutionException if solution is incomplete, i.e. it has another number of operations than
             the data
 
@@ -113,8 +114,36 @@ class Solution:
             data.sequence_dependency_matrix,
             data.job_task_index_matrix,
         )
+        self._check_sequence_numbers(data, operation_2d_array)
         self.operation_2d_array = operation_2d_array
         self.data = data
+
+    @staticmethod
+    def _check_sequence_numbers(data, operation_2d_array):
+        """
+        Checks that the operations have the sequence numbers of their tasks.
+
+        The makespan is computed from the numbers in the operations, so with other ones it belongs to another instance.
+        The searches do not need this check, because they take the operations of a Solution apart and put them together.
+
+        :type data: Data
+        :param data: JSSP instance data
+
+        :type operation_2d_array: nparray
+        :param operation_2d_array: operations whose jobs and tasks exist
+
+        :returns: None
+        :raise: InfeasibleSolutionException if a sequence number is wrong
+        """
+        job_ids, task_ids, sequences = np.asarray(operation_2d_array)[:, :3].T
+        expected = data._task_sequences[data.job_task_index_matrix[job_ids, task_ids]]
+        wrong_rows = np.flatnonzero(sequences != expected)
+        if len(wrong_rows) > 0:
+            row = wrong_rows[0]
+            raise InfeasibleSolutionException(
+                f'Job {job_ids[row]} task {task_ids[row]} has the sequence number {sequences[row]} in the operation, '
+                f'but {expected[row]} in the data (row {row})'
+            )
 
     @classmethod
     def _from_schedule(cls, data, operation_2d_array, machine_makespans, makespan):

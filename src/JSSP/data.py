@@ -1,6 +1,7 @@
 import re
 import warnings
 from abc import ABC, abstractmethod
+from functools import cached_property
 from pathlib import Path
 
 import numpy as np
@@ -199,6 +200,15 @@ class Data(ABC):
         self.total_number_of_tasks = 0
         self.total_number_of_machines = 0
         self.max_tasks_for_a_job = 0
+
+    @cached_property
+    def _task_sequences(self):
+        """1d nparray of the sequence number of every task, in the order of job_task_index_matrix."""
+        task_sequences = np.empty(self.total_number_of_tasks, dtype=np.intc)
+        for job in self.jobs:
+            for task in job.tasks:
+                task_sequences[self.job_task_index_matrix[task.job_id, task.task_id]] = task.sequence
+        return task_sequences
 
     def get_setup_time(self, job1_id, job1_task_id, job2_id, job2_task_id):
         """
