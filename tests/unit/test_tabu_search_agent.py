@@ -362,8 +362,12 @@ def test_keyboard_interrupt_stops_a_search(initial_solution, time_condition, lim
     # without the interrupt the search would take about a minute, and the test would fail
     start_time = time.perf_counter()
     timer.start()
-    with pytest.raises(KeyboardInterrupt):
-        ts_agent.start()
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            ts_agent.start()
+    finally:
+        # if start() raises something else, the interrupt must not hit another test
+        timer.cancel()
 
     assert time.perf_counter() - start_time < 30
     assert ts_agent.best_solution is None

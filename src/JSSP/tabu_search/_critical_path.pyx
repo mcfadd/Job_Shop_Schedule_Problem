@@ -124,7 +124,7 @@ cdef class CriticalPathSearch:
     def __init__(self, data, operation_2d_array, Rng rng not None, int num_solutions, int tabu_list_size,
                  int neighborhood_size, double probability_change_machine, int reset_threshold, count_tabu_moves=False):
         ops = np.ascontiguousarray(operation_2d_array, dtype=np.intc)
-        cdef int[:, ::1] operations = ops
+        cdef const int[:, ::1] operations = ops
         cdef const int[:, ::1] index = np.ascontiguousarray(data.job_task_index_matrix, dtype=np.intc)
         self.P = np.ascontiguousarray(data.task_processing_times_matrix, dtype=np.float64)
         self.S = np.ascontiguousarray(data.sequence_dependency_matrix, dtype=np.intc)

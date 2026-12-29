@@ -47,11 +47,8 @@ def make_search(data, seed=1, num_solutions=1, tabu_list_size=20, neighborhood_s
 
 def get_rows(data):
     """[job, task, sequence] of every operation, by its index"""
-    rows = {}
-    for job in data.jobs:
-        for task in job.get_tasks():
-            index = data.job_task_index_matrix[job.get_job_id(), task.get_task_id()]
-            rows[index] = [job.get_job_id(), task.get_task_id(), task.get_sequence()]
+    operations = SolutionFactory(data, seed=1).get_solution().operation_2d_array.tolist()
+    rows = {data.job_task_index_matrix[job, task]: [job, task, sequence] for job, task, sequence, _ in operations}
     return [rows[index] for index in range(len(rows))]
 
 
@@ -352,6 +349,15 @@ def test_initial_solution_without_every_operation(tmp_path, change):
 
     with pytest.raises(ValueError, match='every operation exactly once'):
         CriticalPathSearch(data, operations, Rng(1), 1, 20, 200, 0.8, 100)
+
+
+def test_initial_solution_that_is_read_only(mk01):
+    operations = SolutionFactory(mk01, seed=1).get_solution().operation_2d_array
+    operations.setflags(write=False)
+
+    search = CriticalPathSearch(mk01, operations, Rng(1), 1, 20, 200, 0.8, 100)
+
+    assert search.makespan == Solution(mk01, operations.copy()).makespan
 
 
 def test_initial_solution_on_a_machine_that_the_task_cannot_use(mk01):
