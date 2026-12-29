@@ -1,7 +1,7 @@
 import datetime
 import unittest
 
-from tests.util import tmp_dir, rm_tree, csv_data_solution_factory
+from tests.util import csv_data_solution_factory, rm_tree, tmp_dir
 
 
 class TestSchedule(unittest.TestCase):

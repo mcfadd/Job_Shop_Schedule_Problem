@@ -3,7 +3,7 @@ import string
 import tempfile
 from pathlib import Path
 
-from JSSP import data, SolutionFactory
+from JSSP import SolutionFactory, data
 
 project_root = Path(__file__).parent.parent
 tmp_dir = Path(tempfile.mkdtemp())
@@ -27,8 +27,7 @@ def path_walk(top, topdown=False, followlinks=False):
 
     for name in dirs:
         if followlinks or not name.is_symlink():
-            for x in path_walk(name, topdown, followlinks):
-                yield x
+            yield from path_walk(name, topdown, followlinks)
 
     if not topdown:
         yield top, dirs, nondirs
@@ -59,7 +58,7 @@ def get_files_with_suffix(dir_path, suffix):
     """
     dir_path = Path(dir_path)
     result = []
-    for dirpath, dirs, files in path_walk(dir_path):
+    for dirpath, _, files in path_walk(dir_path):
         for filename in files:
             fname = dirpath / filename
             if fname.suffix == suffix:

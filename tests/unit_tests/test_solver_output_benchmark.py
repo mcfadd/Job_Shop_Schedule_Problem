@@ -1,7 +1,7 @@
 import unittest
 
 from JSSP import Solver
-from tests.util import csv_data, tmp_dir, rm_tree, random_string
+from tests.util import csv_data, random_string, rm_tree, tmp_dir
 
 
 class TestSolverOutputBenchmark(unittest.TestCase):
@@ -43,7 +43,7 @@ class TestSolverOutputBenchmark(unittest.TestCase):
 
     def test_ts_benchmark_ga_None(self):
         self.assertFalse(self.output_dir.exists())
-        
+
         self.solver.tabu_search_iter(1, benchmark=True)
         self.solver.output_benchmark_results(self.output_dir, auto_open=False)
 
@@ -64,7 +64,7 @@ class TestSolverOutputBenchmark(unittest.TestCase):
         self.solver.genetic_algorithm_iter(1)
         self.solver.tabu_search_iter(1, benchmark=True)
         self.solver.output_benchmark_results(self.output_dir, auto_open=False)
-        
+
         self.assertTrue(self.output_dir.exists())
 
 

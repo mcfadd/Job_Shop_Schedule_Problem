@@ -5,9 +5,9 @@ from queue import Queue
 
 import numpy as np
 
-from ._generate_neighbor import generate_neighbor
 from ..exception import InfeasibleSolutionException
-from ..util import get_stop_condition, Heap
+from ..util import Heap, get_stop_condition
+from ._generate_neighbor import generate_neighbor
 
 
 class TabuSearchAgent:
@@ -161,7 +161,7 @@ class TabuSearchAgent:
             sorted_neighborhood = sorted(neighborhood.solutions.items())
             break_boolean = False
 
-            for makespan, lst in sorted_neighborhood:  # sort neighbors in increasing order by makespan
+            for _, lst in sorted_neighborhood:  # sort neighbors in increasing order by makespan
                 for neighbor in sorted(lst):  # sort subset of neighbors with the same makespans
                     if neighbor not in tabu_list:
                         # if new seed solution is not better than current seed solution add it to the tabu list

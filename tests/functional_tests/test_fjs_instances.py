@@ -3,7 +3,7 @@ import unittest
 
 from JSSP import data
 from JSSP.solver import Solver
-from tests.util import project_root, tmp_dir, get_files_with_suffix, rm_tree
+from tests.util import get_files_with_suffix, project_root, rm_tree, tmp_dir
 
 fjs_data = get_files_with_suffix(project_root / 'data/fjs_data', '.fjs')
 fjs_data = random.choices(fjs_data, k=20)

@@ -2,10 +2,10 @@ import random
 import statistics
 from enum import Enum
 
-from ._ga_helpers import crossover
 from ..exception import InfeasibleSolutionException
-from ..solution import Solution, SolutionFactory
+from ..solution import SolutionFactory
 from ..util import get_stop_condition
+from ._ga_helpers import crossover
 
 """
 GA selection functions

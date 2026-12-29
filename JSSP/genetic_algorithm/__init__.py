@@ -1,2 +1,3 @@
-from .ga import GeneticAlgorithmAgent
-from .ga import GASelectionEnum
+from .ga import GASelectionEnum, GeneticAlgorithmAgent
+
+__all__ = ['GASelectionEnum', 'GeneticAlgorithmAgent']

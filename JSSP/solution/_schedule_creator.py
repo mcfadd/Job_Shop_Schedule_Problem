@@ -5,7 +5,7 @@ from pathlib import Path
 import pandas as pd
 import plotly.express as px
 import xlsxwriter
-from plotly.offline import plot, iplot
+from plotly.offline import iplot, plot
 
 
 def _get_n_colors(n):
@@ -57,7 +57,7 @@ def _check_output_path(output_path, file_ext):
         return output_path
 
 
-def create_schedule_xlsx_file(solution, output_path, start_date=datetime.date.today(), start_time=datetime.time(hour=8, minute=0),
+def create_schedule_xlsx_file(solution, output_path, start_date=None, start_time=datetime.time(hour=8, minute=0),
                               end_time=datetime.time(hour=20, minute=0), continuous=False):
     """
     Creates an excel file in the output_dir directory that contains the schedule for each machine of the solution parameter.
@@ -69,7 +69,7 @@ def create_schedule_xlsx_file(solution, output_path, start_date=datetime.date.to
     :param output_path: path to the excel file to create
 
     :type start_date: datetime.date
-    :param start_date: start date of the schedule
+    :param start_date: start date of the schedule, defaults to today
 
     :type start_time: datetime.time
     :param start_time: start time of the work day
@@ -137,7 +137,7 @@ def create_schedule_xlsx_file(solution, output_path, start_date=datetime.date.to
     workbook.close()
 
 
-def create_gantt_chart(solution, output_path, title='Gantt Chart', start_date=datetime.date.today(),
+def create_gantt_chart(solution, output_path, title='Gantt Chart', start_date=None,
                        start_time=datetime.time(hour=8, minute=0), end_time=datetime.time(hour=20, minute=0),
                        iplot_bool=False, auto_open=False, continuous=False):
     """
@@ -154,7 +154,7 @@ def create_gantt_chart(solution, output_path, title='Gantt Chart', start_date=da
     :param title: name of the gantt chart
 
     :type start_date: datetime.date
-    :param start_date: date to start the schedule from
+    :param start_date: date to start the schedule from, defaults to today
 
     :type start_time: datetime.time
     :param start_time: start time of the work day

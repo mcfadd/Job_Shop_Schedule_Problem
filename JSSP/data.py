@@ -1,5 +1,5 @@
 import re
-from abc import ABC
+from abc import ABC, abstractmethod
 from pathlib import Path
 
 import numpy as np
@@ -110,8 +110,11 @@ class Job:
 class Data(ABC):
     """
     Base class for JSSP instance data.
+
+    This class cannot be instantiated, use SpreadsheetData or FJSData.
     """
 
+    @abstractmethod
     def __init__(self):
 
         self.sequence_dependency_matrix = None
@@ -251,11 +254,11 @@ class Data(ABC):
             output_dir.mkdir(parents=True)
 
         # read .fjs input file and create jobTasks.csv
-        with open(fjs_file, 'r') as fin:
+        with open(fjs_file) as fin:
             with open(output_dir / 'jobTasks.csv', 'w') as fout:
                 fout.write("Job,Task,Sequence,Usable_Machines,Pieces\n")
 
-                lines = [line for line in [l.strip() for l in fin] if line]
+                lines = [line for line in [raw_line.strip() for raw_line in fin] if line]
                 line = [int(s) for s in re.sub(r'\s+', ' ', lines[0].strip()).split(' ')[:-1]]
 
                 total_num_machines = line[1]
@@ -411,7 +414,7 @@ class SpreadsheetData(Data):
         :returns: None
         """
         seen_jobs_ids = set()
-        for i, row in job_tasks_df.iterrows():
+        for _, row in job_tasks_df.iterrows():
             # create task object
             task = Task(
                 int(row['Job']),
@@ -445,9 +448,9 @@ class SpreadsheetData(Data):
         """
         seq_dep_matrix_df = seq_dep_matrix_df.drop(seq_dep_matrix_df.columns[0], axis=1)  # drop first column
         tmp = []
-        for r, row in seq_dep_matrix_df.iterrows():
+        for _, row in seq_dep_matrix_df.iterrows():
             tmp2 = []
-            for c, value in row.items():
+            for _, value in row.items():
                 tmp2.append(value)
             tmp.append(tmp2)
 
@@ -488,9 +491,9 @@ class FJSData(Data):
         super().__init__()
         self.fjs_file_path = Path(input_file)
         # read .fjs input file
-        with open(self.fjs_file_path, 'r') as fin:
+        with open(self.fjs_file_path) as fin:
 
-            lines = [line for line in [l.strip() for l in fin] if line]  # read all non-blank lines
+            lines = [line for line in [raw_line.strip() for raw_line in fin] if line]  # read all non-blank lines
             first_line = [int(s) for s in re.sub(r'\s+', ' ', lines[0].strip()).split(' ')[:-1]]
 
             self.total_number_of_jobs = first_line[0]  # get total num jobs

@@ -5,7 +5,6 @@ from pathlib import Path
 import numpy as np
 
 from JSSP.solution._makespan import compute_machine_makespans
-
 from tests.util import csv_data
 
 

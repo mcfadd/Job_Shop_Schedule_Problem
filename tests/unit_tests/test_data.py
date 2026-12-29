@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from JSSP import data
-from tests.util import project_root, tmp_dir, get_files_with_suffix, rm_tree
+from tests.util import get_files_with_suffix, project_root, rm_tree, tmp_dir
 
 
 class TestData(unittest.TestCase):
@@ -110,11 +110,8 @@ class TestData(unittest.TestCase):
             self.assertIsNotNone(fjs_data.max_tasks_for_a_job)
 
     def test_attempt_create_base_class_data(self):
-        try:
+        with self.assertRaises(TypeError, msg="Should not be able to instantiate type Data"):
             data.Data()
-            self.fail("Should not be able to instantiate type Data")
-        except Exception:
-            pass
 
 
 class TestFJSConversionToCSV(unittest.TestCase):

@@ -3,8 +3,8 @@ import unittest
 
 from JSSP import data
 from JSSP.exception import InfeasibleSolutionException
-from JSSP.solution.factory import TaskWrapper, _JobTaskHeap, SolutionFactory
-from tests.util import project_root, csv_data, get_files_with_suffix
+from JSSP.solution.factory import SolutionFactory, TaskWrapper, _JobTaskHeap
+from tests.util import csv_data, get_files_with_suffix, project_root
 
 
 class TestHeap(unittest.TestCase):

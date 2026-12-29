@@ -48,6 +48,8 @@ dependencies = [
 # pandas needs openpyxl to read the .xlsx inputs that SpreadsheetData accepts
 excel = ["openpyxl>=3.1"]
 test = ["pytest>=8"]
+# pinned exactly so that a new ruff release cannot turn CI red on its own
+lint = ["ruff==0.17.8"]
 
 [project.urls]
 Homepage = "https://github.com/mcfadd/Job_Shop_Schedule_Problem"
@@ -64,6 +66,20 @@ JSSP = ["templates/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+# The example notebooks carry megabytes of saved plot output; fixing them rewrites the whole file.
+extend-exclude = ["*.ipynb"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, import order, likely bugs (bugbear) and outdated syntax (pyupgrade)
+select = ["E", "W", "F", "I", "B", "UP"]
+# The code base is not auto-formatted and has many long docstring lines.
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["JSSP"]
 
 [tool.cibuildwheel]
 # CPython 3.11+ (from requires-python), 64-bit only: manylinux x86_64/aarch64,

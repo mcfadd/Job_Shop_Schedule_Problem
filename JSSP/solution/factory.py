@@ -2,15 +2,15 @@ import random
 
 import numpy as np
 
-from .solution import Solution
-from ..data import Data, SpreadsheetData
+from ..data import SpreadsheetData
 from ..util import Heap
+from .solution import Solution
 
 
 class SolutionFactory:
     """
     Factory class for generating Solution instances.
-    
+
     :type data: Data
     :param data: JSSP instance data
     """
