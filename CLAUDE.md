@@ -32,6 +32,7 @@ after editing a `.pyx` or `.pxd` file run `pip install -e .` again, otherwise yo
 |---|---|---|
 | Lint | `ruff check .` | seconds |
 | Format | `ruff format .` (CI runs it with `--check`) | seconds |
+| Types | `mypy` | seconds |
 | Unit tests | `pytest -n 3 tests/unit` | about a minute |
 | Functional tests | `pytest -n 3 tests/functional` | 1 to 3 minutes |
 | Coverage, `.pyx` files included | `JSSP_LINETRACE=1 pip install -e ".[coverage]"`, then `coverage erase`, `coverage run -m pytest -n 3`, `python tools/combine_coverage.py`, `coverage report` (or `html`). Afterwards `pip install -e .` makes the extensions fast again | about 10 minutes |
@@ -162,7 +163,7 @@ An improvement to solution quality or speed is a claim, and it needs evidence a 
 
 ## Definition of done
 
-- `ruff check .`, `ruff format --check .` and both test folders pass locally.
+- `ruff check .`, `ruff format --check .`, `mypy` and both test folders pass locally.
 - If you touched `README.md`, `docs/`, `examples/` or a public signature: `tools/check_examples.py` and the
   docs build pass.
 - New behavior comes with a test that fails without the change. A bug fix comes with a test that reproduces

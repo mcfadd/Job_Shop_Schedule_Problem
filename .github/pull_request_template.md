@@ -6,7 +6,7 @@
 
 <!-- Commands you ran and what they showed. Name the platform and Python version. -->
 
-- [ ] `ruff check .` and `ruff format --check .`
+- [ ] `ruff check .`, `ruff format --check .` and `mypy`
 - [ ] `pytest tests/unit`
 - [ ] `pytest tests/functional`
 - [ ] `python tools/check_examples.py` (if README, docs, notebooks or a public signature changed)

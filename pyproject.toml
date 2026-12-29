@@ -58,8 +58,8 @@ benchmark = ["kaleido>=1"]
 dev = ["JSSP[test,coverage,lint,docs,notebooks,benchmark]"]
 # enough to execute the notebooks in examples/ headlessly (tools/check_examples.py)
 notebooks = ["ipykernel>=6", "nbclient>=0.10"]
-# pinned exactly so that a new ruff release cannot turn CI red on its own
-lint = ["ruff==0.17.8"]
+# pinned exactly so that a new release cannot turn CI red on its own
+lint = ["ruff==0.17.8", "mypy==2.5.0", "pandas-stubs==3.1.2.261202"]
 
 [project.scripts]
 jssp = "JSSP._cli:main"
@@ -129,6 +129,42 @@ quote-style = "single"
 
 [tool.ruff.lint.isort]
 known-first-party = ["JSSP"]
+
+[tool.mypy]
+files = ["src/JSSP"]
+# There is no python_version here on purpose, so mypy checks for the version of Python that it runs with. In CI that is
+# 3.11, the oldest one that JSSP supports. Newer versions of numpy have types that cannot be read for 3.11: with
+# numpy 2.6 even the sum of two integers was an error.
+strict = true
+enable_error_code = ["ignore-without-code"]
+
+[[tool.mypy.overrides]]
+# These packages have no types, everything that comes from them is Any. pandas has none either, hence pandas-stubs.
+module = ["plotly.*", "xlsxwriter.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# These modules have no annotations yet. To have one checked, annotate it and take it out of the list. If it imports a
+# compiled module, that one needs a .pyi file. When the list is empty, delete this section and add the empty file
+# src/JSSP/py.typed, which makes the type checkers of other projects use the annotations. It is not there yet, because
+# Solver would be without types for them.
+module = [
+    "JSSP",
+    "JSSP.__main__",
+    "JSSP._cli",
+    "JSSP._deprecation",
+    "JSSP.benchmark_plotter",
+    "JSSP.data",
+    "JSSP.exception",
+    "JSSP.genetic_algorithm.*",
+    "JSSP.solution.*",
+    "JSSP.solver",
+    "JSSP.tabu_search.*",
+    "JSSP.util",
+]
+ignore_errors = true
+# else mypy takes the type of an attribute from the None that __init__ gives it
+check_untyped_defs = false
 
 [tool.cibuildwheel]
 # CPython 3.11+ (from requires-python), 64-bit only: manylinux x86_64/aarch64,
