@@ -17,7 +17,10 @@ def test_no_run(solver, tmp_path):
     with pytest.raises(UserWarning) as exc_info:
         solver.output_benchmark_results(tmp_path / 'benchmark')
 
-    assert str(exc_info.value) == "Solver's agents were None. You need to run at least one optimization function."
+    assert str(exc_info.value) == (
+        'There are no benchmark results to show: tabu search has not finished a run, the genetic algorithm has not '
+        'finished a run. Run one of them with benchmark=True first.'
+    )
 
 
 def test_no_benchmark_run(solver, tmp_path):
@@ -27,7 +30,10 @@ def test_no_benchmark_run(solver, tmp_path):
     with pytest.raises(UserWarning) as exc_info:
         solver.output_benchmark_results(tmp_path / 'benchmark')
 
-    assert str(exc_info.value) == 'You must run one of the optimization functions in benchmark mode.'
+    assert str(exc_info.value) == (
+        'There are no benchmark results to show: tabu search ran with benchmark=False, the genetic algorithm ran with '
+        'benchmark=False. Run one of them with benchmark=True first.'
+    )
 
 
 @pytest.mark.parametrize(

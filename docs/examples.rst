@@ -300,6 +300,9 @@ The example below demonstrates how to run a benchmark (i.e. create plots & stati
     mutation_probability = 0.2
 
 
+The report is about the searches that ran with ``benchmark=True``. If there is none, ``output_benchmark_results`` and
+``iplot_benchmark_results`` raise a ``NoBenchmarkResultsException``.
+
 To view benchmark results that were produced this way with JSSP 2.1.0 in 2020 see `example_benchmark <_static/example_benchmark/index.html>`_.
 
 Size of the Html Files
