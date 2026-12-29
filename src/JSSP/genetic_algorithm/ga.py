@@ -200,8 +200,8 @@ class GeneticAlgorithmAgent:
 
     :type selection_size: int
     :param selection_size: size of the selection group for tournament style selection, the other members of
-        GASelectionEnum do not use it. A callable that is not a member is called with it, and only as long as the
-        population has more solutions than this. The solutions that are left then are not parents in that generation.
+        GASelectionEnum do not use it. A callable that is not a member is called with it, and always with at
+        least as many solutions. So some solutions are left over, which are not parents in that generation.
 
     :type benchmark: bool
     :param benchmark: if true benchmark data is gathered
@@ -332,8 +332,8 @@ class GeneticAlgorithmAgent:
             def select(population):
                 return selection_function(population, self.selection_size, rng)
         else:
-            # A callable of the user has always been called with more than selection_size solutions, and may count
-            # on that. The solutions that are left over go to the next generation as they are.
+            # A callable of the user has always been called with at least selection_size solutions, and may count on
+            # that. The solutions that are left over go to the next generation as they are.
             smallest_population_to_select_from = self.selection_size + 1
 
             def select(population):

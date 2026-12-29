@@ -162,8 +162,11 @@ def test_every_solution_is_a_parent_once_per_generation(mk01, monkeypatch, selec
     assert len(agent.result_population) == population_size
 
 
-def test_callable_of_the_user_is_called_with_more_solutions_than_selection_size(mk01):
-    population = SolutionFactory(mk01, seed=2).get_n_solutions(12)
+@pytest.mark.parametrize(
+    'population_size, expected_sizes', [(12, [12, 11, 10, 9, 8, 7, 6, 5]), (11, [11, 10, 9, 8, 7, 6, 5, 4])]
+)
+def test_callable_of_the_user_is_called_with_at_least_selection_size_solutions(mk01, population_size, expected_sizes):
+    population = SolutionFactory(mk01, seed=2).get_n_solutions(population_size)
     sizes = []
 
     def first(population, selection_size):
@@ -173,10 +176,14 @@ def test_callable_of_the_user_is_called_with_more_solutions_than_selection_size(
     agent = GeneticAlgorithmAgent(1, population, selection_method_enum=first, selection_size=4, seed=3)
     with_time_limit(agent.start)
 
-    # pairs are taken while more than selection_size solutions are there: 12, 10, 8 and 6
-    assert sizes == [12, 11, 10, 9, 8, 7, 6, 5]
-    # the four that are left over go on as they are
-    assert all(left is original for left, original in zip(agent.result_population[-4:], population[-4:], strict=True))
+    # a pair is taken while more than selection_size solutions are there
+    assert sizes == expected_sizes
+    # the others go on as they are
+    left_over = population[len(expected_sizes) :]
+    assert all(
+        left is original
+        for left, original in zip(agent.result_population[len(expected_sizes) :], left_over, strict=True)
+    )
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -368,6 +375,39 @@ def test_two_good_children_take_the_places_of_both_parents(mk01, monkeypatch):
     parents, children, result = one_generation(mk01, monkeypatch, [50.0, 90.0], [40.0, 45.0])
 
     assert identities(result) == identities(children)
+
+
+@pytest.mark.parametrize('loser_goes_on_already', [False, True])
+def test_winner_that_is_in_the_next_generation_already_is_not_added_again(mk01, monkeypatch, loser_goes_on_already):
+    """
+    The first two parents and the next two have the same good child. For the second pair the parent that lost against it
+    goes on in its place, or a random solution if a solution equal to that parent goes on already.
+    """
+    a, b, c, d, spare = with_makespans(SolutionFactory(mk01, seed=4).get_n_solutions(5), [50.0, 60.0, 70.0, 80.0, 90.0])
+    if loser_goes_on_already:
+        c = Solution(mk01, b.operation_2d_array.copy())
+        c.makespan = b.makespan
+    best = change_machine(mk01, a, 40.0)
+    same = change_machine(mk01, a, 40.0)
+    children = {id(a): best, id(b): change_machine(mk01, b, 65.0), id(c): same, id(d): change_machine(mk01, d, 85.0)}
+    # the child that is good competes with the first parent of its pair, not with the second one
+    index = mk01.job_task_index_matrix
+    assert children_resemble_own_parents(a, b, children[id(a)], children[id(b)], index)
+    assert children_resemble_own_parents(c, d, children[id(c)], children[id(d)], index)
+
+    def in_order(population, selection_size):
+        return population.pop(0)
+
+    monkeypatch.setattr(ga, 'crossover', lambda parent1, *_: children[id(parent1)])
+    agent = GeneticAlgorithmAgent(1, [a, b, c, d, spare], selection_method_enum=in_order, selection_size=2, seed=5)
+    with_time_limit(agent.start)
+
+    first, second, third, fourth, fifth = agent.result_population
+    assert first is best and second is b and fourth is d and fifth is spare
+    if loser_goes_on_already:
+        assert third not in [a, b, c, d, spare, *children.values()]
+    else:
+        assert third is c
 
 
 @pytest.mark.parametrize('selection_method', list(GASelectionEnum), ids=lambda member: member.name)
