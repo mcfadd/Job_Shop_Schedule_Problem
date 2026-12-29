@@ -1,30 +1,58 @@
+import contextlib
 import datetime
 import multiprocessing as mp
 import pickle
-import time
+import queue
+from time import monotonic
 
-from progressbar import ETA, Bar, ProgressBar, RotatingMarker
+from progressbar import ETA, Bar, ProgressBar
 
 from . import benchmark_plotter, genetic_algorithm, tabu_search
 from .solution import SolutionFactory
 
 
-def _run_progress_bar(seconds):
+@contextlib.contextmanager
+def _progress_bar(seconds):
     """
-    Runs a progress bar for a certain duration.
+    Context manager which shows a progress bar on stderr that fills up in the given number of seconds.
 
-    :type seconds: int
-    :param seconds: duration to run the process bar for in seconds
+    The bar ends with the body of the with statement. If the body takes longer than expected the bar waits for it, and if
+    the body raises an exception the bar stops where it is.
 
-    :returns: None
+    The bar has no thread or process of its own. The body has to call the function it is given every now and then, which
+    draws the bar if it is time to do so. A process takes about as long to start as a short search runs, and a thread
+    slows down the genetic algorithm, which has to hand over the interpreter lock every time the bar is drawn.
+
+    :type seconds: float
+    :param seconds: time it takes the bar to fill up in seconds, None shows no bar
+
+    :rtype: function
+    :returns: function without parameters that draws the bar if needed
     """
-    time.sleep(0.5)
-    widgets = [Bar(marker=RotatingMarker()), ' ', ETA()]
-    pbar = ProgressBar(widgets=widgets, max_value=seconds).start()
-    for i in range(seconds):
-        time.sleep(0.98)
-        pbar.update(i)
-    pbar.finish()
+    if seconds is None:
+        yield lambda: None
+        return
+
+    seconds = max(0, seconds)
+    # about 20 steps, but not more than 10 and not less than one per second
+    interval = min(max(seconds / 20, 0.1), 1)
+    bar = ProgressBar(widgets=[Bar(), ' ', ETA()], max_value=seconds).start()
+    start_time = last_time = monotonic()
+
+    def update():
+        nonlocal last_time
+        now = monotonic()
+        is_full = last_time - start_time >= seconds
+        if not is_full and now - last_time >= interval:
+            last_time = now
+            bar.update(min(now - start_time, seconds))
+
+    try:
+        yield update
+    except BaseException:
+        bar.finish(dirty=True)
+        raise
+    bar.finish()
 
 
 class Solver:
@@ -102,7 +130,7 @@ class Solver:
         :param verbose: if true runs in verbose mode
 
         :type progress_bar: bool
-        :param progress_bar: if true a progress bar is spawned
+        :param progress_bar: if true a progress bar is shown on stderr
 
         :rtype: Solution
         :returns: best solution found
@@ -263,7 +291,7 @@ class Solver:
         :param verbose: if true runs in verbose mode
 
         :type progress_bar: bool
-        :param progress_bar: if true a progress bar is spawned
+        :param progress_bar: if true a progress bar is shown on stderr
 
         :rtype: Solution
         :returns: best solution found
@@ -321,17 +349,19 @@ class Solver:
             if verbose:
                 print(f'child TS process started. pid = {p.pid}')
 
-        # start progress bar
-        if progress_bar and time_condition:
-            mp.Process(target=_run_progress_bar, args=[stopping_condition]).start()
-
         # collect results from Queue and wait for child processes to finish
-        self.ts_agent_list = []
-        for p in processes:
-            self.ts_agent_list.append(pickle.loads(child_results_queue.get()))
+        with _progress_bar(stopping_condition if progress_bar and time_condition else None) as update:
+            self.ts_agent_list = []
+            for p in processes:
+                while True:
+                    try:
+                        self.ts_agent_list.append(pickle.loads(child_results_queue.get(timeout=0.1)))
+                        break
+                    except queue.Empty:
+                        update()
 
-            if verbose:
-                print(f'child TS process finished. pid = {p.pid}')
+                if verbose:
+                    print(f'child TS process finished. pid = {p.pid}')
 
         self.solution = min([ts_agent.best_solution for ts_agent in self.ts_agent_list])
         return self.solution
@@ -379,7 +409,7 @@ class Solver:
         :param verbose: if true runs in verbose mode
 
         :type progress_bar: bool
-        :param progress_bar: if true a progress bar is spawned
+        :param progress_bar: if true a progress bar is shown on stderr
 
         :rtype: Solution
         :returns: best solution found
@@ -505,7 +535,7 @@ class Solver:
         :param verbose: if true runs in verbose mode
 
         :type progress_bar: bool
-        :param progress_bar: if true a progress bar is spawned
+        :param progress_bar: if true a progress bar is shown on stderr
 
         :rtype: Solution
         :returns: best solution found
@@ -542,10 +572,8 @@ class Solver:
             if selection_method_enum is genetic_algorithm.GASelectionEnum.TOURNAMENT:
                 print('selection_size =', selection_size)
 
-        if progress_bar and time_condition:
-            mp.Process(target=_run_progress_bar, args=[stopping_condition]).start()
-
-        self.solution = self.ga_agent.start()
+        with _progress_bar(stopping_condition if progress_bar and time_condition else None) as update:
+            self.solution = self.ga_agent.start(callback=update)
         return self.solution
 
     def output_benchmark_results(self, output_dir, title=None, auto_open=True):
