@@ -18,6 +18,7 @@ from JSSP.solution import Solution
 from JSSP.tabu_search import _workers
 
 instance = Path(__file__).parents[2] / 'data/fjs_data/Brandimarte/Brandimarte_Mk01.fjs'
+large_instance = instance.with_name('Brandimarte_Mk10.fjs')
 
 # No test may hang, whatever the solver does. Everything here takes a few seconds at most.
 TIME_LIMIT = 60
@@ -67,8 +68,8 @@ def start_method(request):
 
 
 """
-Initial solutions that break the worker they are given to. The start methods other than fork pickle them, and the worker
-finds these classes and functions by importing this module.
+Initial solutions that break the worker they are given to. They are pickled, and the worker finds these classes and
+functions by importing this module.
 """
 
 
@@ -107,6 +108,12 @@ def raise_error():
 def kill_this_process():
     # SIGKILL does not exist on Windows, where every signal ends the process at once
     os.kill(os.getpid(), 9)
+
+
+def be_ready_and_die(connection):
+    connection.send_bytes(pickle.dumps(('ready', None)))
+    time.sleep(0.5)
+    os._exit(3)
 
 
 def search_from(*initial_solutions, **kwargs):
@@ -153,9 +160,20 @@ def test_sys_exit_in_a_worker(start_method):
 
 
 def test_worker_that_does_not_get_to_its_search(start_method):
-    if start_method == 'fork':
-        pytest.skip('fork does not pickle what it hands to a worker')
-    assert_fails('exit code 1 ', BreaksInSearch(LONG_SEARCH), BreaksWhenUnpickled())
+    assert_fails('RuntimeError: cannot be unpickled', BreaksInSearch(LONG_SEARCH), BreaksWhenUnpickled())
+
+
+def test_worker_that_dies_before_it_is_ready(start_method, monkeypatch):
+    # os._exit takes the connection for an exit code and fails, just like a worker whose main module cannot be imported
+    monkeypatch.setattr(_workers, '_run_worker', os._exit)
+    assert_fails('exit code 1 ', None)
+
+
+def test_worker_that_dies_while_it_gets_its_agent(start_method, monkeypatch):
+    # an agent that does not fit into the buffer of the pipe
+    monkeypatch.setattr(_workers, '_run_worker', be_ready_and_die)
+    solution = Solver(FJSData(large_instance)).solution_factory.get_solution()
+    assert_fails('exit code 3 ', solution)
 
 
 def test_result_that_cannot_be_pickled(start_method):
@@ -163,12 +181,23 @@ def test_result_that_cannot_be_pickled(start_method):
     assert_fails('cannot be pickled in a worker', ResultCannotBePickled(solution.data, solution.operation_2d_array))
 
 
-def test_worker_that_cannot_be_started(start_method):
-    if start_method == 'fork':
-        pytest.skip('fork does not pickle what it hands to a worker')
-
+def test_agent_that_cannot_be_pickled(start_method):
     with pytest.raises((pickle.PicklingError, AttributeError)):
         with_time_limit(partial(search_from, BreaksInSearch(LONG_SEARCH), BreaksInSearch(lambda: None)))
+    assert multiprocessing.active_children() == []
+
+
+def test_worker_that_cannot_be_started(monkeypatch):
+    start = multiprocessing.Process.start
+
+    def start_only_one(process):
+        if multiprocessing.active_children():
+            raise OSError('out of processes')
+        start(process)
+
+    monkeypatch.setattr(multiprocessing.Process, 'start', start_only_one)
+    with pytest.raises(OSError, match='out of processes'):
+        with_time_limit(partial(search_from, BreaksInSearch(LONG_SEARCH), None))
 
     # the first worker was running already
     assert multiprocessing.active_children() == []
@@ -353,6 +382,7 @@ def run_script(tmp_path, source):
 
 
 def test_script_without_main_guard(tmp_path):
+    # With a large instance, because on Windows the parent hung only if the worker did not read all that it was sent.
     result = run_script(
         tmp_path,
         f"""
@@ -361,7 +391,7 @@ import multiprocessing
 from JSSP import FJSData, Solver
 
 multiprocessing.set_start_method('spawn', force=True)
-Solver(FJSData({str(instance)!r})).tabu_search_iter(1, num_processes=1)
+Solver(FJSData({str(large_instance)!r})).tabu_search_iter(1, num_processes=1)
 """,
     )
     assert result.returncode == 1

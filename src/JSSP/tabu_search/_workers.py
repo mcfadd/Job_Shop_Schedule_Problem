@@ -1,8 +1,13 @@
 """
 Runs tabu search agents in parallel, one worker process per agent.
 
-Every worker sends its result through a pipe of its own. A queue shared by all workers would be less reliable: a worker
-that is killed while it holds the lock of the queue blocks all others.
+Every worker has a pipe of its own. A queue shared by all workers would be less reliable: a worker that is killed while it
+holds the lock of the queue blocks all others.
+
+A worker says that it is ready, gets its agent, and sends the agent back after the search. The agent is not an argument of
+the process, because on Windows Process.start() writes the arguments into a pipe that it keeps open at both ends. If the
+new process dies before it has read them, which is what happens if the main module has no `if __name__ == '__main__':`,
+and they do not fit into the buffer of that pipe, start() never returns.
 """
 
 import contextlib
@@ -20,19 +25,18 @@ _POLL_INTERVAL = 0.05
 _EXIT_TIMEOUT = 5
 
 
-def _run_worker(ts_agent, connection):
+def _run_worker(connection):
     """
-    Runs in the worker process. Sends (ts_agent, None) after the search or (None, traceback) if the search failed.
-
-    :type ts_agent: TabuSearchAgent
-    :param ts_agent: agent to run
+    Runs in the worker process. Every message it sends is a pickled tuple (result, traceback of an error or None).
 
     :type connection: multiprocessing.connection.Connection
-    :param connection: end of the pipe to send the result to
+    :param connection: end of the pipe of the worker
 
     :returns: None
     """
     try:
+        connection.send_bytes(pickle.dumps(('ready', None)))
+        ts_agent = pickle.loads(connection.recv_bytes())
         ts_agent.start()
         message = pickle.dumps((ts_agent, None), protocol=-1)
     except BaseException:
@@ -55,20 +59,31 @@ def start_workers(ts_agents, verbose=False):
 
     :rtype: [(multiprocessing.Process, multiprocessing.connection.Connection)]
     :returns: the workers and the ends of the pipes to receive their results from
+
+    :raise: TabuSearchWorkerException if a worker failed before it was ready to search
     """
+    # before the first process is started, in case an agent cannot be pickled
+    pickled_agents = [pickle.dumps(ts_agent, protocol=-1) for ts_agent in ts_agents]
     workers = []
     try:
-        for ts_agent in ts_agents:
-            receiver, sender = mp.Pipe(duplex=False)
+        for _ in pickled_agents:
+            connection, connection_of_worker = mp.Pipe()
             # the interpreter terminates daemon processes when it exits, in case a second Ctrl-C interrupts the cleanup
-            process = mp.Process(target=_run_worker, args=(ts_agent, sender), daemon=True)
-            # The worker has its own copy of the sender. The copy of this process has to be closed before the next worker
-            # is forked and inherits it, because the pipe tells that a worker is gone only when all copies are closed.
-            with sender:
+            process = mp.Process(target=_run_worker, args=(connection_of_worker,), daemon=True)
+            # The worker has its own copy of its end. The copy of this process has to be closed before the next worker is
+            # forked and inherits it, because the pipe tells that a worker is gone only when all copies are closed.
+            with connection_of_worker:
                 process.start()
-            workers.append((process, receiver))
+            workers.append((process, connection))
             if verbose:
                 print(f'child TS process started. pid = {process.pid}')
+
+        for index, _ in _receive_from_all(workers, lambda: None):
+            process, connection = workers[index]
+            try:
+                connection.send_bytes(pickled_agents[index])
+            except OSError:
+                raise _worker_died(process) from None
 
         yield workers
     except BaseException:
@@ -78,13 +93,13 @@ def start_workers(ts_agents, verbose=False):
             process.kill()
         raise
     finally:
-        for process, receiver in workers:
+        for process, connection in workers:
             process.join(_EXIT_TIMEOUT)
             if process.is_alive():
                 # it hangs after it sent its result
                 process.kill()
                 process.join()
-            receiver.close()
+            connection.close()
 
 
 def collect_results(workers, callback, verbose=False):
@@ -105,59 +120,92 @@ def collect_results(workers, callback, verbose=False):
 
     :raise: TabuSearchWorkerException if a worker failed
     """
-    results = {}
-    while True:
-        for index, (process, receiver) in enumerate(workers):
-            if index not in results:
-                ts_agent = _receive_result(process, receiver)
-                if ts_agent is not None:
-                    results[index] = ts_agent
-                    if verbose:
-                        print(f'child TS process finished. pid = {process.pid}')
+    results = [None] * len(workers)
+    for index, ts_agent in _receive_from_all(workers, callback):
+        results[index] = ts_agent
+        if verbose:
+            print(f'child TS process finished. pid = {workers[index][0].pid}')
+    return results
 
-        if len(results) == len(workers):
-            return [results[index] for index in range(len(workers))]
+
+def _receive_from_all(workers, callback):
+    """
+    Waits for one message from each worker and yields them in the order in which they arrive.
+
+    :type workers: [(multiprocessing.Process, multiprocessing.connection.Connection)]
+    :param workers: workers and the ends of the pipes to receive from
+
+    :type callback: function
+    :param callback: function without parameters that is called regularly while waiting
+
+    :rtype: iterator
+    :returns: tuples (index of the worker, what it sent)
+
+    :raise: TabuSearchWorkerException if a worker failed
+    """
+    waiting_for = dict(enumerate(workers))
+    while True:
+        for index, (process, connection) in list(waiting_for.items()):
+            result = _receive(process, connection)
+            if result is not None:
+                del waiting_for[index]
+                yield index, result
+
+        if not waiting_for:
+            return
 
         callback()
         time.sleep(_POLL_INTERVAL)
 
 
-def _receive_result(process, receiver):
+def _receive(process, connection):
     """
-    Gets the result of a worker if there is one.
+    Gets a message of a worker if there is one.
 
     :type process: multiprocessing.Process
     :param process: the worker
 
-    :type receiver: multiprocessing.connection.Connection
-    :param receiver: end of the pipe to receive the result from
+    :type connection: multiprocessing.connection.Connection
+    :param connection: end of the pipe to receive from
 
-    :rtype: TabuSearchAgent
-    :returns: agent with its results, or None if the worker is still searching
+    :returns: what the worker sent, or None if there is nothing yet
 
     :raise: TabuSearchWorkerException if the worker failed
     """
     # The exit code has to be read before the pipe. A worker sends its result before it exits, so if the pipe of a worker
-    # that was gone already is empty, there will be no result. In the opposite order, a worker that sends its result and
+    # that was gone already is empty, nothing will come. In the opposite order, a worker that sends its result and
     # exits between the two looks would be mistaken for a dead one.
     was_running = process.exitcode is None
     message = None
     try:
-        if receiver.poll():
-            message = receiver.recv_bytes()
+        if connection.poll():
+            message = connection.recv_bytes()
         elif was_running:
             return None
     except (EOFError, OSError):
         pass  # the other end of the pipe is closed, possibly in the middle of a message
 
     if message is None:
-        process.join(_EXIT_TIMEOUT)
-        raise TabuSearchWorkerException(
-            f'A tabu search worker (pid {process.pid}) died with exit code {process.exitcode} before it had a result. '
-            'If it printed a reason, that is on stderr.'
-        )
+        raise _worker_died(process)
 
-    ts_agent, error = pickle.loads(message)
+    result, error = pickle.loads(message)
     if error is not None:
         raise TabuSearchWorkerException(f'A tabu search worker (pid {process.pid}) failed:\n\n{error}')
-    return ts_agent
+    return result
+
+
+def _worker_died(process):
+    """
+    Returns the exception for a worker that is gone and did not say why.
+
+    :type process: multiprocessing.Process
+    :param process: the worker
+
+    :rtype: TabuSearchWorkerException
+    :returns: exception with the exit code of the worker
+    """
+    process.join(_EXIT_TIMEOUT)
+    return TabuSearchWorkerException(
+        f'A tabu search worker (pid {process.pid}) died with exit code {process.exitcode} before it had a result. '
+        'If it printed a reason, that is on stderr.'
+    )
