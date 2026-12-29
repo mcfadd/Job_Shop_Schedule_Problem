@@ -123,7 +123,7 @@ class Heap(Generic[_T]):
         return obj
 
     def __getitem__(self, i: int) -> _T:
-        obj: _T = self._heap[i].val
+        obj: _T = self._heap[i].val if self._is_max_heap else self._heap[i]
         return obj
 
     def __len__(self) -> int:

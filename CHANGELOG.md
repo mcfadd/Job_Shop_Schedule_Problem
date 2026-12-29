@@ -198,6 +198,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   compiled code read outside of the array.
 - Docstrings that were wrong or incomplete, e.g. that `machine_speeds` is `None` for a `.fjs` file, that
   `get_setup_time` and `get_runtime` can return -1, and that the output functions replace another file extension.
+- Comparing a `Task` or a `Job` with something else, e.g. `task == None`, raised an `AttributeError`. They are not
+  equal now.
+- `Heap[i]` in `JSSP.util` raised an `AttributeError` for a min heap.
 
 ## 2.2.0 (2026-12-28)
 
