@@ -177,7 +177,7 @@ def _get_parser():
         '--processes',
         metavar='N',
         type=_integer(1),
-        help='number of parallel tabu searches, each in a process of its own (default: that of the class Solver)',
+        help='number of parallel tabu searches, each in a process of its own (default: 4)',
     )
     search.add_argument(
         '--seed',
@@ -274,6 +274,8 @@ def _read_instance(path, quiet):
     """
     from .data import FJSData, SpreadsheetData
 
+    if path.suffix.lower() in ('.csv', '.xlsx') and not path.is_dir():
+        raise _CommandError(f'{path} is only one table of an instance, expected the folder with the csv files')
     try:
         if not path.is_dir():
             return FJSData(path)

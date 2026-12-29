@@ -6,6 +6,7 @@ Those that need a process of their own run the installed command, the others cal
 
 import csv
 import datetime
+import inspect
 import json
 import os
 import re
@@ -305,8 +306,16 @@ def make_empty_csv_folder(folder):
             '{instance}: int too ',
         ),
         (make_empty_csv_folder, '{instance}: No columns to parse from file'),
+        (lambda folder: make_empty_csv_folder(folder) / 'jobTasks.csv', '{instance} is only one table of an instance'),
     ],
-    ids=['missing file', 'folder without csv files', 'invalid fjs file', 'number too large', 'empty csv files'],
+    ids=[
+        'missing file',
+        'folder without csv files',
+        'invalid fjs file',
+        'number too large',
+        'empty csv files',
+        'csv file',
+    ],
 )
 def test_instance_that_cannot_be_read(run, no_search, tmp_path, make_instance, message):
     instance = make_instance(tmp_path)
@@ -530,6 +539,14 @@ def test_convert_invalid_file(run, tmp_path):
 
     message = f'jssp: error: {tmp_path} is a folder, expected a .fjs file\n'
     assert run('convert', tmp_path, tmp_path / 'csv') == (1, '', message)
+
+
+def test_help_has_the_default_number_of_processes(run):
+    default = inspect.signature(Solver.tabu_search_time).parameters['num_processes'].default
+
+    _, stdout, _ = run('solve', '--help')
+
+    assert re.search(rf'--processes N .*?\(default:\s+{default}\)', stdout, flags=re.DOTALL)
 
 
 def test_version_and_module():
