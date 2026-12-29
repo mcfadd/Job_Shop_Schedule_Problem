@@ -36,6 +36,8 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - Type hints for `JSSP.data`, `JSSP.solution`, `JSSP.benchmark_plotter`, `JSSP.util` and the command line, checked
   with mypy. The type checkers of other projects do not use them yet: that needs the file `py.typed`, which follows
   when `Solver` and the agents have type hints too.
+- The page "How It Works" in the docs explains how a schedule is encoded, how the tabu search and the genetic
+  algorithm work, what their parameters do, and which parts come from the literature.
 
 ### Changed
 
