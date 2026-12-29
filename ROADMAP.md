@@ -51,12 +51,6 @@ other projects use our annotations only then, because the file `py.typed` is mis
 
 ## 5. Documentation
 
-### 5.1 Explain the method
-The docs describe the problem and the API, not the algorithms: how a neighbor is generated, what the tabu list
-holds, how crossover keeps a child feasible, what the reset threshold does. Add a "How it works" page with
-references to the literature the methods come from.
-- Done when: the page exists, every statement matches the code, and it is linked from the README.
-
 ### 5.3 Docstrings
 The `:type:` lines repeat the signature. They are gone where there are type hints, and can go in the modules that 4.3
 names together with that item.
