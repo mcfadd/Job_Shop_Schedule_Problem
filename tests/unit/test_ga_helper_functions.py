@@ -41,12 +41,10 @@ def test_crossover(fjs_instance):
             parent2,
             probability_mutation,
             instance_data.job_task_index_matrix,
-            instance_data.usable_machines_matrix,
         )
         crossover(
             parent2,
             parent1,
             probability_mutation,
             instance_data.job_task_index_matrix,
-            instance_data.usable_machines_matrix,
         )

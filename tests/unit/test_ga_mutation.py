@@ -136,13 +136,13 @@ def test_children_with_both_mutations_are_solutions(instance):
     changed = 0
 
     for parent1, parent2 in zip(population, population[1:], strict=False):
-        child = crossover(parent1, parent2, 1.0, data.job_task_index_matrix, data.usable_machines_matrix, rng)
-        without_mutation = crossover(parent1, parent2, 0.0, data.job_task_index_matrix, None, rng)
+        child = crossover(parent1, parent2, 1.0, data.job_task_index_matrix, rng)
+        without_mutation = crossover(parent1, parent2, 0.0, data.job_task_index_matrix, rng)
 
         assert sorted(child.operation_2d_array[:, :3].tolist()) == all_operations
         assert Solution(data, child.operation_2d_array.copy()).makespan == child.makespan
         for job_id, task_id, _, machine in child.operation_2d_array.tolist():
-            assert machine in data.get_job(job_id).get_task(task_id).get_usable_machines()
+            assert machine in data.get_job(job_id).get_task(task_id).usable_machines
         # a child without mutation has every operation on the machine of one of its parents
         machines = {(job, task): machine for job, task, _, machine in without_mutation.operation_2d_array.tolist()}
         for parent_operations in (parent1.operation_2d_array.tolist(), parent2.operation_2d_array.tolist()):

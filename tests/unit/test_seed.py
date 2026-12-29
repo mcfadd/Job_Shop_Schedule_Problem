@@ -54,11 +54,11 @@ GA_ITERATIONS = 6
 PINNED_TS_MAKESPAN = 42.0
 PINNED_TS_INITIAL_SOLUTIONS = ['3373216917c14630', 'b4ef595e49cbbe1f']
 PINNED_TS_SOLUTIONS = ['e4aad491606c5976', '9c4ac17541aeb3e1']
-PINNED_GA_MAKESPAN = 71.0
-PINNED_GA_SOLUTION = '587888fed3f88461'
-PINNED_GA_POPULATION = '9c00644b38b2c772'
-PINNED_CSV_GA_MAKESPAN = '0x1.a92cd802885cfp+12'
-PINNED_CSV_GA_SOLUTION = '8e44238dd671a68d'
+PINNED_GA_MAKESPAN = 74.0
+PINNED_GA_SOLUTION = 'b0361d87c287fbf9'
+PINNED_GA_POPULATION = '0dab0306531f9bdc'
+PINNED_CSV_GA_MAKESPAN = '0x1.8a8cfbc2381b2p+12'
+PINNED_CSV_GA_SOLUTION = 'd7c565cb9dacbe03'
 
 
 def digest(*solutions):
@@ -506,10 +506,10 @@ def test_solution_factory_goes_on_after_pickle(mk01):
 
 def test_crossover_draws_from_the_generator_it_is_given(mk01):
     parent1, parent2 = SolutionFactory(mk01, seed=1).get_n_solutions(2)
-    matrices = mk01.job_task_index_matrix, mk01.usable_machines_matrix
+    index = mk01.job_task_index_matrix
 
     def children(rng):
-        return digest(*[crossover(parent1, parent2, 0.8, *matrices, rng) for _ in range(20)])
+        return digest(*[crossover(parent1, parent2, 0.8, index, rng) for _ in range(20)])
 
     assert children(Rng(1)) == children(Rng(1))
     assert children(Rng(1)) != children(Rng(2))
@@ -532,7 +532,7 @@ def test_global_random_states_are_neither_used_nor_changed(mk01, workers_in_this
     tabu_search(mk01, iterations=1, seed=None)
     factory = SolutionFactory(mk01)
     parents = [factory.get_solution(), factory.get_shortest_process_time_first_solution()]
-    crossover(*parents, 0.8, mk01.job_task_index_matrix, mk01.usable_machines_matrix)
+    crossover(*parents, 0.8, mk01.job_task_index_matrix)
     GASelectionEnum.TOURNAMENT(parents[:], 2)
 
     assert random.getstate() == random_state

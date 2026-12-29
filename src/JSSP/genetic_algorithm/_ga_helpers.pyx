@@ -98,7 +98,9 @@ cdef Py_ssize_t _count_differences(const int[:, ::1] operations,
 cpdef bint children_resemble_own_parents(parent1, parent2, child1, child2, const int[:, ::1] dependency_matrix_index_encoding) except -1:
     """
     Says which child of two parents competes with which parent in deterministic crowding (Mahfoud, 1992): the pairs
-    are chosen so that the children are as similar to their parents as possible. See distance for what is counted.
+    are chosen so that the children are as similar to their parents as possible. How different two solutions are is
+    the number of tasks that they have on different machines plus the number of places in their lists of operations
+    where they have different operations.
 
     :type parent1: Solution
     :param parent1: first parent
@@ -136,38 +138,6 @@ cpdef bint children_resemble_own_parents(parent1, parent2, child1, child2, const
         + _count_differences(p2, c1, dependency_matrix_index_encoding, machine_of_task)
     PyMem_Free(machine_of_task)
     return own <= other
-
-
-cpdef Py_ssize_t distance(solution, other_solution, const int[:, ::1] dependency_matrix_index_encoding) except -1:
-    """
-    Measures how different two solutions of an instance are: the number of tasks that they have on different machines
-    plus the number of places in their lists of operations where they have different operations.
-
-    :type solution: Solution
-    :param solution: a solution
-
-    :type other_solution: Solution
-    :param other_solution: another solution of the same instance
-
-    :type dependency_matrix_index_encoding: nparray
-    :param dependency_matrix_index_encoding: dependency matrix index encoding from static Data
-
-    :rtype: int
-    :returns: 0 for equal solutions, up to twice the number of operations
-    """
-    cdef const int[:, ::1] operations = solution.operation_2d_array
-    cdef const int[:, ::1] other_operations = other_solution.operation_2d_array
-    if operations.shape[0] != other_operations.shape[0]:
-        raise ValueError('the solutions are not of the same instance')
-
-    cdef int * machine_of_task = <int *> PyMem_Malloc(sizeof(int) * operations.shape[0])
-    if machine_of_task == NULL:
-        raise MemoryError()
-    cdef Py_ssize_t differences = _count_differences(
-        operations, other_operations, dependency_matrix_index_encoding, machine_of_task
-    )
-    PyMem_Free(machine_of_task)
-    return differences
 
 
 @cython.boundscheck(False)
@@ -273,7 +243,7 @@ cpdef void _move_operation(int[:, ::1] operations, Rng rng) noexcept:
 @cython.boundscheck(False)
 @cython.wraparound(False)
 @cython.nonecheck(False)
-cpdef crossover(parent1, parent2, double probability_mutate, const int[:, ::1] dependency_matrix_index_encoding, usable_machines_matrix=None, Rng rng=None):
+cpdef crossover(parent1, parent2, double probability_mutate, const int[:, ::1] dependency_matrix_index_encoding, Rng rng=None):
     """
     Crossover operation for GA.
     
@@ -306,10 +276,6 @@ cpdef crossover(parent1, parent2, double probability_mutate, const int[:, ::1] d
     :type dependency_matrix_index_encoding: nparray
     :param dependency_matrix_index_encoding: dependency matrix index encoding from static Data
     
-    :type usable_machines_matrix: nparray
-    :param usable_machines_matrix: not used any more: the machines of a task are those with a processing time in
-        task_processing_times_matrix of the data of parent1
-
     :type rng: Rng
     :param rng: random number generator of the search, None uses one that belongs to this module
 

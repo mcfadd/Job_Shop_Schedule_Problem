@@ -113,7 +113,9 @@ class GASelectionEnum(Enum):
 
     The genetic algorithm selects until fewer than two solutions are left, so every solution is selected once per
     generation. The method decides which solutions are parents together, not which of them survive: that is decided
-    between a child and its parent, see GeneticAlgorithmAgent.
+    between a child and its parent, see GeneticAlgorithmAgent. RANDOM is the default. It found shorter schedules than
+    TOURNAMENT in searches of 300 to 1000 generations and equally good ones in longer searches, and equally good ones
+    as FITNESS_PROPORTIONATE, which takes about twice as long per generation with a population of 200.
 
     The genetic algorithm calls a member with a third argument, the random number generator of the search, so that a
     search with a seed can be repeated. Another callable gets the two arguments above. If it makes random choices it
@@ -163,7 +165,7 @@ class GeneticAlgorithmAgent:
 
     1. The selection method takes two parents out of the population, again and again until fewer than two solutions
        are left. So every solution is a parent once per generation, and the selection method decides who is paired
-       with whom. With tournament selection the better solutions are paired with each other.
+       with whom, not who survives. With tournament selection the better solutions are paired with each other.
     2. Two parents have two children. A child gets a block of operations from one parent and the other operations in
        the order of the other parent (crossover). Then, each with mutation_probability, one of its operations is put
        on one of the machines that can run it, and one is moved to another place in the order of the schedule.
@@ -175,6 +177,10 @@ class GeneticAlgorithmAgent:
     A solution that is in the next generation already is not added to it again: the one that lost the competition
     goes on in its place, or a random solution if that one is there as well.
 
+    The population stays diverse, so the search keeps finding better solutions for thousands of generations, but it
+    starts slowly: give it 1000 generations or more. After 100 generations its best solution is usually worse than
+    with the rule that this one replaced, which let the best two of parents and children go on.
+
     :type stopping_condition: float
     :param stopping_condition: either the duration to run GA in seconds or the number of generations to iterate though
 
@@ -185,7 +191,8 @@ class GeneticAlgorithmAgent:
     :param time_condition: if true GA is ran for stopping_condition number of seconds else it is ran for stopping_condition generations
 
     :type selection_method_enum: GASelectionEnum
-    :param selection_method_enum: selection method to use for selecting parents from the population. (see GASelectionEnum for selection methods)
+    :param selection_method_enum: selection method to use for selecting parents from the population, which decides
+        who is paired with whom (see GASelectionEnum for selection methods). The default is GASelectionEnum.RANDOM.
 
     :type mutation_probability: float
     :param mutation_probability: probability of each of the two mutations of a child, in range [0, 1]: putting a random
@@ -209,7 +216,7 @@ class GeneticAlgorithmAgent:
         stopping_condition,
         population,
         time_condition=False,
-        selection_method_enum=GASelectionEnum.TOURNAMENT,
+        selection_method_enum=GASelectionEnum.RANDOM,
         mutation_probability=0.8,
         selection_size=2,
         benchmark=False,
@@ -250,7 +257,7 @@ class GeneticAlgorithmAgent:
             self.avg_population_makespan_v_iter = []
             self.min_makespan_coordinates = []
 
-    def _breed(self, parent1, parent2, dependency_matrix_index_encoding, usable_machines_matrix, out_of_time, rng=None):
+    def _breed(self, parent1, parent2, dependency_matrix_index_encoding, out_of_time, rng=None):
         """
         Breeds a child that is feasible and differs from both parents.
 
@@ -265,9 +272,6 @@ class GeneticAlgorithmAgent:
 
         :type dependency_matrix_index_encoding: nparray
         :param dependency_matrix_index_encoding: dependency matrix index encoding from static Data
-
-        :type usable_machines_matrix: nparray
-        :param usable_machines_matrix: usable machines matrix from static Data
 
         :type out_of_time: function
         :param out_of_time: function without parameters that returns True if the time of the search is up
@@ -287,7 +291,6 @@ class GeneticAlgorithmAgent:
                     parent2,
                     self.mutation_probability,
                     dependency_matrix_index_encoding,
-                    usable_machines_matrix,
                     rng,
                 )
                 if child != parent1 and child != parent2:
@@ -317,7 +320,6 @@ class GeneticAlgorithmAgent:
         # get static data
         data = self.initial_population[0].data
         dependency_matrix_index_encoding = data.job_task_index_matrix
-        usable_machines_matrix = data.usable_machines_matrix
 
         # one generator for everything that is random in this search
         rng = Rng(self.seed)
@@ -370,7 +372,6 @@ class GeneticAlgorithmAgent:
                     parent1,
                     parent2,
                     dependency_matrix_index_encoding,
-                    usable_machines_matrix,
                     out_of_time_condition,
                     rng,
                 )
@@ -381,7 +382,6 @@ class GeneticAlgorithmAgent:
                     parent2,
                     parent1,
                     dependency_matrix_index_encoding,
-                    usable_machines_matrix,
                     out_of_time_condition,
                     rng,
                 )

@@ -1,16 +1,19 @@
 """
-What a generation of the genetic algorithm does: every solution is a parent once, fitness proportionate selection
-prefers the better solutions, and a child competes with the parent that it resembles (deterministic crowding).
+What a generation of the genetic algorithm does: every solution is a parent once, paired at random unless another
+selection method is given, fitness proportionate selection prefers the better solutions, and a child competes with the
+parent that it resembles (deterministic crowding).
 """
 
+import inspect
 import threading
 
 import numpy as np
 import pytest
 
-from JSSP import FJSData, SolutionFactory
+from JSSP import FJSData, SolutionFactory, Solver
+from JSSP._rng import Rng
 from JSSP.genetic_algorithm import GASelectionEnum, GeneticAlgorithmAgent, ga
-from JSSP.genetic_algorithm._ga_helpers import children_resemble_own_parents, distance
+from JSSP.genetic_algorithm._ga_helpers import children_resemble_own_parents, crossover
 from JSSP.genetic_algorithm.ga import _fitness_proportionate_selection, _tournament_selection
 from JSSP.solution import Solution
 from tests.util import fjs_data
@@ -115,6 +118,27 @@ def test_tournament_with_fewer_solutions_than_its_size(mk01, size):
     assert len(population) == size - 1
 
 
+@pytest.mark.parametrize(
+    'function',
+    [GeneticAlgorithmAgent, Solver.genetic_algorithm_time, Solver.genetic_algorithm_iter],
+    ids=lambda function: function.__name__,
+)
+def test_parents_are_paired_at_random_by_default(function):
+    assert inspect.signature(function).parameters['selection_method_enum'].default is GASelectionEnum.RANDOM
+
+
+def test_search_without_a_selection_method_is_one_with_random_selection(mk01):
+    population = SolutionFactory(mk01, seed=2).get_n_solutions(20)
+
+    def result(**parameters):
+        agent = GeneticAlgorithmAgent(3, population, seed=3, **parameters)
+        with_time_limit(agent.start)
+        return agent.result_population
+
+    assert result() == result(selection_method_enum=GASelectionEnum.RANDOM)
+    assert result() != result(selection_method_enum=GASelectionEnum.TOURNAMENT)
+
+
 @pytest.mark.parametrize('selection_method', list(GASelectionEnum), ids=lambda member: member.name)
 @pytest.mark.parametrize('population_size, pairs', [(20, 10), (21, 10), (6, 3), (2, 1)])
 def test_every_solution_is_a_parent_once_per_generation(mk01, monkeypatch, selection_method, population_size, pairs):
@@ -156,7 +180,7 @@ def test_callable_of_the_user_is_called_with_more_solutions_than_selection_size(
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# distance between solutions
+# which child resembles which parent
 # ---------------------------------------------------------------------------------------------------------------------
 
 # job 0: task 0 on machine 0 or 1, then task 1 on machine 0 or 1. job 1: task 0 on machine 0 or 1.
@@ -174,42 +198,56 @@ def solution(data, rows):
     return Solution(data, np.array(rows, dtype=np.intc))
 
 
-@pytest.mark.parametrize(
-    'rows, other_rows, expected',
-    [
-        pytest.param(
-            [[0, 0, 0, 0], [0, 1, 1, 0], [1, 0, 0, 0]], [[0, 0, 0, 0], [0, 1, 1, 0], [1, 0, 0, 0]], 0, id='equal'
-        ),
-        pytest.param(
-            [[0, 0, 0, 0], [0, 1, 1, 0], [1, 0, 0, 0]], [[0, 0, 0, 1], [0, 1, 1, 0], [1, 0, 0, 0]], 1, id='one-machine'
-        ),
-        pytest.param(
-            [[0, 0, 0, 0], [0, 1, 1, 0], [1, 0, 0, 0]], [[0, 0, 0, 1], [0, 1, 1, 1], [1, 0, 0, 1]], 3, id='all-machines'
-        ),
-        pytest.param(
-            [[0, 0, 0, 0], [0, 1, 1, 0], [1, 0, 0, 0]], [[0, 0, 0, 0], [1, 0, 0, 0], [0, 1, 1, 0]], 2, id='two-places'
-        ),
-        pytest.param(
-            [[0, 0, 0, 0], [0, 1, 1, 0], [1, 0, 0, 0]], [[1, 0, 0, 0], [0, 0, 0, 0], [0, 1, 1, 0]], 3, id='all-places'
-        ),
-        pytest.param(
-            [[0, 0, 0, 0], [0, 1, 1, 0], [1, 0, 0, 0]], [[1, 0, 0, 1], [0, 0, 0, 1], [0, 1, 1, 1]], 6, id='everything'
-        ),
-    ],
-)
-def test_distance_counts_machines_and_places_that_differ(three_tasks, rows, other_rows, expected):
-    index = three_tasks.job_task_index_matrix
-
-    assert distance(solution(three_tasks, rows), solution(three_tasks, other_rows), index) == expected
-    assert distance(solution(three_tasks, other_rows), solution(three_tasks, rows), index) == expected
+def differences(solution, other_solution):
+    """The tasks that two solutions have on different machines plus the places where their lists of operations differ."""
+    rows, other_rows = solution.operation_2d_array.tolist(), other_solution.operation_2d_array.tolist()
+    machines = {(job_id, task_id): machine for job_id, task_id, _, machine in rows}
+    return sum(machines[job_id, task_id] != machine for job_id, task_id, _, machine in other_rows) + sum(
+        row[:2] != other_row[:2] for row, other_row in zip(rows, other_rows, strict=True)
+    )
 
 
-def test_distance_of_solutions_of_two_instances(three_tasks, mk01):
+def test_differences_between_small_solutions(three_tasks):
+    """What the helper of these tests counts, which the compiled code is compared with below."""
+    first = solution(three_tasks, [[0, 0, 0, 0], [0, 1, 1, 0], [1, 0, 0, 0]])
+
+    for other_rows, expected in (
+        ([[0, 0, 0, 0], [0, 1, 1, 0], [1, 0, 0, 0]], 0),
+        ([[0, 0, 0, 1], [0, 1, 1, 0], [1, 0, 0, 0]], 1),
+        ([[0, 0, 0, 1], [0, 1, 1, 1], [1, 0, 0, 1]], 3),
+        ([[0, 0, 0, 0], [1, 0, 0, 0], [0, 1, 1, 0]], 2),
+        ([[1, 0, 0, 0], [0, 0, 0, 0], [0, 1, 1, 0]], 3),
+        ([[1, 0, 0, 1], [0, 0, 0, 1], [0, 1, 1, 1]], 6),
+    ):
+        other = solution(three_tasks, other_rows)
+        assert differences(first, other) == differences(other, first) == expected
+
+
+@pytest.mark.parametrize('mutation_probability', [0.0, 1.0])
+def test_children_are_matched_so_that_the_fewest_machines_and_places_differ(mk01, mutation_probability):
+    index = mk01.job_task_index_matrix
+    population = SolutionFactory(mk01, seed=6).get_n_solutions(40)
+    rng = Rng(7)
+    answers = set()
+
+    for parent1, parent2 in zip(population, population[1:], strict=False):
+        child1 = crossover(parent1, parent2, mutation_probability, index, rng)
+        child2 = crossover(parent2, parent1, mutation_probability, index, rng)
+        own = differences(parent1, child1) + differences(parent2, child2)
+        other = differences(parent1, child2) + differences(parent2, child1)
+
+        assert children_resemble_own_parents(parent1, parent2, child1, child2, index) == (own <= other)
+        assert children_resemble_own_parents(parent1, parent2, child2, child1, index) == (other <= own)
+        answers.add(own <= other)
+
+    # both answers occur, so the comparison above is not one with a constant
+    assert answers == {True, False}
+
+
+def test_solutions_of_two_instances_are_not_compared(three_tasks, mk01):
     small = solution(three_tasks, [[0, 0, 0, 0], [0, 1, 1, 0], [1, 0, 0, 0]])
     large = SolutionFactory(mk01, seed=1).get_solution()
 
-    with pytest.raises(ValueError, match='not of the same instance'):
-        distance(small, large, mk01.job_task_index_matrix)
     with pytest.raises(ValueError, match='not of the same instance'):
         children_resemble_own_parents(large, large, large, small, mk01.job_task_index_matrix)
 
@@ -238,9 +276,7 @@ def change_machine(data, parent, makespan):
     """A solution that differs from parent in the machine of one operation, with a makespan that the test chooses."""
     operations = parent.operation_2d_array.copy()
     for row, (job_id, task_id, _, machine) in enumerate(operations.tolist()):
-        others = [
-            usable for usable in data.get_job(job_id).get_task(task_id).get_usable_machines() if usable != machine
-        ]
+        others = [usable for usable in data.get_job(job_id).get_task(task_id).usable_machines if usable != machine]
         if others:
             operations[row, 3] = others[0]
             break
@@ -266,7 +302,7 @@ def one_generation(mk01, monkeypatch, parent_makespans, child_makespans, childre
             child.machine_makespans = np.array(parents[resembles].machine_makespans)
             if machines == 'later':
                 child.machine_makespans[int(np.argmin(child.machine_makespans))] += 0.5
-    assert distance(parents[0], parents[1], mk01.job_task_index_matrix) > 10
+    assert differences(parents[0], parents[1]) > 10
     spare = SolutionFactory(mk01, seed=5).get_solution()
 
     def crossover(parent1, *_):

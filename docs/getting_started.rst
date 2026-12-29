@@ -119,6 +119,25 @@ longer. The parameters:
 
 ``neighborhood_wait`` has no effect any more and is deprecated; passing it raises a ``DeprecationWarning``.
 
+The genetic algorithm (``solver.genetic_algorithm_time``, ``solver.genetic_algorithm_iter``) pairs all solutions of its
+population in every generation. Two parents have two children, by crossover and mutation, and each child takes the
+place of the parent that it is more similar to if it is at least as good. So the population stays diverse and the search
+keeps improving for thousands of generations, but it starts slowly: run it for 1000 generations or more, which takes a
+few seconds. The parameters:
+
+``selection_method_enum``
+    How the parents are chosen. Every solution is a parent once per generation, so this decides who is paired with whom
+    and not who survives. The default, ``GASelectionEnum.RANDOM``, pairs them at random. ``GASelectionEnum.TOURNAMENT``
+    pairs good solutions with each other and uses ``selection_size``, ``GASelectionEnum.FITNESS_PROPORTIONATE`` takes
+    about twice as long per generation. You can also pass a function of your own.
+
+``mutation_probability``
+    The probability of each of the two mutations of a child: putting an operation on another machine, and moving an
+    operation to another place in the schedule.
+
+``population_size``
+    The number of solutions, 200 by default, or pass your own as ``population``.
+
 Reproducible Runs
 ~~~~~~~~~~~~~~~~~
 
