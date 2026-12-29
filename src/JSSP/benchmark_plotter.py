@@ -4,7 +4,7 @@ import statistics
 import webbrowser
 from collections.abc import Sequence
 from pathlib import Path
-from typing import Any, TypeAlias
+from typing import Any, TypeAlias, cast
 
 import numpy as np
 import numpy.typing as npt
@@ -15,6 +15,7 @@ from plotly.offline import iplot, plot
 from ._types import IncludePlotlyjs, StrPath
 from .exception import NoBenchmarkResultsException
 from .genetic_algorithm import GeneticAlgorithmAgent
+from .solution import Solution
 from .solution._schedule_creator import _JOB_COLORS
 from .tabu_search import TabuSearchAgent
 from .util import check_include_plotlyjs
@@ -74,6 +75,13 @@ def _select_agents(
     return None if ts_reason else ts_agent_list, None if ga_reason else ga_agent
 
 
+def _get_best_solution(agents: Sequence[TabuSearchAgent] | Sequence[GeneticAlgorithmAgent]) -> Solution:
+    """
+    Gets the best solution of agents that have finished a run, i.e. of those that _select_agents returns.
+    """
+    return min([cast(Solution, agent.best_solution) for agent in agents])
+
+
 def iplot_benchmark_results(
     ts_agent_list: Sequence[TabuSearchAgent] | None = None, ga_agent: GeneticAlgorithmAgent | None = None
 ) -> None:
@@ -103,8 +111,7 @@ def iplot_benchmark_results(
         iplot(dict(data=makespans_traces, layout=makespans_layout))
         iplot(dict(data=nh_sizes_traces, layout=nh_sizes_layout))
         iplot(dict(data=tl_sizes_traces, layout=tl_sizes_layout))
-        best_solution = min([ts_agent.best_solution for ts_agent in ts_agent_list])
-        iplot(best_solution.create_gantt_chart_figure(continuous=True))
+        iplot(_get_best_solution(ts_agent_list).create_gantt_chart_figure(continuous=True))
 
     if ga_agent is not None:
         # create traces for plot
@@ -112,7 +119,7 @@ def iplot_benchmark_results(
 
         # create plot
         iplot(dict(data=makespans_traces, layout=makespans_layout))
-        iplot(ga_agent.best_solution.create_gantt_chart_figure(continuous=True))
+        iplot(_get_best_solution([ga_agent]).create_gantt_chart_figure(continuous=True))
 
 
 def output_benchmark_results(
@@ -164,7 +171,7 @@ def output_benchmark_results(
         ts_initial_makespans = []
         ts_iterations = []
         for ts_agent in ts_agent_list:
-            ts_result_makespans.append(ts_agent.best_solution.makespan)
+            ts_result_makespans.append(_get_best_solution([ts_agent]).makespan)
             ts_initial_makespans.append(ts_agent.initial_solution.makespan)
             ts_iterations.append(ts_agent.benchmark_iterations)
 
@@ -250,7 +257,7 @@ def _create_ts_plots(
     )
 
     # create schedule
-    best_solution = min([ts_agent.best_solution for ts_agent in ts_agent_list])
+    best_solution = _get_best_solution(ts_agent_list)
     best_solution.create_schedule_xlsx_file(str(output_directory / 'ts_schedule'), continuous=True)
     plot(
         best_solution.create_gantt_chart_figure(continuous=True),
@@ -284,9 +291,10 @@ def _create_ga_plots(
     )
 
     # create schedule
-    ga_agent.best_solution.create_schedule_xlsx_file(str(output_directory / 'ga_schedule'), continuous=True)
+    best_solution = _get_best_solution([ga_agent])
+    best_solution.create_schedule_xlsx_file(str(output_directory / 'ga_schedule'), continuous=True)
     plot(
-        ga_agent.best_solution.create_gantt_chart_figure(continuous=True),
+        best_solution.create_gantt_chart_figure(continuous=True),
         filename=str(output_directory / 'ga_gantt_chart.html'),
         auto_open=False,
         include_plotlyjs=include_plotlyjs,

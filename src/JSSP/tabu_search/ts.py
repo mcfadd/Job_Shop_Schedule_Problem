@@ -2,10 +2,12 @@ import math
 import pickle
 import time
 import warnings
+from typing import Protocol, cast
 
 import numpy as np
 
 from .._rng import Rng
+from .._types import AnyFloat, AnyInt, DeprecatedFloat, FloatArray, IntcArray, Seed
 from ..solution import Solution
 from ._critical_path import CriticalPathSearch
 
@@ -17,17 +19,20 @@ _SECONDS_PER_LOOK = 0.005
 _OPERATIONS_PER_CALL = 2_000_000
 
 
-def _warn_neighborhood_wait(neighborhood_wait, stacklevel):
+class _Queue(Protocol):
+    """
+    What start() needs of a queue. multiprocessing has several classes for them.
+    """
+
+    def put(self, obj: bytes, /) -> object: ...
+
+
+def _warn_neighborhood_wait(neighborhood_wait: DeprecatedFloat | None, stacklevel: int) -> None:
     """
     Warns if the neighborhood_wait parameter is used.
 
-    :type neighborhood_wait: float
     :param neighborhood_wait: value of the parameter, None if it was not passed
-
-    :type stacklevel: int
     :param stacklevel: number of calls between the caller of the public function and this one
-
-    :returns: None
     """
     if neighborhood_wait is not None:
         warnings.warn(
@@ -39,12 +44,14 @@ def _warn_neighborhood_wait(neighborhood_wait, stacklevel):
 
 
 def _check_parameters(
-    num_solutions_to_find, tabu_list_size, neighborhood_size, probability_change_machine, reset_threshold
-):
+    num_solutions_to_find: AnyInt,
+    tabu_list_size: AnyInt,
+    neighborhood_size: AnyInt,
+    probability_change_machine: AnyFloat,
+    reset_threshold: AnyInt,
+) -> None:
     """
     Checks the parameters of a tabu search that the search itself cannot handle.
-
-    :returns: None
 
     :raise: ValueError if a size is not a whole number or too small, or the probability is not in [0, 1]
     """
@@ -102,45 +109,25 @@ class TabuSearchAgent:
 
     The three series are numpy arrays with one entry per iteration, 16 bytes per iteration together.
 
-    :type stopping_condition: float
-    :param stopping_condition: either the duration in seconds or the number of iterations to search
-
-    :type time_condition: bool
-    :param time_condition: if true TS is ran for stopping_condition number of seconds else it is ran for stopping_condition number of iterations
-
-    :type initial_solution: Solution
+    :param stopping_condition: either the duration in seconds or the number of iterations to search, of which a fraction
+        is rounded up
+    :param time_condition: if true TS runs for stopping_condition seconds, else for stopping_condition iterations
     :param initial_solution: initial solution to start the tabu search from
-
-    :type num_solutions_to_find: int
     :param num_solutions_to_find: number of best solutions to find
-
-    :type tabu_list_size: int
     :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a machine
         that it was taken from. While the search does not improve the tenure is two and three times as long, see
         reset_threshold.
-
-    :type neighborhood_size: int
     :param neighborhood_size: most evaluations in an iteration. Taking an operation of the critical path out of the
         schedule is one evaluation, every position that is valued for it is another one. If the limit is reached, the
         rest of the critical path is not looked at in that iteration. 1 is treated as 2.
-
-    :type neighborhood_wait: float
     :param neighborhood_wait: deprecated and without effect, it was the time limit for generating a neighborhood
-
-    :type probability_change_machine: float
     :param probability_change_machine: probability that another machine of an operation is looked at when the
         operation is taken out, must be in range [0, 1]. Its own machine always is. With 0 every operation stays on
         its machine.
-
-    :type reset_threshold: int
     :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows from
         tabu_list_size to twice, after as many again to three times tabu_list_size. Then it starts again with
         tabu_list_size, as it does when a new best solution is found. 0 keeps the tenure at tabu_list_size.
-
-    :type benchmark: bool
     :param benchmark: if true benchmark data is gathered
-
-    :type seed: None | int | [int] | numpy.random.SeedSequence
     :param seed: seed of the random number generator, None takes entropy from the operating system for every start
 
     :raise: ValueError if a parameter is out of range
@@ -148,18 +135,18 @@ class TabuSearchAgent:
 
     def __init__(
         self,
-        stopping_condition,
-        time_condition,
-        initial_solution,
-        num_solutions_to_find=1,
-        tabu_list_size=20,
-        neighborhood_size=300,
-        neighborhood_wait=None,
-        probability_change_machine=0.8,
-        reset_threshold=100,
-        benchmark=False,
-        seed=None,
-    ):
+        stopping_condition: AnyFloat,
+        time_condition: bool,
+        initial_solution: Solution,
+        num_solutions_to_find: AnyInt = 1,
+        tabu_list_size: AnyInt = 20,
+        neighborhood_size: AnyInt = 300,
+        neighborhood_wait: DeprecatedFloat | None = None,
+        probability_change_machine: AnyFloat = 0.8,
+        reset_threshold: AnyInt = 100,
+        benchmark: bool = False,
+        seed: Seed = None,
+    ) -> None:
         """
         Initializes an instance of TabuSearchAgent.
 
@@ -170,8 +157,8 @@ class TabuSearchAgent:
             num_solutions_to_find, tabu_list_size, neighborhood_size, probability_change_machine, reset_threshold
         )
 
-        self.runtime = None
-        self.iterations = None
+        self.runtime: AnyFloat | None = None
+        self.iterations: AnyFloat | None = None
         self.time_condition = time_condition
         if time_condition:
             self.runtime = stopping_condition
@@ -188,31 +175,31 @@ class TabuSearchAgent:
         self.seed = seed
 
         # uninitialized ts results
-        self.all_solutions = []
-        self.best_solution = None
+        self.all_solutions: list[Solution] = []
+        self.best_solution: Solution | None = None
 
         if benchmark:
-            # uninitialized ts benchmark results
+            # uninitialized ts benchmark results, start() replaces the empty lists with arrays
             self.benchmark_iterations = 0
-            self.neighborhood_size_v_iter = []
-            self.seed_solution_makespan_v_iter = []
-            self.tabu_size_v_iter = []
-            self.min_makespan_coordinates = (0, 0)
+            self.neighborhood_size_v_iter = cast(IntcArray, [])
+            self.seed_solution_makespan_v_iter = cast(FloatArray, [])
+            self.tabu_size_v_iter = cast(IntcArray, [])
+            self.min_makespan_coordinates: tuple[int, float] = (0, 0)
 
-    def start(self, multi_process_queue=None):
+    def start(self, multi_process_queue: _Queue | None = None) -> Solution:
         """
         Starts the search for this TabuSearchAgent.
 
-        If the multi_process_queue parameter is not None, this function attempts to push this TabuSearchAgent to the multi processing queue.
+        If the multi_process_queue parameter is not None, this function also puts this TabuSearchAgent with its results into
+        the queue. It is pickled, so whoever takes it out has to call pickle.loads.
 
-        :type multi_process_queue: multiprocessing.Queue
-        :param multi_process_queue: queue to put this TabuSearchAgent into
+        :param multi_process_queue: queue to put this TabuSearchAgent into, e.g. a multiprocessing.Queue
 
-        :rtype: Solution
         :returns: best Solution found
         """
         # a search that is bounded by iterations does not look at the clock at all
-        stop_time = time.perf_counter() + self.runtime if self.time_condition else None
+        # float() because a float plus a np.float32 is a np.float32, which is not exact enough for a time
+        stop_time = time.perf_counter() + float(cast(AnyFloat, self.runtime)) if self.time_condition else None
         data = self.initial_solution.data
 
         # Made here and not kept, so that the search is made in the worker process and the agent can be sent back from
@@ -233,7 +220,7 @@ class TabuSearchAgent:
         # time limit is kept. What it finds does not depend on these numbers.
         recorded = [(np.empty(0), np.empty(0, dtype=np.intc), np.empty(0, dtype=np.intc))]
 
-        def run(iterations):
+        def run(iterations: int) -> None:
             if not self.benchmark:
                 search.run(iterations)
                 return
@@ -241,7 +228,7 @@ class TabuSearchAgent:
             search.run(iterations, *series)
             recorded.append(series)
 
-        if self.time_condition:
+        if stop_time is not None:
             iterations = 1
             while (now := time.perf_counter()) < stop_time:
                 run(iterations)
@@ -250,8 +237,9 @@ class TabuSearchAgent:
                 # not more than twice as many as the last time, one of them may have been unusually fast
                 iterations = max(1, min(int(seconds / seconds_per_iteration), 2 * iterations))
         else:
-            remaining = max(0, math.ceil(self.iterations))
-            per_call = max(1, _OPERATIONS_PER_CALL // (search.n * max(self.neighborhood_size, 2)))
+            remaining = max(0, math.ceil(cast(float, self.iterations)))
+            # int() because an int times a np.int16 is a np.int16, for which the product is too large
+            per_call = max(1, _OPERATIONS_PER_CALL // (search.n * max(int(self.neighborhood_size), 2)))
             while remaining > 0:
                 run(min(remaining, per_call))
                 remaining -= min(remaining, per_call)

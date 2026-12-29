@@ -14,11 +14,24 @@ import contextlib
 import multiprocessing as mp
 import pickle
 import signal
+import sys
 import time
 import traceback
+from collections.abc import Callable, Iterator, Sequence
 from multiprocessing.connection import wait
+from typing import Any, TypeAlias
 
 from ..exception import TabuSearchWorkerException
+from .ts import TabuSearchAgent
+
+# one end of a pipe, for which Windows has a class of its own
+if sys.platform == 'win32':
+    from multiprocessing.connection import PipeConnection as _Connection
+else:
+    from multiprocessing.connection import Connection as _Connection
+
+# a worker process, and the end of its pipe that the main process has
+_Worker: TypeAlias = tuple[mp.Process, _Connection]
 
 # time in seconds between two looks at the workers
 _POLL_INTERVAL = 0.05
@@ -27,17 +40,17 @@ _POLL_INTERVAL = 0.05
 _EXIT_TIMEOUT = 5
 
 
-def _get_agent(connection):
+def _get_agent(connection: _Connection) -> bytes | None:
     """
     Tells the main process that this worker is ready and waits for its agent.
 
-    :type connection: multiprocessing.connection.Connection
     :param connection: end of the pipe of the worker
 
-    :rtype: bytes
     :returns: the pickled agent, or None if the main process is gone, e.g. because it was ended while it started workers
     """
-    main_process = mp.parent_process().sentinel
+    parent_process = mp.parent_process()
+    assert parent_process is not None  # it is None only in the main process
+    main_process = parent_process.sentinel
     try:
         connection.send_bytes(pickle.dumps(('ready', None)))
         # The pipe alone does not tell a forked worker that the main process is gone, because the worker has a copy of the
@@ -49,14 +62,11 @@ def _get_agent(connection):
     return None
 
 
-def _run_worker(connection):
+def _run_worker(connection: _Connection) -> None:
     """
     Runs in the worker process. Every message it sends is a pickled tuple (result, traceback of an error or None).
 
-    :type connection: multiprocessing.connection.Connection
     :param connection: end of the pipe of the worker
-
-    :returns: None
     """
     # Ctrl-C in a terminal goes to all processes. The one that started this worker kills it then. If this worker reacted
     # first, its KeyboardInterrupt would arrive there as the failure of a worker.
@@ -75,26 +85,22 @@ def _run_worker(connection):
 
 
 @contextlib.contextmanager
-def start_workers(ts_agents, verbose=False):
+def start_workers(ts_agents: Sequence[TabuSearchAgent], verbose: bool = False) -> Iterator[list[_Worker]]:
     """
     Context manager which starts a worker process for each agent.
 
     No worker outlives the body of the with statement. If the body raises an exception the workers are killed.
 
-    :type ts_agents: [TabuSearchAgent]
     :param ts_agents: agents to run
-
-    :type verbose: bool
     :param verbose: if true the process ids of the workers are printed
 
-    :rtype: [(multiprocessing.Process, multiprocessing.connection.Connection)]
     :returns: the workers and the ends of the pipes to receive their results from
 
     :raise: TabuSearchWorkerException if a worker failed before it was ready to search
     """
     # before the first process is started, in case an agent cannot be pickled
     pickled_agents = [pickle.dumps(ts_agent, protocol=-1) for ts_agent in ts_agents]
-    workers = []
+    workers: list[_Worker] = []
     try:
         for _ in pickled_agents:
             connection, connection_of_worker = mp.Pipe()
@@ -132,25 +138,21 @@ def start_workers(ts_agents, verbose=False):
             connection.close()
 
 
-def collect_results(workers, callback, verbose=False):
+def collect_results(
+    workers: Sequence[_Worker], callback: Callable[[], object], verbose: bool = False
+) -> list[TabuSearchAgent]:
     """
     Waits for the results of all workers.
 
-    :type workers: [(multiprocessing.Process, multiprocessing.connection.Connection)]
     :param workers: workers from start_workers
-
-    :type callback: function
     :param callback: function without parameters that is called regularly while waiting, e.g. to show progress
-
-    :type verbose: bool
     :param verbose: if true the process ids of the workers are printed when they finish
 
-    :rtype: [TabuSearchAgent]
     :returns: the agents with their results in the order of the workers, no matter which one finished first
 
     :raise: TabuSearchWorkerException if a worker failed
     """
-    results = [None] * len(workers)
+    results: list[Any] = [None] * len(workers)
     for index, ts_agent in _receive_from_all(workers, callback):
         results[index] = ts_agent
         if verbose:
@@ -158,17 +160,13 @@ def collect_results(workers, callback, verbose=False):
     return results
 
 
-def _receive_from_all(workers, callback):
+def _receive_from_all(workers: Sequence[_Worker], callback: Callable[[], object]) -> Iterator[tuple[int, Any]]:
     """
     Waits for one message from each worker and yields them in the order in which they arrive.
 
-    :type workers: [(multiprocessing.Process, multiprocessing.connection.Connection)]
     :param workers: workers and the ends of the pipes to receive from
-
-    :type callback: function
     :param callback: function without parameters that is called regularly while waiting
 
-    :rtype: iterator
     :returns: tuples (index of the worker, what it sent)
 
     :raise: TabuSearchWorkerException if a worker failed
@@ -188,14 +186,11 @@ def _receive_from_all(workers, callback):
         time.sleep(_POLL_INTERVAL)
 
 
-def _receive(process, connection):
+def _receive(process: mp.Process, connection: _Connection) -> Any:
     """
     Gets a message of a worker if there is one.
 
-    :type process: multiprocessing.Process
     :param process: the worker
-
-    :type connection: multiprocessing.connection.Connection
     :param connection: end of the pipe to receive from
 
     :returns: what the worker sent, or None if there is nothing yet
@@ -224,14 +219,12 @@ def _receive(process, connection):
     return result
 
 
-def _worker_died(process):
+def _worker_died(process: mp.Process) -> TabuSearchWorkerException:
     """
     Returns the exception for a worker that is gone and did not say why.
 
-    :type process: multiprocessing.Process
     :param process: the worker
 
-    :rtype: TabuSearchWorkerException
     :returns: exception with the exit code of the worker
     """
     process.join(_EXIT_TIMEOUT)

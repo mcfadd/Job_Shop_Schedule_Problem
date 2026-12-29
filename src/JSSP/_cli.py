@@ -346,6 +346,7 @@ def _search(data: Data, args: argparse.Namespace, seed: int) -> tuple[Solution, 
                 solution = solver.tabu_search_time(args.time, **parameters)
             else:
                 solution = solver.tabu_search_iter(args.iterations, **parameters)
+            assert solver.ts_agent_list is not None  # the search has filled it
             return solution, len(solver.ts_agent_list)
 
         if args.iterations is None:

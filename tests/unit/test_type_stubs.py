@@ -15,7 +15,12 @@ import pytest
 import JSSP
 
 PACKAGE = Path(JSSP.__file__).parent
-MODULES = ['JSSP._rng', 'JSSP.solution._makespan']
+MODULES = [
+    'JSSP._rng',
+    'JSSP.genetic_algorithm._ga_helpers',
+    'JSSP.solution._makespan',
+    'JSSP.tabu_search._critical_path',
+]
 
 
 def get_stub(module_name):
@@ -47,6 +52,11 @@ def check_function(function, stub):
 def test_every_stub_is_checked_and_installed():
     stubs = [path.relative_to(PACKAGE.parent).with_suffix('') for path in PACKAGE.rglob('*.pyi')]
     assert sorted('.'.join(path.parts) for path in stubs) == MODULES
+
+
+def test_type_checkers_of_other_projects_use_the_annotations():
+    # they look for this file, see PEP 561, and without it they ignore the annotations
+    assert (PACKAGE / 'py.typed').is_file()
 
 
 @pytest.mark.parametrize('module_name', MODULES)

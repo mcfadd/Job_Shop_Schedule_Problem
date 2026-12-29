@@ -33,9 +33,8 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   or a folder with csv files, and can write a gantt chart, an Excel file and a JSON file. `jssp convert` makes csv
   files of a .fjs file.
 - `Solution` has a hash that agrees with `==`, so solutions can be put in a set and used as keys of a dict.
-- Type hints for `JSSP.data`, `JSSP.solution`, `JSSP.benchmark_plotter`, `JSSP.util` and the command line, checked
-  with mypy. The type checkers of other projects do not use them yet: that needs the file `py.typed`, which follows
-  when `Solver` and the agents have type hints too.
+- Type hints for all of JSSP, checked with mypy. The file `py.typed` makes the type checkers of other projects use them,
+  so they find a call of `Solver` with a wrong argument.
 - The page "How It Works" in the docs explains how a schedule is encoded, how the tabu search and the genetic
   algorithm work, what their parameters do, and which parts come from the literature.
 
@@ -143,6 +142,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - The docs show current output: an Excel schedule, a Gantt chart and a benchmark report that
   `tools/make_docs_output.py` makes. The report from 2020 is gone.
 - `docs/make.bat` has the target `buildapi`, as the Makefile.
+- The API documentation describes the attributes of `Solver` and `GeneticAlgorithmAgent` that have the results, and
+  says what happens if `initial_solutions` or `population` has fewer or more solutions than `num_processes` or
+  `population_size`.
 
 ### Deprecated
 
@@ -224,6 +226,11 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - The machine mutation of the genetic algorithm chose some machines of a task more often than others if the number of
   its machines does not divide the number of all machines.
 - The genetic algorithm raised a `ValueError` for an instance with a single operation.
+- `GASelectionEnum.FITNESS_PROPORTIONATE` could return `None` in place of a solution if the makespans are fractions
+  and the random number is within a rounding error of 1.
+- Numbers with a small number type of numpy. The genetic algorithm ended at once with a runtime of type `np.float32`
+  or `np.float16`, a `neighborhood_size` of type `np.int16` raised an `OverflowError`, and an unsigned
+  `population_size` below the size of `population` asked for a huge number of solutions.
 
 ## 2.2.0 (2026-12-28)
 

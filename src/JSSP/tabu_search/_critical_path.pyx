@@ -55,31 +55,14 @@ cdef class CriticalPathSearch:
     One tabu search. run() makes a number of iterations and can be called again; what the search does depends on the
     total number of iterations only, not on how they are split into calls.
 
-    :type data: Data
     :param data: JSSP instance data
-
-    :type operation_2d_array: nparray
     :param operation_2d_array: feasible operation list of the initial solution
-
-    :type rng: Rng
     :param rng: random number generator of the search
-
-    :type num_solutions: int
     :param num_solutions: number of best solutions to keep
-
-    :type tabu_list_size: int
     :param tabu_list_size: tabu tenure in iterations
-
-    :type neighborhood_size: int
     :param neighborhood_size: most evaluations per iteration
-
-    :type probability_change_machine: float
     :param probability_change_machine: probability that another machine of an operation is looked at
-
-    :type reset_threshold: int
     :param reset_threshold: iterations without a new best solution after which the tabu tenure grows
-
-    :type count_tabu_moves: bool
     :param count_tabu_moves: if true run() can report how many moves are tabu
 
     The parameters are those of TabuSearchAgent, which checks them.
@@ -778,21 +761,12 @@ cdef class CriticalPathSearch:
         """
         Makes a number of iterations without holding the interpreter lock.
 
-        :type iterations: int
         :param iterations: number of iterations to make
-
-        :type makespans: nparray
         :param makespans: if not None, array of doubles of at least that length which gets the makespan of the
             current solution after every iteration. Then the two other arrays are needed as well.
-
-        :type evaluations: nparray
         :param evaluations: array of ints which gets the number of evaluations of every iteration
-
-        :type tabu_moves: nparray
         :param tabu_moves: array of ints which gets the number of tabu moves after every iteration. The search has to
             be made with count_tabu_moves.
-
-        :returns: None
         """
         cdef long long i
         cdef bint record = makespans is not None
@@ -845,7 +819,6 @@ cdef class CriticalPathSearch:
 
     def operations(self):
         """
-        :rtype: nparray
         :returns: operation list of the current solution. It is a topological order of the schedule, so it keeps the
             order on every machine and has every op after all ops that it waits for.
         """
@@ -855,7 +828,6 @@ cdef class CriticalPathSearch:
         """
         Gets the best solutions that the search has seen, the best first and of equally good ones the first found.
 
-        :rtype: [(float, nparray, bool)]
         :returns: makespan, operation list, and whether it is the initial solution. There are fewer than
             num_solutions if the search has not seen as many different ones.
         """

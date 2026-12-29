@@ -41,19 +41,22 @@ of instance or budget, or if it says something that they cannot.
 - Done when: it is a method of `Solver` like the others (time or iterations, seed, benchmark report, command line),
   its schedules pass the independent checker, and the pull request has benchmark evidence against both algorithms.
 
+## 3. Usability
+
+### 3.6 First page of the benchmark report
+`index.html` of `Solver.output_benchmark_results` is an unstyled list of numbers with links to the plots, one page each.
+- Done when: the page shows at a glance how good the run was (best makespan, how it developed, the schedule), can be read
+  on a phone, and still works without an internet connection by default.
+
 ## 4. Code and test quality
 
-### 4.3 Type hints and static checking
-mypy runs in CI in strict mode, but not for `solver.py`, `tabu_search/` and `genetic_algorithm/`, which have no
-annotations yet. `[tool.mypy]` in `pyproject.toml` has the list and says what to do when it is empty. The type checkers of
-other projects use our annotations only then, because the file `py.typed` is missing until `Solver` has some.
-- Done when: the list is gone and `src/JSSP/py.typed` is there.
-
-## 5. Documentation
-
-### 5.3 Docstrings
-The `:type:` lines repeat the signature. They are gone where there are type hints, and can go in the modules that 4.3
-names together with that item.
+### 4.5 Small inconsistencies
+- `population` and `initial_solutions` have to be lists, a tuple raises a `TypeError`.
+- `GASelectionEnum.FITNESS_PROPORTIONATE` takes more than twice the time per generation of the other methods, because
+  every selection makes a list of all makespans.
+- `Solver.output_benchmark_results` has no start date. The schedules in a report start on the current day, so a report of a
+  search with a seed is not the same on another day.
+- Done when: each is fixed with a test, or deleted here with a reason. These can be separate pull requests.
 
 ## 6. Project
 

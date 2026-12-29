@@ -1,9 +1,12 @@
 import statistics
+from collections.abc import Callable
 from enum import Enum, member
+from typing import Any, TypeAlias, cast
 
 from .._rng import Rng
+from .._types import AnyFloat, AnyInt, IntcArray, Seed
 from ..exception import InfeasibleSolutionException
-from ..solution import SolutionFactory
+from ..solution import Solution, SolutionFactory
 from ..util import get_stop_condition
 from ._ga_helpers import children_resemble_own_parents, crossover
 
@@ -15,7 +18,7 @@ GA selection functions
 _default_rng = Rng()
 
 
-def _tournament_selection(population, selection_size, rng=None):
+def _tournament_selection(population: list[Solution], selection_size: AnyInt, rng: Rng | None = None) -> Solution:
     """
     Tournament style selection for the genetic algorithm.
 
@@ -25,16 +28,10 @@ def _tournament_selection(population, selection_size, rng=None):
 
     See https://en.wikipedia.org/wiki/Tournament_selection for more info.
 
-    :type population: [Solution]
     :param population: population of solutions
-
-    :type selection_size: int
     :param selection_size: size of the selection group
-
-    :type rng: Rng
     :param rng: random number generator of the search, None uses one that belongs to this module
 
-    :rtype: Solution
     :returns: a Solution from the population
     """
     selection_indices = (_default_rng if rng is None else rng).sample(
@@ -44,7 +41,9 @@ def _tournament_selection(population, selection_size, rng=None):
     return population.pop(min(selection_indices, key=lambda index: population[index].makespan))
 
 
-def _fitness_proportionate_selection(population, selection_size=None, rng=None):
+def _fitness_proportionate_selection(
+    population: list[Solution], selection_size: AnyInt | None = None, rng: Rng | None = None
+) -> Solution:
     """
     Fitness proportionate selection for the genetic algorithm (also called roulette wheel selection).
 
@@ -55,16 +54,10 @@ def _fitness_proportionate_selection(population, selection_size=None, rng=None):
 
     See https://en.wikipedia.org/wiki/Fitness_proportionate_selection for more info.
 
-    :type population: [Solution]
     :param population: population of solutions
-
-    :type selection_size: int
     :param selection_size: not used
-
-    :type rng: Rng
     :param rng: random number generator of the search, None uses one that belongs to this module
 
-    :rtype: Solution
     :returns: a Solution from the population
     """
     makespans = [sol.makespan for sol in population]
@@ -72,7 +65,7 @@ def _fitness_proportionate_selection(population, selection_size=None, rng=None):
     largest_plus_smallest = max(makespans) + min(makespans)
     fitness_sum = sum(largest_plus_smallest - makespan for makespan in makespans)
     s = fitness_sum * (_default_rng if rng is None else rng).random()
-    partial_sum = 0
+    partial_sum: float = 0
     for sol in population:
         partial_sum += largest_plus_smallest - sol.makespan
         if partial_sum >= s:
@@ -80,24 +73,22 @@ def _fitness_proportionate_selection(population, selection_size=None, rng=None):
             # population has the same solution twice. It compares with every solution before this one.
             population.remove(sol)
             return sol
+    # From Python 3.12 on sum() is more exact than adding up, so s can be a rounding error above the last partial_sum.
+    return population.pop()
 
 
-def _random_selection(population, selection_size=None, rng=None):
+def _random_selection(
+    population: list[Solution], selection_size: AnyInt | None = None, rng: Rng | None = None
+) -> Solution:
     """
     Random selection for the genetic algorithm.
 
     This function randomly removes a solution from the population and returns it.
 
-    :type population: [Solution]
     :param population: population of solutions
-
-    :type selection_size: int
     :param selection_size: not used
-
-    :type rng: Rng
     :param rng: random number generator of the search, None uses one that belongs to this module
 
-    :rtype: Solution
     :returns: a solution from the population
     """
     return population.pop((_default_rng if rng is None else rng).below(len(population)))
@@ -139,14 +130,20 @@ class GASelectionEnum(Enum):
     #: Random selection. Every solution is equally likely to be selected.
     RANDOM = member(_random_selection)
 
-    def __call__(self, *args, **kwargs):
-        return self.value(*args, **kwargs)
+    def __call__(self, *args: Any, **kwargs: Any) -> Solution:
+        solution: Solution = self.value(*args, **kwargs)
+        return solution
 
     @property
-    def __name__(self):
+    def __name__(self) -> str:
         # Functions have a __name__, so a member and a user's own selection function can be reported the same way.
         return self.name
 
+
+# The second parameter gets selection_size as it was passed in, which may be a numpy integer. It is an int here all the
+# same: with AnyInt, a function with the parameter `selection_size: int` would be a type error.
+SelectionFunction: TypeAlias = Callable[[list[Solution], int], Solution]
+'A selection method of your own, see GASelectionEnum. It is called with the population and selection_size.'
 
 """
 GA agent class
@@ -181,47 +178,36 @@ class GeneticAlgorithmAgent:
     starts slowly: give it 1000 generations or more. After 100 generations its best solution is usually worse than
     with the rule that this one replaced, which let the best two of parents and children go on.
 
-    :type stopping_condition: float
-    :param stopping_condition: either the duration to run GA in seconds or the number of generations to iterate though
-
-    :type population: [Solution]
+    :param stopping_condition: either the duration to run GA in seconds or the number of generations to iterate through,
+        of which a fraction is rounded up
     :param population: list of Solutions to start the GA from, must not be empty
-
-    :type time_condition: bool
-    :param time_condition: if true GA is ran for stopping_condition number of seconds else it is ran for stopping_condition generations
-
-    :type selection_method_enum: GASelectionEnum
+    :param time_condition: if true GA runs for stopping_condition seconds, else for stopping_condition generations
     :param selection_method_enum: selection method to use for selecting parents from the population, which decides
-        who is paired with whom (see GASelectionEnum for selection methods). The default is GASelectionEnum.RANDOM.
-
-    :type mutation_probability: float
+        who is paired with whom. It is a member of GASelectionEnum, by default RANDOM, or a function of your own, see
+        there.
     :param mutation_probability: probability of each of the two mutations of a child, in range [0, 1]: putting a random
         operation on one of its machines, and moving a random operation to another place in the order of the schedule
-
-    :type selection_size: int
     :param selection_size: size of the selection group for tournament style selection, the other members of
         GASelectionEnum do not use it. A callable that is not a member is called with it, and always with at
         least as many solutions. So some solutions are left over, which are not parents in that generation.
-
-    :type benchmark: bool
     :param benchmark: if true benchmark data is gathered
-
-    :type seed: None | int | [int] | numpy.random.SeedSequence
     :param seed: seed of the random number generator, None takes entropy from the operating system for every start.
         With the same seed, a search that is bounded by iterations finds the same solutions again.
+
+    :raise: ValueError if selection_size is less than 2
     """
 
     def __init__(
         self,
-        stopping_condition,
-        population,
-        time_condition=False,
-        selection_method_enum=GASelectionEnum.RANDOM,
-        mutation_probability=0.8,
-        selection_size=2,
-        benchmark=False,
-        seed=None,
-    ):
+        stopping_condition: AnyFloat,
+        population: list[Solution],
+        time_condition: bool = False,
+        selection_method_enum: GASelectionEnum | SelectionFunction = GASelectionEnum.RANDOM,
+        mutation_probability: AnyFloat = 0.8,
+        selection_size: AnyInt = 2,
+        benchmark: bool = False,
+        seed: Seed = None,
+    ) -> None:
         """
         Initializes an instance of GeneticAlgorithmAgent.
 
@@ -231,8 +217,11 @@ class GeneticAlgorithmAgent:
             raise ValueError(f'selection_size is {selection_size}, expected an integer greater than 1')
 
         # parameters
-        self.runtime = None
-        self.iterations = None
+        self.runtime: AnyFloat | None = None
+        'seconds to search, None if the search is bounded by iterations'
+
+        self.iterations: AnyFloat | None = None
+        'generations to iterate through, None if the search is bounded by time'
         self.time_condition = time_condition
         if time_condition:
             self.runtime = stopping_condition
@@ -248,38 +237,46 @@ class GeneticAlgorithmAgent:
         self.seed = seed
 
         # results
-        self.result_population = []
-        self.best_solution = None
+        self.result_population: list[Solution] = []
+        'population after the last generation, empty before start()'
+
+        self.best_solution: Solution | None = None
+        'best solution found, None before start()'
 
         if benchmark:
-            self.benchmark_iterations = 0
-            self.best_solution_makespan_v_iter = []
-            self.avg_population_makespan_v_iter = []
-            self.min_makespan_coordinates = []
+            self.benchmark_iterations: int = 0
+            'number of generations made, only with benchmark=True'
 
-    def _breed(self, parent1, parent2, dependency_matrix_index_encoding, out_of_time, rng=None):
+            self.best_solution_makespan_v_iter: list[float] = []
+            'makespan of the best solution so far after every generation, only with benchmark=True'
+
+            self.avg_population_makespan_v_iter: list[float] = []
+            'mean makespan of the population before every generation, only with benchmark=True'
+
+            # an empty list before start()
+            self.min_makespan_coordinates: tuple[int, float] = cast(Any, [])
+            'generation that found the best solution, or 0 for an initial one, and its makespan, only with benchmark=True'
+
+    def _breed(
+        self,
+        parent1: Solution,
+        parent2: Solution,
+        dependency_matrix_index_encoding: IntcArray,
+        out_of_time: Callable[[], bool],
+        rng: Rng | None = None,
+    ) -> tuple[Solution, bool]:
         """
         Breeds a child that is feasible and differs from both parents.
 
         Some parents have no such child, e.g. the two solutions of an instance that has no others. So the search for one
         ends after _MAX_BREEDING_ATTEMPTS crossovers, or when the time is up, and parent1 takes the place of the child.
 
-        :type parent1: Solution
         :param parent1: parent to pick a block of operations from
-
-        :type parent2: Solution
         :param parent2: parent to fill the remaining operations from
-
-        :type dependency_matrix_index_encoding: nparray
         :param dependency_matrix_index_encoding: dependency matrix index encoding from static Data
-
-        :type out_of_time: function
         :param out_of_time: function without parameters that returns True if the time of the search is up
-
-        :type rng: Rng
         :param rng: random number generator of the search
 
-        :rtype: (Solution, bool)
         :returns: the child or parent1, and True if the time ran out before there was a child
         """
         for _ in range(_MAX_BREEDING_ATTEMPTS):
@@ -303,14 +300,12 @@ class GeneticAlgorithmAgent:
 
         return parent1, False
 
-    def start(self, callback=None):
+    def start(self, callback: Callable[[], object] | None = None) -> Solution:
         """
         Starts the genetic algorithm for this GeneticAlgorithmAgent.
 
-        :type callback: function
         :param callback: function without parameters that is called for every pair of parents, e.g. to show progress
 
-        :rtype: Solution
         :returns: best Solution found
         """
         population = self.initial_population[:]
@@ -325,30 +320,31 @@ class GeneticAlgorithmAgent:
         rng = Rng(self.seed)
         factory = SolutionFactory(data, seed=rng)
         if isinstance(self.selection_method, GASelectionEnum):
-            selection_function = self.selection_method.value
+            selection_function: Callable[[list[Solution], AnyInt, Rng], Solution] = self.selection_method.value
             # every solution gets a partner, one is left over if their number is odd
             smallest_population_to_select_from = 2
 
-            def select(population):
+            def select(population: list[Solution]) -> Solution:
                 return selection_function(population, self.selection_size, rng)
         else:
             # A callable of the user has always been called with at least selection_size solutions, and may count on
             # that. The solutions that are left over go to the next generation as they are.
             smallest_population_to_select_from = self.selection_size + 1
 
-            def select(population):
-                return self.selection_method(population, self.selection_size)
+            def select(population: list[Solution]) -> Solution:
+                # selection_size may be a numpy integer, see SelectionFunction
+                return self.selection_method(population, self.selection_size)  # type: ignore[arg-type]
 
         # variables used for benchmarks
-        best_solution_makespan_v_iter = []
-        avg_population_makespan_v_iter = []
+        best_solution_makespan_v_iter: list[float] = []
+        avg_population_makespan_v_iter: list[float] = []
         best_solution_iteration = 0
 
         # create stopping condition function
         stop_condition = get_stop_condition(self.time_condition, self.runtime, self.iterations)
 
         # an iteration-bound search is never out of time within a generation
-        def out_of_time_condition():
+        def out_of_time_condition() -> bool:
             return stop_condition(iterations)
 
         not_done = True
@@ -356,9 +352,9 @@ class GeneticAlgorithmAgent:
             if self.benchmark:
                 avg_population_makespan_v_iter.append(statistics.mean([sol.makespan for sol in population]))
 
-            next_population = []
+            next_population: list[Solution] = []
             # the solutions that the loop has added to next_population, to look them up without comparing with each
-            in_next_population = set()
+            in_next_population: set[Solution] = set()
             while len(population) >= smallest_population_to_select_from and not_done:
                 if callback is not None:
                     callback()

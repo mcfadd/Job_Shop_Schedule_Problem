@@ -1,17 +1,22 @@
 import contextlib
 import datetime
+from collections.abc import Callable, Iterator
 from time import monotonic
+from typing import cast
 
 from progressbar import ETA, Bar, ProgressBar
 
 from . import benchmark_plotter, genetic_algorithm, tabu_search
-from .solution import SolutionFactory
+from ._types import AnyFloat, AnyInt, DeprecatedFloat, IncludePlotlyjs, Seed, StrPath
+from .data import Data
+from .genetic_algorithm.ga import GASelectionEnum, SelectionFunction
+from .solution import Solution, SolutionFactory
 from .tabu_search._workers import collect_results, start_workers
 from .util import get_seed_sequence, get_seed_to_repeat
 
 
 @contextlib.contextmanager
-def _progress_bar(seconds):
+def _progress_bar(seconds: AnyFloat | None) -> Iterator[Callable[[], None]]:
     """
     Context manager which shows a progress bar on stderr that fills up in the given number of seconds.
 
@@ -22,10 +27,8 @@ def _progress_bar(seconds):
     draws the bar if it is time to do so. A process takes about as long to start as a short search runs, and a thread
     slows down the genetic algorithm, which has to hand over the interpreter lock every time the bar is drawn.
 
-    :type seconds: float
     :param seconds: time it takes the bar to fill up in seconds, None shows no bar
 
-    :rtype: function
     :returns: function without parameters that draws the bar if needed
     """
     if seconds is None:
@@ -39,7 +42,7 @@ def _progress_bar(seconds):
     bar = ProgressBar(widgets=[Bar(), ' ', ETA()], max_value=seconds).start()
     start_time = last_time = monotonic()
 
-    def update():
+    def update() -> None:
         nonlocal last_time
         now = monotonic()
         is_full = last_time - start_time >= seconds
@@ -76,96 +79,82 @@ class Solver:
 
     solution_factory is not part of a search. It has a generator of its own, which is seeded by the operating system.
 
-    :type data: Data
     :param data: JSSP instance data
     """
 
-    def __init__(self, data):
+    def __init__(self, data: Data) -> None:
         """
         Initializes an instance of Solver.
         """
         self.data = data
-        self.solution = None
-        self.ts_agent_list = None
-        self.ga_agent = None
-        self.seed = None
+
+        self.solution: Solution | None = None
+        'best solution of the last search, None before the first one'
+
+        self.ts_agent_list: list[tabu_search.TabuSearchAgent] | None = None
+        'agents of the last parallel tabu search with their results, one for each process, None before the first one'
+
+        self.ga_agent: genetic_algorithm.GeneticAlgorithmAgent | None = None
+        'agent of the last genetic algorithm with its results, None before the first one'
+
+        self.seed: Seed = None
+        'seed of the last search, None before the first one'
+
         self.solution_factory = SolutionFactory(data)
 
     def tabu_search_time(
         self,
-        runtime,
-        num_solutions_per_process=1,
-        num_processes=4,
-        tabu_list_size=20,
-        neighborhood_size=300,
-        neighborhood_wait=None,
-        probability_change_machine=0.8,
-        reset_threshold=100,
-        initial_solutions=None,
-        benchmark=False,
-        verbose=False,
-        progress_bar=False,
-        seed=None,
-    ):
+        runtime: AnyFloat | datetime.timedelta,
+        num_solutions_per_process: AnyInt = 1,
+        num_processes: AnyInt = 4,
+        tabu_list_size: AnyInt = 20,
+        neighborhood_size: AnyInt = 300,
+        neighborhood_wait: DeprecatedFloat | None = None,
+        probability_change_machine: AnyFloat = 0.8,
+        reset_threshold: AnyInt = 100,
+        initial_solutions: list[Solution] | None = None,
+        benchmark: bool = False,
+        verbose: bool = False,
+        progress_bar: bool = False,
+        seed: Seed = None,
+    ) -> Solution:
         """
         Performs parallel tabu search for a certain number of seconds.
 
-        First the function generates random initial solutions if the initial_solutions parameter is None,
-        then it forks/spawns num_processes of child processes to run tabu search in parallel.
+        First the function generates random initial solutions if initial_solutions has fewer than num_processes,
+        then it starts one child process for each initial solution to run tabu search in parallel.
 
         The parent process waits for the child processes to finish, then collects their results and updates self.solution.
 
-        :type runtime: float | datetime.timedelta
         :param runtime: either the number of seconds or timedelta that tabu search should run for
-
-        :type num_solutions_per_process: int
         :param num_solutions_per_process: number of best solutions that one tabu search process should gather. They
             are different schedules, and fewer if a search has not seen that many, see TabuSearchAgent.
-
-        :type num_processes: int
-        :param num_processes: number of processes to run tabu search in parallel
-
-        :type tabu_list_size: int
+        :param num_processes: number of processes to run tabu search in parallel. There are more if initial_solutions
+            has more solutions.
         :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a
             machine that it left, see TabuSearchAgent
-
-        :type neighborhood_size: int
         :param neighborhood_size: most evaluations of a move in an iteration, see TabuSearchAgent
-
-        :type neighborhood_wait: float
         :param neighborhood_wait: deprecated and without effect, it was the time limit for generating a neighborhood
-
-        :type probability_change_machine: float
         :param probability_change_machine: probability that another machine of an operation is looked at when the
             operation is moved, must be in range [0, 1]
-
-        :type reset_threshold: int
         :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows,
             see TabuSearchAgent
-
-        :type initial_solutions: [Solution]
-        :param initial_solutions: initial solutions to start the tabu searches from
-
-        :type benchmark: bool
+        :param initial_solutions: initial solutions to start the tabu searches from, one for each process. The processes
+            that are left start from random solutions.
         :param benchmark: if true benchmark data is gathered (e.g. # of iterations, makespans, etc.)
-
-        :type verbose: bool
         :param verbose: if true runs in verbose mode
-
-        :type progress_bar: bool
         :param progress_bar: if true a progress bar is shown on stderr
-
-        :type seed: None | int | [int] | numpy.random.SeedSequence
         :param seed: seed of the random number generators, None takes entropy from the operating system. A search that
             runs for a certain time gets as far as the machine lets it, so the same seed does not give the same result.
 
-        :rtype: Solution
         :returns: best solution found
 
         :raise: TabuSearchWorkerException if one of the processes failed
+        :raise: InfeasibleSolutionException if no random initial solution was found, see SolutionFactory
         :raise: ValueError if a parameter of the search is out of range
         """
         tabu_search.ts._warn_neighborhood_wait(neighborhood_wait, stacklevel=2)
+        runtime_seconds: AnyFloat
         if isinstance(runtime, datetime.timedelta):
             runtime_seconds = runtime.total_seconds()
         else:
@@ -189,72 +178,51 @@ class Solver:
 
     def tabu_search_iter(
         self,
-        iterations,
-        num_solutions_per_process=1,
-        num_processes=4,
-        tabu_list_size=20,
-        neighborhood_size=300,
-        neighborhood_wait=None,
-        probability_change_machine=0.8,
-        reset_threshold=100,
-        initial_solutions=None,
-        benchmark=False,
-        verbose=False,
-        seed=None,
-    ):
+        iterations: AnyFloat,
+        num_solutions_per_process: AnyInt = 1,
+        num_processes: AnyInt = 4,
+        tabu_list_size: AnyInt = 20,
+        neighborhood_size: AnyInt = 300,
+        neighborhood_wait: DeprecatedFloat | None = None,
+        probability_change_machine: AnyFloat = 0.8,
+        reset_threshold: AnyInt = 100,
+        initial_solutions: list[Solution] | None = None,
+        benchmark: bool = False,
+        verbose: bool = False,
+        seed: Seed = None,
+    ) -> Solution:
         """
         Performs parallel tabu search for a certain number of iterations.
 
-        First the function generates random initial solutions if the initial_solutions parameter is None,
-        then it forks a number of child processes to run tabu search.
+        First the function generates random initial solutions if initial_solutions has fewer than num_processes,
+        then it starts one child process for each initial solution to run tabu search in parallel.
 
         The parent process waits for the child processes to finish, then collects their results and updates self.solution.
 
-        :type iterations: int
-        :param iterations: number of iterations for each tabu search to go through
-
-        :type num_solutions_per_process: int
+        :param iterations: number of iterations for each tabu search to go through, a fraction is rounded up
         :param num_solutions_per_process: number of best solutions that one tabu search process should gather. They
             are different schedules, and fewer if a search has not seen that many, see TabuSearchAgent.
-
-        :type num_processes: int
-        :param num_processes: number of processes to run tabu search in parallel
-
-        :type tabu_list_size: int
+        :param num_processes: number of processes to run tabu search in parallel. There are more if initial_solutions
+            has more solutions.
         :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a
             machine that it left, see TabuSearchAgent
-
-        :type neighborhood_size: int
         :param neighborhood_size: most evaluations of a move in an iteration, see TabuSearchAgent
-
-        :type neighborhood_wait: float
         :param neighborhood_wait: deprecated and without effect, it was the time limit for generating a neighborhood
-
-        :type probability_change_machine: float
         :param probability_change_machine: probability that another machine of an operation is looked at when the
             operation is moved, must be in range [0, 1]
-
-        :type reset_threshold: int
         :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows,
             see TabuSearchAgent
-
-        :type initial_solutions: [Solution]
-        :param initial_solutions: initial solutions to start the tabu searches from
-
-        :type benchmark: bool
+        :param initial_solutions: initial solutions to start the tabu searches from, one for each process. The processes
+            that are left start from random solutions.
         :param benchmark: if true benchmark data is gathered (e.g. # of iterations, makespans, etc.)
-
-        :type verbose: bool
         :param verbose: if true runs in verbose mode
-
-        :type seed: None | int | [int] | numpy.random.SeedSequence
         :param seed: seed of the random number generators. The same seed and the same parameters give the same result,
             see the seed attribute of Solver. None takes entropy from the operating system.
 
-        :rtype: Solution
         :returns: best solution found
 
         :raise: TabuSearchWorkerException if one of the processes failed
+        :raise: InfeasibleSolutionException if no random initial solution was found, see SolutionFactory
         :raise: ValueError if a parameter of the search is out of range
         """
         tabu_search.ts._warn_neighborhood_wait(neighborhood_wait, stacklevel=2)
@@ -276,76 +244,54 @@ class Solver:
 
     def _tabu_search(
         self,
-        stopping_condition,
-        time_condition,
-        num_solutions_per_process,
-        num_processes,
-        tabu_list_size,
-        neighborhood_size,
-        probability_change_machine,
-        reset_threshold,
-        initial_solutions,
-        benchmark,
-        verbose,
-        progress_bar,
-        seed,
-    ):
+        stopping_condition: AnyFloat,
+        time_condition: bool,
+        num_solutions_per_process: AnyInt,
+        num_processes: AnyInt,
+        tabu_list_size: AnyInt,
+        neighborhood_size: AnyInt,
+        probability_change_machine: AnyFloat,
+        reset_threshold: AnyInt,
+        initial_solutions: list[Solution] | None,
+        benchmark: bool,
+        verbose: bool,
+        progress_bar: bool,
+        seed: Seed,
+    ) -> Solution:
         """
         Performs parallel tabu search until the stopping condition is met.
 
-        First the function generates random initial solutions if the initial_solutions parameter is None,
-        then it forks a number of child processes to run tabu search.
+        First the function generates random initial solutions if initial_solutions has fewer than num_processes,
+        then it starts one child process for each initial solution to run tabu search in parallel.
 
         The parent process waits for the child processes to finish, then collects their results and updates self.solution.
 
-        :type stopping_condition: float
         :param stopping_condition: either the duration in seconds or the number of iterations to search
-
-        :type time_condition: bool
-        :param time_condition: if true tabu search is ran for stopping_condition number of seconds else tabu search is ran for stopping_condition number of generations
-
-        :type num_solutions_per_process: int
+        :param time_condition: if true tabu search runs for stopping_condition seconds, else for stopping_condition
+            iterations
         :param num_solutions_per_process: number of best solutions that one tabu search process should gather. They
             are different schedules, and fewer if a search has not seen that many, see TabuSearchAgent.
-
-        :type num_processes: int
-        :param num_processes: number of processes to run tabu search in parallel
-
-        :type tabu_list_size: int
+        :param num_processes: number of processes to run tabu search in parallel. There are more if initial_solutions
+            has more solutions.
         :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a
             machine that it left, see TabuSearchAgent
-
-        :type neighborhood_size: int
         :param neighborhood_size: most evaluations of a move in an iteration, see TabuSearchAgent
-
-        :type probability_change_machine: float
         :param probability_change_machine: probability that another machine of an operation is looked at when the
             operation is moved, must be in range [0, 1]
-
-        :type reset_threshold: int
         :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows,
             see TabuSearchAgent
-
-        :type initial_solutions: [Solution]
-        :param initial_solutions: initial solutions to start the tabu searches from
-
-        :type benchmark: bool
+        :param initial_solutions: initial solutions to start the tabu searches from, one for each process. The processes
+            that are left start from random solutions.
         :param benchmark: if true benchmark data is gathered (e.g. # of iterations, makespans, etc.)
-
-        :type verbose: bool
         :param verbose: if true runs in verbose mode
-
-        :type progress_bar: bool
         :param progress_bar: if true a progress bar is shown on stderr
-
-        :type seed: None | int | [int] | numpy.random.SeedSequence
         :param seed: seed of the random number generators. The same seed and the same parameters give the same result,
             see the seed attribute of Solver. None takes entropy from the operating system.
 
-        :rtype: Solution
         :returns: best solution found
 
         :raise: TabuSearchWorkerException if one of the processes failed
+        :raise: InfeasibleSolutionException if no random initial solution was found, see SolutionFactory
         :raise: ValueError if a parameter of the search is out of range
         """
         seed_sequence = get_seed_sequence(seed)
@@ -354,7 +300,7 @@ class Solver:
         # Every process has a seed for its initial solution and one for its search. They depend only on the seed of
         # the search and the position of the process, not on how many processes there are or which finishes first.
         initial_solutions = [] if initial_solutions is None else initial_solutions[:]
-        number_of_agents = max(num_processes, len(initial_solutions))
+        number_of_agents = cast(int, max(num_processes, len(initial_solutions)))
         initial_solution_seed, search_seed = seed_sequence.spawn(2)
         initial_solution_seeds = initial_solution_seed.spawn(number_of_agents)
         initial_solutions += [
@@ -405,66 +351,52 @@ class Solver:
         ):
             self.ts_agent_list = collect_results(workers, update, verbose)
 
-        self.solution = min([ts_agent.best_solution for ts_agent in self.ts_agent_list])
+        # every agent has finished its search
+        self.solution = min([cast(Solution, ts_agent.best_solution) for ts_agent in self.ts_agent_list])
         return self.solution
 
     def genetic_algorithm_time(
         self,
-        runtime,
-        population=None,
-        population_size=200,
-        selection_method_enum=genetic_algorithm.GASelectionEnum.RANDOM,
-        mutation_probability=0.8,
-        selection_size=10,
-        benchmark=False,
-        verbose=False,
-        progress_bar=False,
-        seed=None,
-    ):
+        runtime: AnyFloat | datetime.timedelta,
+        population: list[Solution] | None = None,
+        population_size: AnyInt = 200,
+        selection_method_enum: GASelectionEnum | SelectionFunction = GASelectionEnum.RANDOM,
+        mutation_probability: AnyFloat = 0.8,
+        selection_size: AnyInt = 10,
+        benchmark: bool = False,
+        verbose: bool = False,
+        progress_bar: bool = False,
+        seed: Seed = None,
+    ) -> Solution:
         """
         Performs the genetic algorithm for a certain number of seconds.
 
-        First this function generates a random initial population if the population parameter is None,
+        First this function generates random solutions if the population parameter has fewer than population_size,
         then it runs GA with the parameters specified and updates self.solution.
 
-        :type runtime: float | datetime.timedelta
         :param runtime: either the number of seconds or timedelta to run the GA for
-
-        :type population: [Solution]
-        :param population: list of Solutions to start the GA from
-
-        :type population_size: int
-        :param population_size: size of the initial population
-
-        :type selection_method_enum: GASelectionEnum
-        :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default).
+        :param population: list of Solutions to start the GA from. If there are fewer than population_size, random ones are
+            added, but not to this list.
+        :param population_size: size of the initial population, unless the population parameter has more solutions
+        :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default), or a function of your own, see GASelectionEnum.
             Every solution is a parent once per generation, so the method decides who is paired with whom, not who survives.
-
-        :type mutation_probability: float
         :param mutation_probability: probability of each of the two mutations of a child: putting a random operation on
             one of its machines, and moving a random operation to another place in the order of the schedule. Must be in
             range [0, 1]
-
-        :type selection_size: int
         :param selection_size: size of the selection group for tournament style selection, the other selection methods
             of GASelectionEnum do not use it
-
-        :type benchmark: bool
         :param benchmark: if true benchmark data is gathered (i.e. # of iterations, makespans, min makespan iteration)
-
-        :type verbose: bool
         :param verbose: if true runs in verbose mode
-
-        :type progress_bar: bool
         :param progress_bar: if true a progress bar is shown on stderr
-
-        :type seed: None | int | [int] | numpy.random.SeedSequence
         :param seed: seed of the random number generator, None takes entropy from the operating system. A search that
             runs for a certain time gets as far as the machine lets it, so the same seed does not give the same result.
 
-        :rtype: Solution
         :returns: best solution found
+
+        :raise: InfeasibleSolutionException if no random solution was found, see SolutionFactory
+        :raise: ValueError if selection_size is less than 2
         """
+        runtime_seconds: AnyFloat
         if isinstance(runtime, datetime.timedelta):
             runtime_seconds = runtime.total_seconds()
         else:
@@ -485,56 +417,42 @@ class Solver:
 
     def genetic_algorithm_iter(
         self,
-        iterations,
-        population=None,
-        population_size=200,
-        selection_method_enum=genetic_algorithm.GASelectionEnum.RANDOM,
-        mutation_probability=0.8,
-        selection_size=10,
-        benchmark=False,
-        verbose=False,
-        seed=None,
-    ):
+        iterations: AnyFloat,
+        population: list[Solution] | None = None,
+        population_size: AnyInt = 200,
+        selection_method_enum: GASelectionEnum | SelectionFunction = GASelectionEnum.RANDOM,
+        mutation_probability: AnyFloat = 0.8,
+        selection_size: AnyInt = 10,
+        benchmark: bool = False,
+        verbose: bool = False,
+        seed: Seed = None,
+    ) -> Solution:
         """
         Performs the genetic algorithm for a certain number of generations.
 
-        First this function generates a random initial population if the population parameter is None,
+        First this function generates random solutions if the population parameter has fewer than population_size,
         then it runs GA with the parameters specified and updates self.solution.
 
-        :type iterations: int
-        :param iterations: number of generations to go through during the GA
-
-        :type population: [Solution]
-        :param population: list of Solutions to start the GA from
-
-        :type population_size: int
-        :param population_size: size of the initial population
-
-        :type selection_method_enum: GASelectionEnum
-        :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default).
+        :param iterations: number of generations to go through during the GA, a fraction is rounded up
+        :param population: list of Solutions to start the GA from. If there are fewer than population_size, random ones are
+            added, but not to this list.
+        :param population_size: size of the initial population, unless the population parameter has more solutions
+        :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default), or a function of your own, see GASelectionEnum.
             Every solution is a parent once per generation, so the method decides who is paired with whom, not who survives.
-
-        :type mutation_probability: float
         :param mutation_probability: probability of each of the two mutations of a child: putting a random operation on
             one of its machines, and moving a random operation to another place in the order of the schedule. Must be in
             range [0, 1]
-
-        :type selection_size: int
         :param selection_size: size of the selection group for tournament style selection, the other selection methods
             of GASelectionEnum do not use it
-
-        :type benchmark: bool
         :param benchmark: if true benchmark data is gathered (i.e. # of iterations, makespans, min makespan iteration)
-
-        :type verbose: bool
         :param verbose: if true runs in verbose mode
-
-        :type seed: None | int | [int] | numpy.random.SeedSequence
         :param seed: seed of the random number generator. The same seed and the same parameters give the same result,
             see the seed attribute of Solver. None takes entropy from the operating system.
 
-        :rtype: Solution
         :returns: best solution found
+
+        :raise: InfeasibleSolutionException if no random solution was found, see SolutionFactory
+        :raise: ValueError if selection_size is less than 2
         """
         return self._genetic_algorithm(
             iterations,
@@ -552,64 +470,46 @@ class Solver:
 
     def _genetic_algorithm(
         self,
-        stopping_condition,
-        time_condition,
-        population=None,
-        population_size=200,
-        selection_method_enum=genetic_algorithm.GASelectionEnum.RANDOM,
-        mutation_probability=0.8,
-        selection_size=5,
-        benchmark=False,
-        verbose=False,
-        progress_bar=False,
-        seed=None,
-    ):
+        stopping_condition: AnyFloat,
+        time_condition: bool,
+        population: list[Solution] | None = None,
+        population_size: AnyInt = 200,
+        selection_method_enum: GASelectionEnum | SelectionFunction = GASelectionEnum.RANDOM,
+        mutation_probability: AnyFloat = 0.8,
+        selection_size: AnyInt = 5,
+        benchmark: bool = False,
+        verbose: bool = False,
+        progress_bar: bool = False,
+        seed: Seed = None,
+    ) -> Solution:
         """
         Performs the genetic algorithm until the stopping condition is met.
 
-        First this function generates a random initial population if the population parameter is None,
+        First this function generates random solutions if the population parameter has fewer than population_size,
         then it runs GA with the parameters specified and updates self.solution.
 
-        :type stopping_condition: float
         :param stopping_condition: either the duration in seconds or the number of generations to iterate through
-
-        :type time_condition: bool
-        :param time_condition: if true GA is ran for stopping_condition number of seconds else GA is ran for stopping_condition number of iterations
-
-        :type population: [Solution]
-        :param population: list of Solutions to start the GA from
-
-        :type population_size: int
-        :param population_size: size of the initial population
-
-        :type selection_method_enum: GASelectionEnum
-        :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default).
+        :param time_condition: if true GA runs for stopping_condition seconds, else for stopping_condition generations
+        :param population: list of Solutions to start the GA from. If there are fewer than population_size, random ones are
+            added, but not to this list.
+        :param population_size: size of the initial population, unless the population parameter has more solutions
+        :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default), or a function of your own, see GASelectionEnum.
             Every solution is a parent once per generation, so the method decides who is paired with whom, not who survives.
-
-        :type mutation_probability: float
         :param mutation_probability: probability of each of the two mutations of a child: putting a random operation on
             one of its machines, and moving a random operation to another place in the order of the schedule. Must be in
             range [0, 1]
-
-        :type selection_size: int
         :param selection_size: size of the selection group for tournament style selection, the other selection methods
             of GASelectionEnum do not use it
-
-        :type benchmark: bool
         :param benchmark: if true benchmark data is gathered (i.e. # of iterations, makespans, min makespan iteration)
-
-        :type verbose: bool
         :param verbose: if true runs in verbose mode
-
-        :type progress_bar: bool
         :param progress_bar: if true a progress bar is shown on stderr
-
-        :type seed: None | int | [int] | numpy.random.SeedSequence
         :param seed: seed of the random number generator. The same seed and the same parameters give the same result,
             see the seed attribute of Solver. None takes entropy from the operating system.
 
-        :rtype: Solution
         :returns: best solution found
+
+        :raise: InfeasibleSolutionException if no random solution was found, see SolutionFactory
+        :raise: ValueError if selection_size is less than 2
         """
         seed_sequence = get_seed_sequence(seed)
         self.seed = get_seed_to_repeat(seed_sequence)
@@ -617,7 +517,10 @@ class Solver:
 
         population_factory = SolutionFactory(self.data, seed=population_seed)
         population = [] if population is None else population[:]
-        population += [population_factory.get_solution() for _ in range(max(0, population_size - len(population)))]
+        # no difference of the two sizes, because an unsigned integer of numpy cannot be negative
+        population += [
+            population_factory.get_solution() for _ in range(len(population), max(len(population), population_size))
+        ]
 
         self.ga_agent = genetic_algorithm.GeneticAlgorithmAgent(
             stopping_condition,
@@ -642,7 +545,7 @@ class Solver:
             # not every callable has a __name__, e.g. functools.partial objects do not
             print('selection_method =', getattr(selection_method_enum, '__name__', selection_method_enum))
             print('mutation_probability =', mutation_probability)
-            if selection_method_enum is genetic_algorithm.GASelectionEnum.TOURNAMENT:
+            if selection_method_enum is GASelectionEnum.TOURNAMENT:
                 print('selection_size =', selection_size)
             print('seed =', self.seed)
 
@@ -650,7 +553,13 @@ class Solver:
             self.solution = self.ga_agent.start(callback=update)
         return self.solution
 
-    def output_benchmark_results(self, output_dir, title=None, auto_open=True, include_plotlyjs=True):
+    def output_benchmark_results(
+        self,
+        output_dir: StrPath,
+        title: str | None = None,
+        auto_open: bool = True,
+        include_plotlyjs: IncludePlotlyjs = True,
+    ) -> None:
         """
         Outputs html files containing benchmark results in the output directory specified.
 
@@ -663,19 +572,10 @@ class Solver:
           without an internet connection. A plotly.min.js that is already there is kept, so delete it after an update of
           plotly.
 
-        :type output_dir: Path | str
         :param output_dir: path to the output directory to place the results into
-
-        :type title: str
-        :param title: title of the benchmark run
-
-        :type auto_open: bool
+        :param title: title of the benchmark run, defaults to "Benchmark Run" and the current date and time
         :param auto_open: if true index.html is automatically opened in a browser
-
-        :type include_plotlyjs: bool | str
         :param include_plotlyjs: True, 'cdn' or 'directory', see above
-
-        :returns: None
 
         :raise: NoBenchmarkResultsException if there is nothing to show, because neither tabu search nor the genetic
             algorithm ran with benchmark=True. If only one of them did, the report is about that one.
@@ -690,11 +590,9 @@ class Solver:
             include_plotlyjs=include_plotlyjs,
         )
 
-    def iplot_benchmark_results(self):
+    def iplot_benchmark_results(self) -> None:
         """
         Plots the benchmark results in an ipython notebook.
-
-        :returns: None
 
         :raise: NoBenchmarkResultsException if there is nothing to show, because neither tabu search nor the genetic
             algorithm ran with benchmark=True. If only one of them did, the plots are about that one.

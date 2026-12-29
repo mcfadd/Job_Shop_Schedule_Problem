@@ -1,5 +1,6 @@
 import copy
 import functools
+import math
 import pickle
 from pathlib import Path
 from types import SimpleNamespace
@@ -65,6 +66,17 @@ def test_selection_size_is_optional_where_it_is_not_used(name, population):
     getattr(GASelectionEnum, name)(population)
 
     assert len(population) == 3
+
+
+def test_fitness_proportionate_selection_returns_a_solution_despite_rounding_errors():
+    # for these makespans the sum of the fitness that sum() gives from Python 3.12 on is larger than the last partial sum
+    population = [SimpleNamespace(makespan=makespan) for makespan in (131.2, 122.7, 286.3, 247.2, 255.7)]
+    rng = SimpleNamespace(random=lambda: math.nextafter(1, 0))
+
+    selected = GASelectionEnum.FITNESS_PROPORTIONATE(population, None, rng)
+
+    assert selected.makespan == 255.7
+    assert len(population) == 4
 
 
 @pytest.mark.parametrize('name', NAMES)
