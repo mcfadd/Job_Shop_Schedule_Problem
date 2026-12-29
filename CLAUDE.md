@@ -30,13 +30,20 @@ after editing a `.pyx` file run `pip install -e .` again, otherwise you are test
 |---|---|---|
 | Lint | `ruff check .` | seconds |
 | Format | `ruff format .` (CI runs it with `--check`) | seconds |
-| Unit tests | `pytest tests/unit` | under a minute |
-| Functional tests | `pytest tests/functional` | 1 to 3 minutes |
+| Unit tests | `pytest -n 3 tests/unit` | under a minute |
+| Functional tests | `pytest -n 3 tests/functional` | 1 to 3 minutes |
 | README and docs examples | `python tools/check_examples.py --readme --docs` | about 3 minutes |
 | Notebooks | `python tools/check_examples.py --notebooks` | about 8 minutes |
 | Docs build | `python -m sphinx -b html -W --keep-going docs docs/_build/html` | seconds |
 | Benchmark, quick look | `python benchmarks/run_benchmark.py --instances Mk01 --runs 1 --output example_output/quick.json` | about a minute |
 | Published results still consistent | `python benchmarks/run_benchmark.py --verify-only` and `python benchmarks/make_report.py --check` | seconds |
+
+The tests run in random order (pytest-randomly) and, with `-n`, in parallel (pytest-xdist). Use at most `-n 3` or
+`-n 4`: the tabu search tests start up to four processes each. pytest-randomly also reseeds `random` and
+`numpy.random` for every test and prints the seed at the top of the output, so a failure can be repeated with
+`pytest --randomly-seed=<that seed> <the test>`. The exception is tabu search: its worker processes choose their own
+random state wherever they are not forked (see "Worker processes" below). `-p no:randomly` restores the order in the
+files.
 
 CI (`.github/workflows/ci.yml`, `wheels.yml`) runs all of this on Linux, macOS and Windows for Python 3.11 to 3.15,
 plus once with the oldest dependency versions `pyproject.toml` allows, and builds and tests wheels.
@@ -57,7 +64,9 @@ src/JSSP/
   genetic_algorithm/ga.py    GeneticAlgorithmAgent and the selection methods
   genetic_algorithm/_ga_helpers.pyx    crossover and mutation
   benchmark_plotter.py, templates/     html report for runs made with benchmark=True
-tests/unit, tests/functional, tests/util.py (shared data loaded once at import)
+tests/conftest.py            fixtures that all tests share: the csv instance and a solution factory for it
+tests/util.py                paths and the lists of .fjs instances to parametrize with
+tests/unit, tests/functional
 data/setup_times_example     the csv instance with setup times that most tests use
 data/fjs_data                public flexible job shop instances (Brandimarte, Hurink, Barnes, Dauzere)
 examples/                    notebooks, committed without outputs
@@ -78,7 +87,10 @@ tools/check_examples.py      runs the README, docs and notebook examples against
   `if __name__ == "__main__":`, and everything handed to a worker has to be picklable.
 - **Randomness is global.** The algorithms use the module-level `random` and `numpy.random` state and have no
   seed parameter. A test must not assert on an outcome that is only *likely*: build the case deterministically
-  (see `test_infeasible_solution`, which used to fail about once in 200 runs).
+  (see the `infeasible_operations` fixture; the test that uses it used to fail about once in 200 runs).
+- **Tests must not depend on each other.** They run in random order and in parallel. Write files only below
+  `tmp_path`, do not modify the shared `csv_data` fixture (it is compared with the files at the end of the session),
+  and never choose parameters at random: all pytest-xdist workers have to collect the same tests.
 - **Do not make slow tests fast by asserting less.** The functional tests and notebooks run real, time-boxed
   searches on purpose.
 - **Generated text.** The block between `<!-- benchmark:start -->` and `<!-- benchmark:end -->` in `README.md`

@@ -47,7 +47,8 @@ dependencies = [
 [project.optional-dependencies]
 # pandas needs openpyxl to read the .xlsx inputs that SpreadsheetData accepts
 excel = ["openpyxl>=3.1"]
-test = ["pytest>=8"]
+# the suites run in parallel (pytest-xdist) and in random order (pytest-randomly)
+test = ["pytest>=8", "pytest-xdist>=3.5", "pytest-randomly>=3.15"]
 docs = ["sphinx>=7", "sphinx-rtd-theme>=2"]
 # static image export for benchmarks/make_report.py (kaleido drives a local Chrome)
 benchmark = ["kaleido>=1"]
@@ -105,4 +106,4 @@ skip = ["cp3??t-*", "*-musllinux_*"]
 # The tests are copied out of the source tree, so they import the installed wheel.
 test-extras = ["test"]
 test-sources = ["tests", "data", "benchmarks"]
-test-command = "python -m pytest tests/unit"
+test-command = "python -m pytest -n 3 tests/unit"
