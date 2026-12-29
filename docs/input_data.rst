@@ -21,6 +21,7 @@ if it sorted the job-tasks, they could end up with the setup times of other job-
 * Machine IDs start at 0 and have no gaps or duplicates. Their rows can be in any order. Run speeds are greater than 0.
 * `sequenceDependencyMatrix.csv`_ has a header row, a first column with labels, and one row and one column of setup times for each job-task, in the order of `jobTasks.csv`_. Labels in the form *j_t* have to match that order, other labels are not checked.
 * Pieces and setup times are whole numbers, ``2.0`` is one too. A fraction is an error, it is not rounded. Processing times that are not whole numbers can go into the column *Processing_Times*.
+* No setup time is negative, except for -1, which means that the setup is not allowed.
 
 jobTasks.csv
 ~~~~~~~~~~~~

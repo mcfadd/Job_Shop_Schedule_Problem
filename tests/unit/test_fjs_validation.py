@@ -110,8 +110,9 @@ def test_blank_lines_count_in_the_line_number(newline, error_message):
         '2 3 1.33\n2 2 1 5 3 0 1 2 6\n1 1 3 7\n',
         '2 3 1.33\n2 2 1 5 3 0 1 2 6\n1 1 3 7',
         '\r\n2\t3\r\n\r\n  2\t2\t1\t5\t3\t0\t1\t2\t6\t\r\n \t\r\n1   1 3 7  \r\n\r\n',
+        '\ufeff2 3 1.33\n2 2 1 5 3 0 1 2 6\n1 1 3 7\n',
     ],
-    ids=['plain', 'no newline at the end', 'tabs, blank lines and Windows line endings'],
+    ids=['plain', 'no newline at the end', 'tabs, blank lines and Windows line endings', 'byte order mark'],
 )
 def test_valid_file(content, tmp_path):
     path = tmp_path / 'instance.fjs'
