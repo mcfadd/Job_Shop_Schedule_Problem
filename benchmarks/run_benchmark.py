@@ -44,10 +44,6 @@ TABU_SEARCH_PARAMETERS = {
     'num_solutions_per_process': 1,
     'tabu_list_size': 20,
     'neighborhood_size': 200,
-    # Upper limit on the time spent generating one neighborhood. A search with a seed that is
-    # bounded by iterations does not use it: it limits the number of attempts instead (four per
-    # solution of the neighborhood), so that the same seed gives the same result.
-    'neighborhood_wait': 5.0,
     'probability_change_machine': 0.8,
     'reset_threshold': 100,
 }

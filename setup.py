@@ -10,7 +10,7 @@ extensions = [
     Extension('JSSP._rng', ['src/JSSP/_rng.pyx']),
     Extension('JSSP.genetic_algorithm._ga_helpers', ['src/JSSP/genetic_algorithm/_ga_helpers.pyx']),
     Extension('JSSP.solution._makespan', ['src/JSSP/solution/_makespan.pyx']),
-    Extension('JSSP.tabu_search._generate_neighbor', ['src/JSSP/tabu_search/_generate_neighbor.pyx']),
+    Extension('JSSP.tabu_search._critical_path', ['src/JSSP/tabu_search/_critical_path.pyx']),
 ]
 
 # JSSP_LINETRACE=1 builds extensions that report every line they run, so that coverage can count the .pyx files.

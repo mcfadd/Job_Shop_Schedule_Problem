@@ -19,10 +19,9 @@
     <br>
     number of processes = {{ ts_agent_list|length }}<br>
     number of solutions to return per processes = {{ ts_agent_list[0].num_solutions_to_find }}<br>
-    tabu list size = {{ ts_agent_list[0].tabu_list_size }}<br>
-    neighborhood size = {{ ts_agent_list[0].neighborhood_size }}<br>
-    neighborhood wait = {{ ts_agent_list[0].neighborhood_wait }} seconds<br>
-    probability of changing an operation's machine = {{ ts_agent_list[0].probability_change_machine }}<br>
+    tabu list size = {{ ts_agent_list[0].tabu_list_size }} iterations (tabu tenure)<br>
+    neighborhood size = {{ ts_agent_list[0].neighborhood_size }} evaluations per iteration at most<br>
+    probability of looking at another machine of an operation = {{ ts_agent_list[0].probability_change_machine }}<br>
     reset threshold = {{ ts_agent_list[0].reset_threshold }} iterations<br>
     <br>
     <strong>Initial Makespan Statistics</strong>
@@ -58,6 +57,10 @@
     <a href="./ts_makespans.html">Makespan vs Iteration</a><br>
     <a href="./neighborhood_sizes.html">Neighborhood Size vs Iteration</a><br>
     <a href="./tabu_list_sizes.html">Tabu Size vs Iteration</a><br>
+    Makespan is the makespan of the solution that a search has reached after an iteration, neighborhood size the
+    number of evaluations in the iteration, and tabu size the number of moves that are tabu after it.
+    A trace has at most {{ max_points_per_ts_trace }} points. Of a longer search the plots show the lowest and the
+    highest value of every stretch of iterations.<br>
     <br>
     <strong>Schedule</strong>
     <br>

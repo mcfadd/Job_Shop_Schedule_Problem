@@ -6,7 +6,6 @@ from tests.schedule_checker import check_excel_file, check_tabu_search
 parameters = {
     'tabu_list_size': 50,
     'neighborhood_size': 200,
-    'neighborhood_wait': 0.1,
     'probability_change_machine': 0.8,
 }
 

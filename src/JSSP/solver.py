@@ -64,15 +64,12 @@ class Solver:
     parameter. The global states of random and numpy.random are neither used nor changed.
 
     The attribute seed has the seed of the last search, also if that was drawn from the operating system because none
-    was given. Passing it to the same method with the same parameters repeats a search that is bounded by iterations:
-    it returns the same solution, on every platform and for every way of starting the worker processes. These are the
-    limits:
+    was given. Passing it to the same method with the same parameters repeats a search that is bounded by iterations,
+    whether that had a seed or not: it returns the same solution, on every platform and for every way of starting the
+    worker processes. These are the limits:
 
     - A search that runs for a certain time (tabu_search_time, genetic_algorithm_time) cannot be repeated. How far it
       gets depends on the speed and the load of the machine.
-    - tabu_search_iter without a seed limits the time for generating a neighborhood (neighborhood_wait), as the searches
-      that are bounded by time do. With a seed it limits the number of attempts instead, see TabuSearchAgent. So the seed
-      attribute repeats an unseeded tabu_search_iter only if neither limit was reached.
     - Initial solutions or a population that are passed in have to be the same, and a selection method of your own has
       to make the same choices.
     - Another version of JSSP may give another result for the same seed.
@@ -99,9 +96,9 @@ class Solver:
         runtime,
         num_solutions_per_process=1,
         num_processes=4,
-        tabu_list_size=50,
+        tabu_list_size=20,
         neighborhood_size=300,
-        neighborhood_wait=0.1,
+        neighborhood_wait=None,
         probability_change_machine=0.8,
         reset_threshold=100,
         initial_solutions=None,
@@ -122,25 +119,29 @@ class Solver:
         :param runtime: either the number of seconds or timedelta that tabu search should run for
 
         :type num_solutions_per_process: int
-        :param num_solutions_per_process: number of solutions that one tabu search process should gather
+        :param num_solutions_per_process: number of best solutions that one tabu search process should gather. They
+            are different schedules, and fewer if a search has not seen that many, see TabuSearchAgent.
 
         :type num_processes: int
         :param num_processes: number of processes to run tabu search in parallel
 
         :type tabu_list_size: int
-        :param tabu_list_size: size of the tabu list
+        :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a
+            machine that it left, see TabuSearchAgent
 
         :type neighborhood_size: int
-        :param neighborhood_size: size of neighborhoods to generate during tabu search
+        :param neighborhood_size: most evaluations of a move in an iteration, see TabuSearchAgent
 
         :type neighborhood_wait: float
-        :param neighborhood_wait: maximum time to wait while generating a neighborhood in seconds
+        :param neighborhood_wait: deprecated and without effect, it was the time limit for generating a neighborhood
 
         :type probability_change_machine: float
-        :param probability_change_machine: probability of changing a chosen operations machine, must be in range [0, 1]
+        :param probability_change_machine: probability that another machine of an operation is looked at when the
+            operation is moved, must be in range [0, 1]
 
         :type reset_threshold: int
-        :param reset_threshold: number of iterations to potentially force a worse move after if the best solution is not improved
+        :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows,
+            see TabuSearchAgent
 
         :type initial_solutions: [Solution]
         :param initial_solutions: initial solutions to start the tabu searches from
@@ -162,7 +163,9 @@ class Solver:
         :returns: best solution found
 
         :raise: TabuSearchWorkerException if one of the processes failed
+        :raise: ValueError if a parameter of the search is out of range
         """
+        tabu_search.ts._warn_neighborhood_wait(neighborhood_wait, stacklevel=2)
         if isinstance(runtime, datetime.timedelta):
             runtime_seconds = runtime.total_seconds()
         else:
@@ -175,7 +178,6 @@ class Solver:
             num_processes=num_processes,
             tabu_list_size=tabu_list_size,
             neighborhood_size=neighborhood_size,
-            neighborhood_wait=neighborhood_wait,
             probability_change_machine=probability_change_machine,
             reset_threshold=reset_threshold,
             initial_solutions=initial_solutions,
@@ -190,9 +192,9 @@ class Solver:
         iterations,
         num_solutions_per_process=1,
         num_processes=4,
-        tabu_list_size=50,
+        tabu_list_size=20,
         neighborhood_size=300,
-        neighborhood_wait=0.1,
+        neighborhood_wait=None,
         probability_change_machine=0.8,
         reset_threshold=100,
         initial_solutions=None,
@@ -212,26 +214,29 @@ class Solver:
         :param iterations: number of iterations for each tabu search to go through
 
         :type num_solutions_per_process: int
-        :param num_solutions_per_process: number of solutions that one tabu search process should gather
+        :param num_solutions_per_process: number of best solutions that one tabu search process should gather. They
+            are different schedules, and fewer if a search has not seen that many, see TabuSearchAgent.
 
         :type num_processes: int
         :param num_processes: number of processes to run tabu search in parallel
 
         :type tabu_list_size: int
-        :param tabu_list_size: size of the tabu list
+        :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a
+            machine that it left, see TabuSearchAgent
 
         :type neighborhood_size: int
-        :param neighborhood_size: size of neighborhoods to generate during tabu search
+        :param neighborhood_size: most evaluations of a move in an iteration, see TabuSearchAgent
 
         :type neighborhood_wait: float
-        :param neighborhood_wait: maximum time to wait while generating a neighborhood in seconds. Not used
-            by a search that is bounded by iterations and has a seed, see TabuSearchAgent.
+        :param neighborhood_wait: deprecated and without effect, it was the time limit for generating a neighborhood
 
         :type probability_change_machine: float
-        :param probability_change_machine: probability of changing a chosen operations machine, must be in range [0, 1]
+        :param probability_change_machine: probability that another machine of an operation is looked at when the
+            operation is moved, must be in range [0, 1]
 
         :type reset_threshold: int
-        :param reset_threshold: number of iterations to potentially force a worse move after if the best solution is not improved
+        :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows,
+            see TabuSearchAgent
 
         :type initial_solutions: [Solution]
         :param initial_solutions: initial solutions to start the tabu searches from
@@ -250,7 +255,9 @@ class Solver:
         :returns: best solution found
 
         :raise: TabuSearchWorkerException if one of the processes failed
+        :raise: ValueError if a parameter of the search is out of range
         """
+        tabu_search.ts._warn_neighborhood_wait(neighborhood_wait, stacklevel=2)
         return self._tabu_search(
             iterations,
             time_condition=False,
@@ -258,7 +265,6 @@ class Solver:
             num_processes=num_processes,
             tabu_list_size=tabu_list_size,
             neighborhood_size=neighborhood_size,
-            neighborhood_wait=neighborhood_wait,
             probability_change_machine=probability_change_machine,
             reset_threshold=reset_threshold,
             initial_solutions=initial_solutions,
@@ -276,7 +282,6 @@ class Solver:
         num_processes,
         tabu_list_size,
         neighborhood_size,
-        neighborhood_wait,
         probability_change_machine,
         reset_threshold,
         initial_solutions,
@@ -300,26 +305,26 @@ class Solver:
         :param time_condition: if true tabu search is ran for stopping_condition number of seconds else tabu search is ran for stopping_condition number of generations
 
         :type num_solutions_per_process: int
-        :param num_solutions_per_process: number of solutions that one tabu search process should gather
+        :param num_solutions_per_process: number of best solutions that one tabu search process should gather. They
+            are different schedules, and fewer if a search has not seen that many, see TabuSearchAgent.
 
         :type num_processes: int
         :param num_processes: number of processes to run tabu search in parallel
 
         :type tabu_list_size: int
-        :param tabu_list_size: size of the tabu list
+        :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a
+            machine that it left, see TabuSearchAgent
 
         :type neighborhood_size: int
-        :param neighborhood_size: size of neighborhoods to generate during tabu search
-
-        :type neighborhood_wait: float
-        :param neighborhood_wait: maximum time to wait while generating a neighborhood in seconds. Not used
-            by a search that is bounded by iterations and has a seed, see TabuSearchAgent.
+        :param neighborhood_size: most evaluations of a move in an iteration, see TabuSearchAgent
 
         :type probability_change_machine: float
-        :param probability_change_machine: probability of changing a chosen operations machine, must be in range [0, 1]
+        :param probability_change_machine: probability that another machine of an operation is looked at when the
+            operation is moved, must be in range [0, 1]
 
         :type reset_threshold: int
-        :param reset_threshold: number of iterations to potentially force a worse move after if the best solution is not improved
+        :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows,
+            see TabuSearchAgent
 
         :type initial_solutions: [Solution]
         :param initial_solutions: initial solutions to start the tabu searches from
@@ -341,8 +346,8 @@ class Solver:
         :returns: best solution found
 
         :raise: TabuSearchWorkerException if one of the processes failed
+        :raise: ValueError if a parameter of the search is out of range
         """
-        has_seed = seed is not None
         seed_sequence = get_seed_sequence(seed)
         self.seed = get_seed_to_repeat(seed_sequence)
 
@@ -362,21 +367,16 @@ class Solver:
                 stopping_condition,
                 time_condition,
                 initial_solution,
-                num_solutions_per_process,
-                tabu_list_size,
-                neighborhood_size,
-                neighborhood_wait,
-                probability_change_machine,
-                reset_threshold,
-                benchmark,
-                agent_seed,
+                num_solutions_to_find=num_solutions_per_process,
+                tabu_list_size=tabu_list_size,
+                neighborhood_size=neighborhood_size,
+                probability_change_machine=probability_change_machine,
+                reset_threshold=reset_threshold,
+                benchmark=benchmark,
+                seed=agent_seed,
             )
             for initial_solution, agent_seed in zip(initial_solutions, search_seed.spawn(number_of_agents), strict=True)
         ]
-        if not has_seed:
-            # the agents have a seed in any case, but a search that was not asked to be repeatable keeps to the clock
-            for ts_agent in ts_agent_list:
-                ts_agent.neighborhood_attempts = None
 
         if verbose:
             if benchmark:
@@ -390,7 +390,6 @@ class Solver:
             print('num_processes =', num_processes)
             print('tabu_list_size =', tabu_list_size)
             print('neighborhood_size =', neighborhood_size)
-            print('neighborhood_wait =', neighborhood_wait)
             print('probability_change_machine =', probability_change_machine)
             print('reset_threshold =', reset_threshold)
             print('seed =', self.seed)

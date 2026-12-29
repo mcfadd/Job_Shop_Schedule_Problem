@@ -62,9 +62,7 @@ def benchmark_solver(csv_data, csv_data_solution_factory):
     """
     solver = Solver(csv_data)
     solver.ts_agent_list = [
-        TabuSearchAgent(
-            2, False, csv_data_solution_factory.get_solution(), neighborhood_size=5, neighborhood_wait=1, benchmark=True
-        )
+        TabuSearchAgent(2, False, csv_data_solution_factory.get_solution(), neighborhood_size=5, benchmark=True)
         for _ in range(2)
     ]
     solver.ga_agent = GeneticAlgorithmAgent(2, csv_data_solution_factory.get_n_solutions(10), benchmark=True)

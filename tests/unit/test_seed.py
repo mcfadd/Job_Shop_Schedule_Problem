@@ -24,8 +24,7 @@ from JSSP import solver as solver_module
 from JSSP._rng import Rng
 from JSSP.genetic_algorithm import GASelectionEnum, GeneticAlgorithmAgent, ga
 from JSSP.genetic_algorithm._ga_helpers import crossover
-from JSSP.tabu_search import TabuSearchAgent, ts
-from JSSP.tabu_search._generate_neighbor import generate_neighbor
+from JSSP.tabu_search import TabuSearchAgent
 
 MK01 = Path(__file__).parents[2] / 'data/fjs_data/Brandimarte/Brandimarte_Mk01.fjs'
 
@@ -44,7 +43,7 @@ START_METHODS = [
 
 SEED = 2026
 
-# Small searches that still make every kind of random choice: a reset_threshold of 2 forces random moves.
+# Small searches. With a reset_threshold of 2 the tabu tenure goes through all its stages many times.
 TS_PARAMETERS = {'num_processes': 2, 'neighborhood_size': 40, 'reset_threshold': 2, 'num_solutions_per_process': 2}
 TS_ITERATIONS = 80
 GA_PARAMETERS = {'population_size': 20, 'selection_size': 4}
@@ -52,9 +51,9 @@ GA_ITERATIONS = 6
 
 # Results for SEED on Brandimarte Mk01, see digest(). They are the same on every platform and with every version of
 # numpy that JSSP supports. They change only if the algorithms change, or the way they draw their random numbers.
-PINNED_TS_MAKESPAN = 43.0
+PINNED_TS_MAKESPAN = 42.0
 PINNED_TS_INITIAL_SOLUTIONS = ['3373216917c14630', 'b4ef595e49cbbe1f']
-PINNED_TS_SOLUTIONS = ['dbe724ca727aee32', '5d780dd5f04c8996']
+PINNED_TS_SOLUTIONS = ['e4aad491606c5976', '9c4ac17541aeb3e1']
 PINNED_GA_MAKESPAN = 71.0
 PINNED_GA_SOLUTION = '39f25d0968b8e1d8'
 PINNED_GA_POPULATION = 'd7626a2444c3f3da'
@@ -168,23 +167,6 @@ def test_tabu_search_result_for_a_seed(mk01, workers_in_this_process, flags):
     assert ts_digests(solver) == PINNED_TS_SOLUTIONS
 
 
-def test_search_for_the_pinned_result_makes_forced_moves(mk01, workers_in_this_process, monkeypatch):
-    """The random choice of a worse solution is rare, and the pinned result has to cover it."""
-    forced_moves = []
-
-    class CountingRng(Rng):
-        def below(self, n):
-            forced_moves.append(n)
-            return super().below(n)
-
-    monkeypatch.setattr(ts, 'Rng', CountingRng)
-
-    solver = tabu_search(mk01)
-
-    assert ts_digests(solver) == PINNED_TS_SOLUTIONS
-    assert len(forced_moves) >= 2
-
-
 def test_tabu_search_with_another_seed(mk01, workers_in_this_process):
     solver = tabu_search(mk01, seed=SEED + 1)
 
@@ -254,36 +236,9 @@ def test_time_bound_tabu_search_starts_from_the_seed(mk01, workers_in_this_proce
     assert initial_digests(solver) == PINNED_TS_INITIAL_SOLUTIONS
 
 
-# ---------------------------------------------------------------------------------------------------------------------
-# the clock
-# ---------------------------------------------------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    'time_condition, seed, attempts',
-    [
-        pytest.param(False, 5, 120, id='iterations with seed'),
-        pytest.param(False, None, None, id='iterations without seed'),
-        pytest.param(True, 5, None, id='time with seed'),
-        pytest.param(True, None, None, id='time without seed'),
-    ],
-)
-def test_which_searches_count_attempts_instead_of_seconds(mk01, time_condition, seed, attempts):
-    initial_solution = SolutionFactory(mk01, seed=1).get_solution()
-
-    ts_agent = TabuSearchAgent(1, time_condition, initial_solution, neighborhood_size=30, seed=seed)
-
-    assert ts_agent.neighborhood_attempts == attempts
-
-
-def test_solver_keeps_the_clock_without_a_seed(mk01, workers_in_this_process):
-    assert [a.neighborhood_attempts for a in tabu_search(mk01, seed=None).ts_agent_list] == [None, None]
-    assert [a.neighborhood_attempts for a in tabu_search(mk01, seed=3).ts_agent_list] == [160, 160]
-
-
 @pytest.fixture
 def four_operations():
-    """Two jobs of two operations each on one machine: six solutions, so no solution has 40 different neighbors."""
+    """Two jobs of two operations each on one machine: six solutions, and few moves that the search can choose from."""
     return SpreadsheetData(
         None,
         pd.DataFrame({'Machine': [0], 'RunSpeed': [10]}),
@@ -294,45 +249,7 @@ def four_operations():
     )
 
 
-@pytest.fixture
-def count_neighbors(monkeypatch):
-    calls = []
-    generate = ts.generate_neighbor
-
-    def counting(*args):
-        calls.append(1)
-        return generate(*args)
-
-    monkeypatch.setattr(ts, 'generate_neighbor', counting)
-    return calls
-
-
-@pytest.mark.parametrize('neighborhood_wait', [0, 3600], ids=['no time', 'an hour'])
-def test_seeded_search_ignores_the_clock(four_operations, count_neighbors, neighborhood_wait):
-    """Not enough different neighbors: only the number of attempts can end the neighborhood, after 4 * 40 of them."""
-    initial_solution = SolutionFactory(four_operations, seed=1).get_solution()
-    ts_agent = TabuSearchAgent(
-        3, False, initial_solution, neighborhood_size=40, neighborhood_wait=neighborhood_wait, seed=7
-    )
-
-    with_time_limit(ts_agent.start)
-
-    assert len(count_neighbors) == 3 * 160
-    assert ts_agent.best_solution.makespan == 10
-
-
-def test_unseeded_search_keeps_to_the_clock(four_operations, count_neighbors):
-    initial_solution = SolutionFactory(four_operations, seed=1).get_solution()
-    ts_agent = TabuSearchAgent(3, False, initial_solution, neighborhood_size=40, neighborhood_wait=0)
-
-    with_time_limit(ts_agent.start)
-
-    # no time to wait for a neighborhood, so not a single attempt
-    assert len(count_neighbors) == 0
-    assert ts_agent.best_solution == initial_solution
-
-
-def test_seeded_search_on_an_instance_with_few_neighbors_repeats(four_operations, workers_in_this_process):
+def test_search_on_an_instance_with_few_moves_repeats(four_operations, workers_in_this_process):
     assert ts_digests(tabu_search(four_operations)) == ts_digests(tabu_search(four_operations))
 
 
@@ -587,20 +504,15 @@ def test_solution_factory_goes_on_after_pickle(mk01):
     assert digest(*copy.get_n_solutions(3)) == digest(*factory.get_n_solutions(3))
 
 
-def test_helpers_draw_from_the_generator_they_are_given(mk01):
+def test_crossover_draws_from_the_generator_it_is_given(mk01):
     parent1, parent2 = SolutionFactory(mk01, seed=1).get_n_solutions(2)
     matrices = mk01.job_task_index_matrix, mk01.usable_machines_matrix
 
     def children(rng):
         return digest(*[crossover(parent1, parent2, 0.8, *matrices, rng) for _ in range(20)])
 
-    def neighbors(rng):
-        return digest(*[generate_neighbor(parent1, 0.8, *matrices, rng) for _ in range(20)])
-
     assert children(Rng(1)) == children(Rng(1))
     assert children(Rng(1)) != children(Rng(2))
-    assert neighbors(Rng(1)) == neighbors(Rng(1))
-    assert neighbors(Rng(1)) != neighbors(Rng(2))
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -621,7 +533,6 @@ def test_global_random_states_are_neither_used_nor_changed(mk01, workers_in_this
     factory = SolutionFactory(mk01)
     parents = [factory.get_solution(), factory.get_shortest_process_time_first_solution()]
     crossover(*parents, 0.8, mk01.job_task_index_matrix, mk01.usable_machines_matrix)
-    generate_neighbor(parents[0], 0.8, mk01.job_task_index_matrix, mk01.usable_machines_matrix)
     GASelectionEnum.TOURNAMENT(parents[:], 2)
 
     assert random.getstate() == random_state
