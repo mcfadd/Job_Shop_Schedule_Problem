@@ -13,26 +13,15 @@ Finished items are removed. The numbers of the others stay the same, because ite
 
 The benchmark in the README is the baseline. Follow "Changing the algorithms" in `CLAUDE.md` for every item here.
 
-### 2.3 Speed of the hot path
-"Cython for speed" is only partly true. Each neighbor allocates through `np.copy`, `np.delete` and `np.insert`,
-draws from `np.random` through the Python API, and constructs a Python `Solution`. `_makespan.pyx` is typed, but
-is called once per candidate with a fresh allocation of its work arrays.
-- Profile first (`cProfile` for the Python side, `cython -a` for the yellow lines), then fix what the profile shows.
-- Done when: iterations per second at fixed parameters go up measurably on at least three instances, results at a
-  fixed seed are unchanged (needs 2.1), and the numbers are in the pull request.
-
 ### 2.4 What "parallel" means
 The tabu search processes never communicate; it is a multi-start search, one start per process. Sharing the best
 solution between workers, or restarting stragglers from it, would make it a cooperative search.
 - Done when: benchmark evidence as in 2.2. If it does not help, say so and close the item.
 
 ### 2.5 Genetic algorithm
-In the benchmark the genetic algorithm keeps up with tabu search on the smaller instances and falls well behind
-on the largest ones (Mk08 to Mk10). It rebuilds the population with repeated `not in` list scans, which compare
-whole arrays.
-- Done when: benchmark evidence as in 2.2, or a measured speed-up with unchanged results at a fixed seed.
-
-## 3. Interface and output
+In the benchmark the genetic algorithm falls well behind tabu search on all but the easiest instances.
+- Done when: the benchmark shows a lower average gap at the same number of generations, with before and after results
+  in the pull request.
 
 ## 4. Code and test quality
 

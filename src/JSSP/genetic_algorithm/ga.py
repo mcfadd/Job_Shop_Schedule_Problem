@@ -37,10 +37,8 @@ def _tournament_selection(population, selection_size, rng=None):
     :returns: a Solution from the population
     """
     selection_indices = (_default_rng if rng is None else rng).sample(len(population), selection_size)
-    selection_group = sorted(selection_indices, key=lambda index: population[index].makespan)
-
-    parent = population.pop(selection_group[0])
-    return parent
+    # of several best solutions the one that was drawn first
+    return population.pop(min(selection_indices, key=lambda index: population[index].makespan))
 
 
 def _fitness_proportionate_selection(population, selection_size=None, rng=None):
@@ -70,6 +68,8 @@ def _fitness_proportionate_selection(population, selection_size=None, rng=None):
     for sol in population:
         partial_sum += sol.makespan
         if partial_sum >= s:
+            # list.remove takes the first solution that is equal out of the list, which is another object if the
+            # population has the same solution twice. It compares with every solution before this one.
             population.remove(sol)
             return sol
 
@@ -291,9 +291,10 @@ class GeneticAlgorithmAgent:
         rng = Rng(self.seed)
         factory = SolutionFactory(data, seed=rng)
         if isinstance(self.selection_method, GASelectionEnum):
+            selection_function = self.selection_method.value
 
             def select(population):
-                return self.selection_method(population, self.selection_size, rng)
+                return selection_function(population, self.selection_size, rng)
         else:
 
             def select(population):
@@ -317,6 +318,8 @@ class GeneticAlgorithmAgent:
                 avg_population_makespan_v_iter.append(statistics.mean([sol.makespan for sol in population]))
 
             next_population = []
+            # the solutions that the loop has added to next_population, to look them up without comparing with each
+            in_next_population = set()
             while len(population) > self.selection_size and not_done:
                 if callback is not None:
                     callback()
@@ -354,14 +357,17 @@ class GeneticAlgorithmAgent:
                     added = 0
                     index = 0
                     while added < 2 and index < len(sorted_individuals):
-                        if sorted_individuals[index] not in next_population:
+                        if sorted_individuals[index] not in in_next_population:
                             next_population.append(sorted_individuals[index])
+                            in_next_population.add(sorted_individuals[index])
                             added += 1
                         index += 1
 
                     # if parent1, parent2, child1, and child2 are all in next_population, add random solutions
                     while added < 2:
-                        next_population.append(factory.get_solution())
+                        random_solution = factory.get_solution()
+                        next_population.append(random_solution)
+                        in_next_population.add(random_solution)
                         added += 1
                 else:
                     next_population.append(parent1)
