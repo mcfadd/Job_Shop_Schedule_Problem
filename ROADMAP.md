@@ -9,11 +9,6 @@ Finished items are removed. The numbers of the others stay the same, because ite
 
 ## 1. Bugs
 
-### 1.6 A crashed tabu search worker hangs the caller
-`Solver._tabu_search` waits on `child_results_queue.get()` with no timeout and never joins its processes. If a
-worker dies, the call blocks forever.
-- Done when: a worker failure surfaces as an exception in the parent, with a test that kills or breaks a worker.
-
 ## 2. Algorithms
 
 The benchmark in the README is the baseline. Follow "Changing the algorithms" in `CLAUDE.md` for every item here.
