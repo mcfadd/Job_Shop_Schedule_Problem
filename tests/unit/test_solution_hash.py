@@ -129,6 +129,21 @@ def test_assigning_other_operations_changes_the_hash_with_them(three_tasks):
         solution.operation_2d_array[0, 3] = 0
 
 
+def test_assigned_operations_of_another_type_have_the_same_hash(three_tasks):
+    solution = Solution(three_tasks, operations(ROWS))
+    wide = Solution(three_tasks, operations(OTHER_ROWS))
+
+    wide.operation_2d_array = np.array(ROWS, dtype=np.int64)
+
+    assert wide == solution
+    assert hash(wide) == hash(solution)
+    assert wide == solution, 'the answer must not depend on whether the hashes are known'
+    assert {solution, wide} == {solution}
+    assert wide.operation_2d_array.dtype == np.intc
+    with pytest.raises(TypeError, match='same_kind'):
+        wide.operation_2d_array = np.array(ROWS, dtype=float)
+
+
 @pytest.mark.parametrize(
     'duplicate',
     [lambda solution: pickle.loads(pickle.dumps(solution)), copy.copy, copy.deepcopy],

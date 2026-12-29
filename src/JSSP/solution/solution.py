@@ -8,6 +8,9 @@ from ._schedule_creator import create_gantt_chart, create_schedule_xlsx_file, ma
 
 _ONE_DAY = datetime.timedelta(days=1)
 
+# type of the operations, the one that the compiled code takes
+_INTC = np.dtype(np.intc)
+
 
 class Operation:
     """
@@ -127,6 +130,10 @@ class Solution:
 
     @operation_2d_array.setter
     def operation_2d_array(self, operation_2d_array):
+        if operation_2d_array.dtype != _INTC:
+            # The same numbers in another type have other bytes, and equal Solutions would have different hashes.
+            operation_2d_array = operation_2d_array.astype(_INTC, casting='same_kind')
+
         if operation_2d_array.flags.writeable or operation_2d_array.base is not None:
             # Whoever handed the array over can still change it, also if it is a read-only view of an array of theirs.
             operation_2d_array = operation_2d_array.copy()
