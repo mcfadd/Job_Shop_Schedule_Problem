@@ -2,14 +2,27 @@ import random
 
 import numpy as np
 
-from ..data import SpreadsheetData
+from ..exception import InfeasibleSolutionException
 from ..util import Heap
 from .solution import Solution
+
+# A solution is built by adding one operation after the other. If the setup times forbid every operation that is left,
+# the attempt is given up and a new one starts with other random choices. This is the number of attempts.
+_MAX_ATTEMPTS = 100
+
+_NO_SOLUTION_MESSAGE = (
+    f'No feasible solution was found in {_MAX_ATTEMPTS} attempts. The setup times of -1 in the sequence dependency '
+    'matrix may not allow any order of the tasks.'
+)
 
 
 class SolutionFactory:
     """
     Factory class for generating Solution instances.
+
+    The solutions are feasible: no task follows another one on a machine if the setup time for that is -1. Every method
+    raises InfeasibleSolutionException if it does not find such a solution in 100 attempts, which happens if the setup
+    times of -1 allow no order of the tasks, or almost none.
 
     :type data: Data
     :param data: JSSP instance data
@@ -81,12 +94,56 @@ class SolutionFactory:
         """
         return self._generate_solution_w_processing_time_criteria(lpt=False)
 
+    def _is_allowed_on_machine(self, task, machine, last_task_scheduled_on_machine):
+        """
+        Checks if a task can be the next one on a machine, i.e. if its setup time after the last task there is not -1.
+
+        :type task: Task
+        :param task: task to schedule
+
+        :type machine: int
+        :param machine: machine to schedule the task on
+
+        :type last_task_scheduled_on_machine: [Task]
+        :param last_task_scheduled_on_machine: the last task that was scheduled on each machine, None for an idle machine
+
+        :rtype: bool
+        :returns: True if the task can be scheduled on the machine next
+        """
+        last_task = last_task_scheduled_on_machine[machine]
+        if last_task is None:
+            return True
+        index_matrix = self.jssp_instance_data.job_task_index_matrix
+        return (
+            self.jssp_instance_data.sequence_dependency_matrix[
+                index_matrix[task.get_job_id(), task.get_task_id()],
+                index_matrix[last_task.get_job_id(), last_task.get_task_id()],
+            ]
+            >= 0
+        )
+
     def _generate_solution(self):
         """
         Generates a random Solution instance.
 
         :rtype: Solution
         :returns: randomly generated Solution instance
+
+        :raise: InfeasibleSolutionException if no feasible solution was found
+        """
+        for _ in range(_MAX_ATTEMPTS):
+            operation_list = self._generate_operation_list()
+            if operation_list is not None:
+                return Solution(self.jssp_instance_data, np.array(operation_list, dtype=np.intc))
+
+        raise InfeasibleSolutionException(_NO_SOLUTION_MESSAGE)
+
+    def _generate_operation_list(self):
+        """
+        Makes one attempt to generate the operations of a random solution.
+
+        :rtype: [[int]]
+        :returns: operations in the form [job_id, task_id, sequence, machine], or None if the attempt got stuck
         """
         operation_list = []
         last_task_scheduled_on_machine = [None] * self.jssp_instance_data.total_number_of_machines
@@ -101,20 +158,16 @@ class SolutionFactory:
             rand_task = random.choice(available[rand_job_id])
             rand_machine = np.random.choice(rand_task.get_usable_machines())
 
-            # this loop prevents scheduling a task on a machine with sequence # > last task scheduled - 1 if the tasks are apart of the same job.
-            # Without this loop Infeasible solutions may be generated. The get_unstuck variable ensures that this loop doesn't run forever.
-            if isinstance(self.jssp_instance_data, SpreadsheetData):
-                while (
-                    last_task_scheduled_on_machine[rand_machine] is not None
-                    and last_task_scheduled_on_machine[rand_machine].get_job_id() == rand_job_id
-                    and last_task_scheduled_on_machine[rand_machine].get_sequence() + 1 < rand_task.get_sequence()
-                ):
-                    rand_job_id = random.choice(list(available.keys()))
-                    rand_task = random.choice(available[rand_job_id])
-                    rand_machine = np.random.choice(rand_task.get_usable_machines())
-                    get_unstuck += 1
-                    if get_unstuck > 50:
-                        return self.get_solution()  # TODO this is not the best way to do this...
+            # A setup time of -1 says that the task must not follow the last one on the machine, so draw again.
+            # It may be that no task which is left can go anywhere. That is not looked for, the attempt is given up
+            # after a number of draws instead.
+            while not self._is_allowed_on_machine(rand_task, rand_machine, last_task_scheduled_on_machine):
+                rand_job_id = random.choice(list(available.keys()))
+                rand_task = random.choice(available[rand_job_id])
+                rand_machine = np.random.choice(rand_task.get_usable_machines())
+                get_unstuck += 1
+                if get_unstuck > 50:
+                    return None
 
             available[rand_job_id].remove(rand_task)
             if len(available[rand_job_id]) == 0:
@@ -132,52 +185,70 @@ class SolutionFactory:
             last_task_scheduled_on_machine[rand_machine] = rand_task
             operation_list.append([rand_job_id, rand_task.get_task_id(), rand_task.get_sequence(), rand_machine])
 
-        return Solution(self.jssp_instance_data, np.array(operation_list, dtype=np.intc))
+        return operation_list
 
     def _generate_solution_w_processing_time_criteria(self, lpt):
         """
         Generates a random Solution instance with either shortest or longest processing time first criteria.
+
+        The next task is always the one with the shortest (longest) average processing time among those that are
+        available, i.e. whose predecessors in the job are scheduled, and that can follow the last task of at least one
+        of their machines. The machine is chosen at random.
 
         :type lpt: bool
         :param lpt: if True a random Solution with longest processing time first criteria is returned
 
         :rtype: Solution
         :returns: randomly generated Solution instance
+
+        :raise: InfeasibleSolutionException if no feasible solution was found
+        """
+        for _ in range(_MAX_ATTEMPTS):
+            operation_list = self._generate_operation_list_w_processing_time_criteria(lpt)
+            if operation_list is not None:
+                return Solution(self.jssp_instance_data, np.array(operation_list, dtype=np.intc))
+
+        raise InfeasibleSolutionException(_NO_SOLUTION_MESSAGE)
+
+    def _generate_operation_list_w_processing_time_criteria(self, lpt):
+        """
+        Makes one attempt to generate the operations of a solution with processing time criteria.
+
+        :type lpt: bool
+        :param lpt: if True the task with the longest processing time is first
+
+        :rtype: [[int]]
+        :returns: operations in the form [job_id, task_id, sequence, machine], or None if the attempt got stuck
         """
         operation_list = []
         last_task_scheduled_on_machine = [None] * self.jssp_instance_data.total_number_of_machines
         available_heap = _JobTaskHeap(self.jssp_instance_data, max_heap=lpt)
 
         while 0 < len(available_heap):
-            get_unstuck = 0
-            rand_task = available_heap.pop()
-            rand_job_id = rand_task.get_job_id()
-            rand_machine = np.random.choice(rand_task.get_usable_machines())
-
-            # this loop prevents scheduling a task on a machine with sequence # > last task scheduled - 1 if the tasks are apart of the same job.
-            # Without this loop Infeasible solutions may be generated. The get_unstuck variable ensures that this loop doesn't run forever.
+            # A setup time of -1 says that a task must not follow the last one on a machine. The first task in the order
+            # of the heap that has a machine left is scheduled. Choosing the machine first and then looking for a task
+            # that fits passed over tasks that had another machine, and ran out of tasks.
             tmp_task_list = []
-            # TODO the heap (i.e. list) is depleted in this while loop which causes an index out of bound exception.
-            #  This shouldn't happen if the sequence dependency matrix is correct and accounts for wait time
-            if isinstance(self.jssp_instance_data, SpreadsheetData):
-                while (
-                    last_task_scheduled_on_machine[rand_machine] is not None
-                    and last_task_scheduled_on_machine[rand_machine].get_job_id() == rand_job_id
-                    and last_task_scheduled_on_machine[rand_machine].get_sequence() + 1 < rand_task.get_sequence()
-                ):
-                    # save the task that was removed but cannot be scheduled
-                    tmp_task_list.append(rand_task)
+            allowed_machines = []
+            while len(allowed_machines) == 0:
+                if len(available_heap) == 0:
+                    # none of the available tasks can go anywhere, other machines for the earlier tasks may avoid this
+                    return None
 
-                    rand_task = available_heap.pop()
-                    rand_job_id = rand_task.get_job_id()
-                    rand_machine = np.random.choice(rand_task.get_usable_machines())
-                    get_unstuck += 1
+                rand_task = available_heap.pop()
+                # save the task that was removed in case it cannot be scheduled
+                tmp_task_list.append(rand_task)
+                allowed_machines = [
+                    machine
+                    for machine in rand_task.get_usable_machines()
+                    if self._is_allowed_on_machine(rand_task, machine, last_task_scheduled_on_machine)
+                ]
 
-                    if get_unstuck > 50:
-                        return self.get_solution()
+            rand_job_id = rand_task.get_job_id()
+            rand_machine = np.random.choice(allowed_machines)
 
-            # add the tasks that were removed back if any
-            for task in tmp_task_list:
+            # add the tasks that were removed but could not be scheduled back
+            for task in tmp_task_list[:-1]:
                 available_heap.push(task)
 
             if len(available_heap.dict[rand_job_id]) == 0:
@@ -188,13 +259,12 @@ class SolutionFactory:
                     # add all the tasks in the same job with the next sequence number
                     for t in self.jssp_instance_data.get_job(rand_job_id).get_tasks():
                         if t.get_sequence() == rand_task.get_sequence() + 1:
-                            # available_heap.dict[rand_job_id].append(t)
                             available_heap.push(t)
 
             last_task_scheduled_on_machine[rand_machine] = rand_task
             operation_list.append([rand_job_id, rand_task.get_task_id(), rand_task.get_sequence(), rand_machine])
 
-        return Solution(self.jssp_instance_data, np.array(operation_list, dtype=np.intc))
+        return operation_list
 
 
 """

@@ -60,14 +60,21 @@ def test_generate_feasible_solution_fjs(fjs_instance):
 
 
 @pytest.mark.parametrize('fjs_instance', sample_fjs_instances)
-def test_generate_feasible_solution_spt(fjs_instance):  # Note this test fails on data/setup_times_example
+def test_generate_feasible_solution_spt(fjs_instance):
     instance = read_fjs_instance(fjs_instance)
     for solution in SolutionFactory(data.FJSData(fjs_instance)).get_n_shortest_process_time_first_solution(50):
         check_solution(instance, solution)
 
 
 @pytest.mark.parametrize('fjs_instance', sample_fjs_instances)
-def test_generate_feasible_solution_lpt(fjs_instance):  # Note this test fails on data/setup_times_example
+def test_generate_feasible_solution_lpt(fjs_instance):
     instance = read_fjs_instance(fjs_instance)
     for solution in SolutionFactory(data.FJSData(fjs_instance)).get_n_longest_process_time_first_solution(50):
         check_solution(instance, solution)
+
+
+@pytest.mark.parametrize('rule', ['shortest', 'longest'])
+def test_generate_feasible_solution_by_processing_time_with_setup_times(csv_data, csv_instance, rule):
+    generate = getattr(SolutionFactory(csv_data), f'get_n_{rule}_process_time_first_solution')
+    for solution in generate(50):
+        check_solution(csv_instance, solution)
