@@ -86,11 +86,6 @@ written to Excel or drawn in a Gantt chart matches the solution it came from, wh
 - Done when: the independent checker idea from `benchmarks/run_benchmark.py` (`verify_schedule`) is used in the
   test suite to validate solver output, including with setup times.
 
-### 4.2 Test isolation
-`tests/util.py` creates one temporary directory at import and several test classes delete it in `tearDown`. The
-tests pass in order but cannot run in parallel and can interfere with each other. Shared data is loaded at import.
-- Done when: tests use pytest's `tmp_path` and fixtures, and pass in parallel (`pytest-xdist`) and in random order.
-
 ### 4.3 Type hints and static checking
 No annotations. Add them module by module, starting with `data.py` and `solver.py`, and add a type-check job to CI
 once the package passes.
