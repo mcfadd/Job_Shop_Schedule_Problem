@@ -43,7 +43,11 @@ PROPERTIES = [
 ]
 
 
-@pytest.mark.parametrize('make, name, value', PROPERTIES)
+# no release had a getter for this one
+WITH_OLD_GETTER = [case for case in PROPERTIES if case.id != 'Task.processing_times']
+
+
+@pytest.mark.parametrize('make, name, value', WITH_OLD_GETTER)
 def test_old_getter_works_and_names_the_property(make, name, value):
     instance = make()
     class_name = type(instance).__name__
@@ -59,7 +63,7 @@ def test_old_getter_works_and_names_the_property(make, name, value):
     assert record[0].filename == __file__
 
 
-@pytest.mark.parametrize('make, name, value', PROPERTIES)
+@pytest.mark.parametrize('make, name, value', WITH_OLD_GETTER)
 def test_old_getter_is_documented(make, name, value):
     cls = type(make())
     getter = getattr(cls, f'get_{name}')

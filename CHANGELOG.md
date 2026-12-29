@@ -7,7 +7,7 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 ### Added
 
 - `jobTasks.csv` can have an optional column `Processing_Times` with the minutes on each usable machine, for
-  processing times that do not follow from pieces and run speeds. `Task.get_processing_times()` returns them.
+  processing times that do not follow from pieces and run speeds. `Task.processing_times` has them.
 - `GeneticAlgorithmAgent.start` takes an optional `callback` that is called once per pair of parents.
 - `Solution.create_gantt_chart_figure` returns the gantt chart as a plotly figure, to restyle it or to export it as an
   image.

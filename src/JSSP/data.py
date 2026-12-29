@@ -81,7 +81,6 @@ class Task(HasDeprecatedGetters):
     get_sequence = deprecated_getter(sequence)
     get_usable_machines = deprecated_getter(usable_machines)
     get_pieces = deprecated_getter(pieces)
-    get_processing_times = deprecated_getter(processing_times)
 
     def __eq__(self, other):
         return (
