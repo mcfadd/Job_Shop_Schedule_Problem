@@ -9,8 +9,10 @@ Makes the example output that the docs and README.md show, from the instances in
 Run it again after a change of the algorithms or of what the output looks like, look at the result and commit it.
 It takes about half a minute.
 
-The searches are bounded by iterations and have a seed, and the schedules start on a fixed date. So the output only
-changes if JSSP, plotly or XlsxWriter changes. The image is the exception, a new version of Chrome can change it too.
+The searches are bounded by iterations and have a seed, and the schedules start on a fixed date. So on the same computer
+the output only changes if JSSP, plotly or XlsxWriter changes. The image is the exception, a new version of Chrome can
+change it too. On another operating system the Excel files have the same content but not the same bytes: XlsxWriter uses
+its line ends, and the compression can differ.
 
 Usage:
     pip install -e ".[benchmark,excel]"       # kaleido, which needs Chrome to export the image, and openpyxl
