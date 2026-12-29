@@ -88,29 +88,22 @@ Next, run the optimization algorithm:
 
 **Note:** See the :mod:`JSSP.solver` module for more optimization functions and parameter options.
 
-Every iteration of tabu search takes the operations of one critical path, a longest chain of operations that wait for each
-other, out of the schedule one at a time, and looks where else they could go: on the same machine or on another one that
-they can use. It makes the move that leaves the shortest chain through the moved operation, also if the schedule gets
-longer. The parameters:
+Every process searches on its own, from a random initial solution, and the best solution of all is returned.
+:doc:`how_it_works` explains the search. The parameters in short:
 
 ``tabu_list_size``
-    The tabu tenure: the number of iterations for which an operation may not be put back on a machine that it was taken
-    from, neither at its old place nor at another one. This is what keeps the search from undoing its moves. The default
-    is 20. Much longer tenures leave small instances without moves that are allowed.
+    The number of iterations for which an operation may not be put on a machine that it left. The default is 20. Much
+    longer times leave small instances without moves that are allowed.
 
 ``neighborhood_size``
-    The most evaluations in an iteration. Taking an operation out of the schedule is one evaluation, every position that
-    is tried for it is another one. If the limit is reached, the rest of the critical path is not looked at in that
-    iteration.
+    The most evaluations in an iteration, which limits how long it takes.
 
 ``probability_change_machine``
-    The probability that another machine of an operation is looked at when the operation is taken out. Its own machine
-    always is. With 0 no operation ever changes its machine.
+    The probability that another machine of an operation is tried. With 0 no operation ever changes its machine.
 
 ``reset_threshold``
-    The number of iterations without a new best solution after which the tabu tenure grows to twice, and after as many
-    again to three times ``tabu_list_size``. Then it starts again with ``tabu_list_size``, as it does when a new best
-    solution is found.
+    The number of iterations without a new best solution after which the time of ``tabu_list_size`` is doubled. After as
+    many again it is tripled, then it starts over.
 
 ``num_solutions_per_process``
     Every process keeps this many of the best schedules it has seen, in ``ts_agent.all_solutions`` of the agents in
@@ -119,21 +112,18 @@ longer. The parameters:
 
 ``neighborhood_wait`` has no effect any more and is deprecated; passing it raises a ``DeprecationWarning``.
 
-The genetic algorithm (``solver.genetic_algorithm_time``, ``solver.genetic_algorithm_iter``) pairs all solutions of its
-population in every generation. Two parents have two children, by crossover and mutation, and each child takes the
-place of the parent that it is more similar to if it is at least as good. So the population stays diverse and the search
-keeps improving for thousands of generations, but it starts slowly: run it for 1000 generations or more, which takes a
+The genetic algorithm (``solver.genetic_algorithm_time``, ``solver.genetic_algorithm_iter``) improves a population of
+solutions and is explained in :doc:`how_it_works` too. It starts slowly: run it for 1000 generations or more, which takes a
 few seconds. The parameters:
 
 ``selection_method_enum``
-    How the parents are chosen. Every solution is a parent once per generation, so this decides who is paired with whom
-    and not who survives. The default, ``GASelectionEnum.RANDOM``, pairs them at random. ``GASelectionEnum.TOURNAMENT``
-    pairs good solutions with each other and uses ``selection_size``, ``GASelectionEnum.FITNESS_PROPORTIONATE`` takes
-    about twice as long per generation. You can also pass a function of your own.
+    Who is paired with whom. The default, ``GASelectionEnum.RANDOM``, pairs solutions at random.
+    ``GASelectionEnum.TOURNAMENT`` pairs good solutions with each other and uses ``selection_size``,
+    ``GASelectionEnum.FITNESS_PROPORTIONATE`` takes about twice as long per generation. You can also pass a function of your
+    own.
 
 ``mutation_probability``
-    The probability of each of the two mutations of a child: putting an operation on one of the machines that can run
-    it, and moving an operation to another place in the schedule.
+    The probability of each of the two random changes of a new solution, one of a machine and one of the order.
 
 ``population_size``
     The number of solutions, 200 by default, or pass your own as ``population``.
@@ -160,7 +150,7 @@ and ``verbose=True`` prints it, so a search that turned out well can be repeated
 What to know about seeds:
 
 - The result does not depend on the platform, on how the worker processes of tabu search are started, or on which of them
-  finishes first. Every worker has a seed of its own that is derived from the seed of the search.
+  finishes first.
 - A search that runs for a certain time (``tabu_search_time``, ``genetic_algorithm_time``) does not repeat, because how far it
   gets depends on the speed and the load of the machine. The seed still decides its random initial solutions.
 - A search that is bounded by iterations never looks at the clock. So ``solver.seed`` repeats a ``tabu_search_iter`` or
