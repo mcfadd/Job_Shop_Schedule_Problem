@@ -210,7 +210,7 @@ The example below demonstrates how to run a benchmark (i.e. create plots & stati
     stopping_condition = 200 iterations
     time_condition = False
     population_size = 400
-    selection_method = _fitness_proportionate_selection
+    selection_method = FITNESS_PROPORTIONATE
     mutation_probability = 0.2
 
 

@@ -76,7 +76,7 @@
     {% endif %}
     <br>
     population size = {{ ga_agent.population_size }}<br>
-    selection method = {{ ga_agent.selection_method.__name__ }}<br>
+    selection method = {{ ga_agent.selection_method.__name__ | default(ga_agent.selection_method) }}<br>
     selection size = {{ ga_agent.selection_size }}<br>
     mutation probability = {{ ga_agent.mutation_probability }}<br>
     <br>

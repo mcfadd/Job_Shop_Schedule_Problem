@@ -1,6 +1,6 @@
 import random
 import statistics
-from enum import Enum
+from enum import Enum, member
 
 from ..exception import InfeasibleSolutionException
 from ..solution import SolutionFactory
@@ -73,17 +73,34 @@ def _random_selection(*args):
 
 class GASelectionEnum(Enum):
     """
-    Enumeration class containing three selection methods for selecting parent solutions for the genetic algorithm.
+    Enumeration of the methods for selecting parent solutions for the genetic algorithm.
 
-    Selection Methods:
-        1. GASelectionEnum.TOURNAMENT - Tournament style selection
-        2. GASelectionEnum. FITNESS_PROPORTIONATE - Fitness proportionate selection (also called roulette wheel selection)
-        3. GASelectionEnum.RANDOM - Random selection
+    A member can be called like a function: ``GASelectionEnum.TOURNAMENT(population, selection_size)`` removes a
+    solution from the list ``population`` and returns it. The genetic algorithm also accepts any other callable that
+    does this in place of a member.
     """
 
-    TOURNAMENT = _tournament_selection
-    FITNESS_PROPORTIONATE = _fitness_proportionate_selection
-    RANDOM = _random_selection
+    # member() is needed because a plain function in an Enum body becomes a method instead of a member.
+
+    #: Tournament style selection. Randomly picks ``selection_size`` solutions and selects the best of them.
+    #: See https://en.wikipedia.org/wiki/Tournament_selection for more info.
+    TOURNAMENT = member(_tournament_selection)
+
+    #: Fitness proportionate selection (also called roulette wheel selection). The probability of selecting a solution
+    #: is proportional to its makespan.
+    #: See https://en.wikipedia.org/wiki/Fitness_proportionate_selection for more info.
+    FITNESS_PROPORTIONATE = member(_fitness_proportionate_selection)
+
+    #: Random selection. Every solution is equally likely to be selected.
+    RANDOM = member(_random_selection)
+
+    def __call__(self, *args):
+        return self.value(*args)
+
+    @property
+    def __name__(self):
+        # Functions have a __name__, so a member and a user's own selection function can be reported the same way.
+        return self.name
 
 
 """
