@@ -1,6 +1,6 @@
 # Contributing
 
-Before suggesting a new change please see the [project boards](https://github.com/mcfadd/Job_Shop_Schedule_Problem/projects) for currently planned changes as well as the [development branch](https://github.com/mcfadd/Job_Shop_Schedule_Problem/tree/development).
+Before suggesting a new change please see the [open issues](https://github.com/mcfadd/Job_Shop_Schedule_Problem/issues) and [open pull requests](https://github.com/mcfadd/Job_Shop_Schedule_Problem/pulls) for work that is already planned or in progress.
 
 When contributing to this repository, discuss the change you wish to make via issue,
 email, or pull request conversation.
@@ -16,7 +16,7 @@ We have a code of conduct for this project [here](https://github.com/mcfadd/Job_
 2. Make your changes to the fork
 3. Create a pull request from the fork by following [this guide][fork pull request]
 
-[fork pull request]:https://help.github.com/en/articles/creating-a-pull-request-from-a-fork
+[fork pull request]:https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request-from-a-fork
 
 ### Versioning
 
@@ -50,7 +50,8 @@ Every pull request runs two GitHub Actions workflows:
 - [CI](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/ci.yml) lints the code with
   [ruff](https://docs.astral.sh/ruff/) and runs the unit and functional tests on
   Linux, macOS and Windows for every supported Python version, and once more with the oldest dependency versions that
-  `pyproject.toml` allows.
+  `pyproject.toml` allows. It also installs JSSP the way a user would and runs the python blocks in `README.md` and
+  every notebook in `examples/` (`python tools/check_examples.py`), so a change that breaks an example fails the build.
 - [Wheels](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/wheels.yml) builds a wheel for every
   supported platform with [cibuildwheel](https://cibuildwheel.pypa.io/) and runs the unit tests against each installed wheel.
 
