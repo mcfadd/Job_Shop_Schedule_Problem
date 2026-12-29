@@ -477,6 +477,9 @@ def _convert(args):
     """
     from .data import Data
 
+    if args.instance.is_dir():
+        # Windows would say that the permission is denied
+        raise _CommandError(f'{args.instance} is a folder, expected a .fjs file')
     for name in _CSV_FILES:
         if (args.folder / name).exists():
             # setup times that were filled in by hand would be gone
@@ -517,6 +520,10 @@ def main(argv=None):
     """
     signal.signal(signal.SIGINT, _stop)
     signal.signal(signal.SIGTERM, _stop)
+    for name in ('stdout', 'stderr'):
+        if getattr(sys, name) is None:
+            # Python was started without it, e.g. by `jssp ... >&-`
+            setattr(sys, name, open(os.devnull, 'w'))
     args = _get_parser().parse_args(argv)
     # a file name with a character that stdout cannot show is no reason to fail
     sys.stdout.reconfigure(errors='backslashreplace')

@@ -386,6 +386,23 @@ def test_stdout_that_nobody_reads():
     assert stderr.count('\n') == 1
 
 
+@pytest.mark.parametrize('name', ['stdout', 'stderr'])
+def test_closed_stream(run, searches, monkeypatch, tmp_path, name):
+    # Python sets it to None, e.g. for `jssp ... >&-`
+    monkeypatch.setattr(sys, name, None)
+    result = tmp_path / 'result.json'
+
+    exit_code, stdout, stderr = run('solve', MK01, '--json', result)
+    assert (exit_code, stderr) == (0, '')
+    assert stdout.startswith('makespan: ') == (name == 'stderr')
+    assert result.exists()
+
+    if name == 'stderr':
+        # the message does not go to stdout instead
+        monkeypatch.setattr(sys, name, None)
+        assert run('solve', tmp_path / 'missing.fjs') == (1, '', '')
+
+
 def test_file_name_that_stdout_cannot_show(tmp_path):
     result = tmp_path / '\u0440\u0435\u0437\u0443\u043b\u044c\u0442\u0430\u0442.json'
 
@@ -497,6 +514,9 @@ def test_convert_invalid_file(run, tmp_path):
     assert (exit_code, stdout) == (1, '')
     assert stderr.startswith(f'jssp: error: {path}, line 2: ')
     assert not (tmp_path / 'csv').exists()
+
+    message = f'jssp: error: {tmp_path} is a folder, expected a .fjs file\n'
+    assert run('convert', tmp_path, tmp_path / 'csv') == (1, '', message)
 
 
 def test_version_and_module():

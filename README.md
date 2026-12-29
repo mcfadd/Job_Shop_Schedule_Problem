@@ -25,7 +25,7 @@ For more information as well as examples, [read the docs](https://job-shop-sched
 
 ### Quick Start
 
-After the [installation](#how-to-install), one line solves an instance and draws the schedule. This one is in the root of this repo:
+After the [installation](#how-to-install), one line solves an instance and draws the schedule. Run this one in the root of this repo:
 
 ```bash
 jssp solve data/fjs_data/Brandimarte/Brandimarte_Mk01.fjs --time 10 --gantt output/gantt.html
