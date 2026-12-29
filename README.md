@@ -135,6 +135,9 @@ def main():
     # create Schedule
     solution.create_schedule_xlsx_file('output/Schedule.xlsx')
 
+    # create a gantt chart, open the file in a browser to see it
+    solution.create_gantt_chart_html_file('output/Gantt_Chart.html', continuous=True)
+
 
 # Tabu search runs in worker processes, which import this file again when they start.
 # Without this guard the script fails on Windows, on macOS and on Python 3.14+.
@@ -143,6 +146,10 @@ if __name__ == '__main__':
 ```
 
 Save it as a file in the root of this repo (the data paths are relative) and run it with `python`. It finishes in well under a minute.
+
+The gantt chart looks like this one of another schedule for the same instance:
+
+![Gantt chart of a schedule for data/setup_times_example](docs/_static/gantt_chart.png)
 
 **Flexible Job Shop**
 

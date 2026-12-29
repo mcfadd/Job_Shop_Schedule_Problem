@@ -110,11 +110,9 @@ Every job is a trace with the name ``Job 0``, ``Job 1`` and so on, and all setup
 
 **Output**
 
-The chart below was created with JSSP 2.1.0 in 2020. Current versions draw the same information (one row per machine, one color per job)
-with ``plotly.express.timeline``, so the styling differs slightly.
-
-.. raw:: html
-   :file: _static/jsp_gantt_chart.html
+.. image:: _static/gantt_chart.png
+   :alt: Gantt chart of a schedule for data/setup_times_example
+   :width: 900
 
 Benchmark Example
 -----------------
