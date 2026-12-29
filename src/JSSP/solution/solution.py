@@ -450,7 +450,7 @@ class Solution:
           The file is written if it is not there. One that is there is kept, so delete it after an update of plotly.
 
         For the address of another copy of plotly.js use the figure:
-        create_gantt_chart_figure().write_html(output_path, include_plotlyjs='https://...').
+        ``create_gantt_chart_figure().write_html(output_path, include_plotlyjs='https://...')``.
 
         :param output_path: path to the gantt chart html file to create. Folders that do not exist are created too, and
             another extension than .html is replaced.

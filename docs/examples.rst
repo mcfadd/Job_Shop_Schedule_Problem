@@ -21,7 +21,6 @@ Lastly, an excel file of the production schedule (i.e. solution) is created in t
 
     from JSSP import Solver
     from JSSP.data import SpreadsheetData
-    from JSSP.genetic_algorithm import GASelectionEnum
 
 
     def main():
@@ -52,8 +51,7 @@ Lastly, an excel file of the production schedule (i.e. solution) is created in t
         solution = solver.genetic_algorithm_time(runtime=30,  # seconds
                                                  population=population,
                                                  population_size=100,
-                                                 selection_method_enum=GASelectionEnum.FITNESS_PROPORTIONATE,
-                                                 mutation_probability=0.1
+                                                 mutation_probability=0.8
                                                  )
 
         # create an excel file of the schedule
@@ -65,11 +63,22 @@ Lastly, an excel file of the production schedule (i.e. solution) is created in t
 
 **Output**
 
-`Schedule.xlsx <_static/Schedule.xlsx>`_ (a schedule that was made with this script)
+`Schedule.xlsx <_static/Schedule.xlsx>`_ (a schedule for the same instance)
 
 The operations are within the default working hours, 08:00 to 20:00. See :doc:`getting_started` for how to change them.
 
 Alternatively you can run either the genetic algorithm or parallel tabu search for a certain number of iterations instead of time - just use ``solver.tabu_search_iter()`` and/or ``solver.genetic_algorithm_iter()``.
+
+The population can also start with solutions that were made with a rule: ``SolutionFactory`` can prefer the tasks with the shortest
+or with the longest processing times.
+
+.. code-block:: python
+
+    from JSSP.solution import SolutionFactory
+
+    solution_factory = SolutionFactory(data)
+    population += solution_factory.get_n_shortest_process_time_first_solution(25)
+    population += solution_factory.get_n_longest_process_time_first_solution(25)
 
 Reproducible Runs Example
 -------------------------
@@ -179,72 +188,33 @@ This puts all of them into a legend that can be scrolled, also if there are more
 Benchmark Example
 -----------------
 
-The example below demonstrates how to run a benchmark (i.e. create plots & statistical information for run) for both parallel tabu search and the genetic algorithm.
+The example below runs both algorithms on the same instance and writes a report with plots and statistics of the two runs.
 
 .. code-block:: python
 
     from JSSP import Solver
     from JSSP.data import FJSData
-    from JSSP.genetic_algorithm import GASelectionEnum
-    from JSSP.solution import SolutionFactory
 
 
     def main():
         # initialize fjs data
         data = FJSData('data/fjs_data/Brandimarte/Brandimarte_Mk10.fjs')
 
-        # ts parameters
-        ts_iterations = 200
-        num_solutions_per_process = 20
-        num_processes = 5
-        tabu_list_size = 15
-        neighborhood_size = 300
-        probability_change_machine = 0.8
-
-        # ga parameters
-        ga_iterations = 200
-        population_size = 400
-        selection_method = GASelectionEnum.FITNESS_PROPORTIONATE
-        selection_size = 10
-        mutation_probability = 0.2
-
         # create solver
         solver = Solver(data)
 
         # run tabu search
-        solver.tabu_search_iter(ts_iterations,
-                                num_solutions_per_process=num_solutions_per_process,
-                                num_processes=num_processes,
-                                tabu_list_size=tabu_list_size,
-                                neighborhood_size=neighborhood_size,
-                                probability_change_machine=probability_change_machine,
+        solver.tabu_search_iter(iterations=1000,
+                                num_processes=4,
+                                seed=2026,
                                 verbose=True,
                                 benchmark=True
                                 )
 
-        # add all ts solutions to population
-        population = []
-        for ts_agent in solver.ts_agent_list:
-            population += ts_agent.all_solutions
-
-        solution_factory = SolutionFactory(data)
-
-        # add 25% spt solutions to population
-        population += solution_factory.get_n_shortest_process_time_first_solution(int(.25 * population_size))
-
-        # add 25% lpt solutions to population
-        population += solution_factory.get_n_longest_process_time_first_solution(int(.25 * population_size))
-
-        # add 25% random solutions to population
-        population += solution_factory.get_n_solutions(int(.25 * population_size))
-
-        # run genetic algorithm
-        solver.genetic_algorithm_iter(ga_iterations,
-                                      population=population,
-                                      population_size=population_size,
-                                      selection_method_enum=selection_method,
-                                      mutation_probability=mutation_probability,
-                                      selection_size=selection_size,
+        # run genetic algorithm, it starts from random solutions of its own
+        solver.genetic_algorithm_iter(iterations=1000,
+                                      population_size=200,
+                                      seed=2026,
                                       verbose=True,
                                       benchmark=True
                                       )
@@ -261,45 +231,53 @@ The example below demonstrates how to run a benchmark (i.e. create plots & stati
 
 **Output**
 
-::
+`The report of this script <_static/example_benchmark/index.html>`_, and what it prints (the process ids are different every time):
+
+.. code-block:: text
 
     Running benchmark of TS
     Parameters:
-    stopping_condition = 200 iterations
+    stopping_condition = 1000 iterations
     time_condition = False
-    num_solutions_per_process = 20
-    num_processes = 5
-    tabu_list_size = 15
+    num_solutions_per_process = 1
+    num_processes = 4
+    tabu_list_size = 20
     neighborhood_size = 300
     probability_change_machine = 0.8
     reset_threshold = 100
+    seed = 2026
 
     Initial Solution's makespans:
-    [613, 730, 684, 671, 633]
+    [598, 623, 693, 625]
 
-    child TS process started. pid = 6453
-    child TS process started. pid = 6454
-    child TS process started. pid = 6462
-    child TS process started. pid = 6463
-    child TS process started. pid = 6464
-    child TS process finished. pid = 6453
-    child TS process finished. pid = 6454
-    child TS process finished. pid = 6462
-    child TS process finished. pid = 6463
-    child TS process finished. pid = 6464
+    child TS process started. pid = 14940
+    child TS process started. pid = 27408
+    child TS process started. pid = 25880
+    child TS process started. pid = 39180
+    child TS process finished. pid = 14940
+    child TS process finished. pid = 25880
+    child TS process finished. pid = 39180
+    child TS process finished. pid = 27408
     Running benchmark of GA
     Parameters:
-    stopping_condition = 200 iterations
+    stopping_condition = 1000 iterations
     time_condition = False
-    population_size = 400
-    selection_method = FITNESS_PROPORTIONATE
-    mutation_probability = 0.2
-
+    population_size = 200
+    selection_method = RANDOM
+    mutation_probability = 0.8
+    seed = 2026
 
 The report is about the searches that ran with ``benchmark=True``. If there is none, ``output_benchmark_results`` and
 ``iplot_benchmark_results`` raise a ``NoBenchmarkResultsException``.
 
-To view benchmark results that were produced this way with JSSP 2.1.0 in 2020 see `example_benchmark <_static/example_benchmark/index.html>`_.
+In the plots of tabu search every search has a color:
+
+- "Makespan vs Iteration" has a line for the best makespan so far and, in a pale color, the makespan of the current solution.
+  A search has to accept longer schedules to find better ones. The first iterations are not shown if they would flatten the rest.
+  Double-click the plot to see them.
+- "Neighborhood Size vs Iteration" is the number of evaluations per iteration. ``neighborhood_size`` is the upper limit.
+- "Tabu Size vs Iteration" is the number of moves that are tabu. It is about ``tabu_list_size`` and grows to two and three times
+  that while a search does not improve, see ``reset_threshold`` in :doc:`getting_started`.
 
 Size of the Html Files
 ----------------------

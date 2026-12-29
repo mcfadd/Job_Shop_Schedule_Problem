@@ -3,13 +3,14 @@ JSSP package
 
 .. automodule:: JSSP
    :members:
-   :undoc-members:
    :show-inheritance:
+   :undoc-members:
 
 Subpackages
 -----------
 
 .. toctree::
+   :maxdepth: 4
 
    JSSP.genetic_algorithm
    JSSP.solution
@@ -19,6 +20,7 @@ Submodules
 ----------
 
 .. toctree::
+   :maxdepth: 4
 
    JSSP.benchmark_plotter
    JSSP.data

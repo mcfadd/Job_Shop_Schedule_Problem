@@ -1,94 +1,115 @@
-<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
-                    <html>
-                        <head>
-                            <meta content="text/html; charset=ISO-8859-1"
-                                http-equiv="content-type">
-                            <title>benchmark_run_2020-02-29_16:23</title>
-                        </head>
-                        <body>
-                            <h2>benchmark_run_2020-02-29_16:23</h2>
-                            
-        <h3>Tabu Search</h3>
-        <b>Parameters:</b>
-        <br>
-        iterations = 200<br>
-        number of processes = 5<br>
-        number of solutions to return per processes = 20<br>
-        tabu list size = 15<br>
-        neighborhood size = 300<br>
-        neighborhood wait = 0.15 seconds<br>
-        probability of changing an operation's machine = 0.8<br>
-        reset threshold = 100 iterations<br>
-        best initial makespan = 534<br>
-        <br>
-        <b>Makespan Results:</b>
-        <br>
-        min = 268<br>
-        median = 277<br>
-        max = 285<br>
-        stdev = 8<br>
-        var = 62<br>
-        mean = 276<br>
-        <br>
-        <b>Iterations Results:</b>
-        <br>
-        min = 200<br>
-        median = 200<br>
-        max = 200<br>
-        stdev = 0.0<br>
-        var = 0<br>
-        mean = 200<br>
-        <br>
-        <b>Plots:</b>
-        <br>
-        <a href="ts_makespans.html">Makespan vs Iteration</a><br>
-        <a href="neighborhood_sizes.html">Neighborhood Size vs Iteration</a><br>
-        <a href="tabu_list_sizes.html">Tabu Size vs Iteration</a><br>
-        <br>
-        <b>Schedule:</b>
-        <br>
-        <a href="file:///home/mcfadd/Projects/Job_Shop_Schedule_Problem/tests/example_benchmark/benchmark_run_2020-02-29_16:23/ts_schedule.xlsx">ts_schedule.xlsx</a><br>
-        <a href="ts_gantt_chart.html">Gantt Chart</a>
-        <br>
-        
-                            
-        <h3>Genetic Algorithm</h3>
-        <b>Parameters:</b>
-        <br>
-        generations = 200<br>
-        population size = 400<br>
-        selection method = _fitness_proportionate_selection<br>
-        selection size = 10<br>
-        mutation probability = 0.2<br>
-        <br>
-        <b>Initial Population Makespans:</b>
-        <br>
-        min = 268<br>
-        median = 1029<br>
-        max = 1762<br>
-        stdev = 521<br>
-        var = 271688<br>
-        mean = 961<br>
-        <br>
-        <b>Final Population Makespans:</b>
-        <br>
-        min = 266<br>
-        median = 268<br>
-        max = 370<br>
-        stdev = 6<br>
-        var = 38<br>
-        mean = 268<br>
-        <br>
-        <b>Plots:</b>
-        <br>
-        <a href="ga_makespans.html">Makespan vs Iteration</a><br>
-        <br>
-        <b>Schedule:</b>
-        <br>
-        <a href="file:///home/mcfadd/Projects/Job_Shop_Schedule_Problem/tests/example_benchmark/benchmark_run_2020-02-29_16:23/ga_schedule.xlsx">ga_schedule.xlsx</a><br>
-        <a href="ga_gantt_chart.html">Gantt Chart</a>
-        <br>
-        
-                        <br><br><br><br><br><br><br><br><br><br>
-                        </body>
-                    </html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Example Benchmark</title>
+</head>
+<body>
+<h2>Example Benchmark</h2>
+
+
+    <h3>Tabu Search</h3>
+    <strong>Parameters</strong>
+    <br>
+    
+        iterations =  1000
+    
+    <br>
+    number of processes = 4<br>
+    number of solutions to return per processes = 1<br>
+    tabu list size = 20 iterations (tabu tenure)<br>
+    neighborhood size = 300 evaluations per iteration at most<br>
+    probability of looking at another machine of an operation = 0.8<br>
+    reset threshold = 100 iterations<br>
+    <br>
+    <strong>Initial Makespan Statistics</strong>
+    <br>
+    min = 598<br>
+    median = 624<br>
+    max = 693<br>
+    standard deviation = 41<br>
+    variance = 1659<br>
+    mean = 635<br>
+    <br>
+    <br>
+    <strong>Final Makespan Statistics</strong>
+    <br>
+    min = 213<br>
+    median = 216<br>
+    max = 222<br>
+    standard deviation = 4<br>
+    variance = 15<br>
+    mean = 216<br>
+    <br>
+    <strong>Iteration Statistics</strong>
+    <br>
+    min = 1000<br>
+    median = 1000<br>
+    max = 1000<br>
+    standard deviation = 0<br>
+    variance = 0<br>
+    mean = 1000<br>
+    <br>
+    <strong>Plots</strong>
+    <br>
+    <a href="./ts_makespans.html">Makespan vs Iteration</a><br>
+    <a href="./neighborhood_sizes.html">Neighborhood Size vs Iteration</a><br>
+    <a href="./tabu_list_sizes.html">Tabu Size vs Iteration</a><br>
+    Makespan is the makespan of the solution that a search has reached after an iteration, neighborhood size the
+    number of evaluations in the iteration, and tabu size the number of moves that are tabu after it. These are the
+    pale values. The line in the same color is the best makespan so far, or the mean of a stretch of iterations.
+    A trace has at most 2000 points. Of a longer search the pale values are the lowest and the
+    highest of every stretch of iterations.<br>
+    <br>
+    <strong>Schedule</strong>
+    <br>
+    <a href="./ts_schedule.xlsx">Excel Schedule</a><br>
+    <a href="./ts_gantt_chart.html">Gantt Chart</a>
+    <br>
+
+
+
+    <h3>Genetic Algorithm</h3>
+    <strong>Parameters</strong>
+    <br>
+    
+        generations = 1000
+    
+    <br>
+    population size = 200<br>
+    selection method = RANDOM<br>
+    
+    
+    mutation probability = 0.8<br>
+    <br>
+    <strong>Initial Makespan Statistics</strong>
+    <br>
+    min = 518<br>
+    median = 642<br>
+    max = 769<br>
+    standard deviation = 46<br>
+    variance = 2083    <br>
+    mean = 646<br>
+    <br>
+    <strong>Final Makespan Statistics</strong>
+    <br>
+    min = 244<br>
+    median = 247<br>
+    max = 250<br>
+    standard deviation = 1<br>
+    variance = 1<br>
+    mean = 247<br>
+    <br>
+    <strong>Plots</strong>
+    <br>
+    <a href="./ga_makespans.html">Makespan vs Iteration</a><br>
+    <br>
+    <strong>Schedule</strong>
+    <br>
+    <a href="./ga_schedule.xlsx">Excel Schedule</a><br>
+    <a href="./ga_gantt_chart.html">Gantt Chart</a>
+    <br>
+
+
+</body>
+</html>
