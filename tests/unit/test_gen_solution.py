@@ -71,7 +71,7 @@ class TestGenSolution(unittest.TestCase):
         except InfeasibleSolutionException:
             self.fail('Infeasible solution was generated')
 
-    def test_generate_feasible_solution_spt(self):  # Note this test fails on data/given_data
+    def test_generate_feasible_solution_spt(self):  # Note this test fails on data/setup_times_example
         fjs_data = get_files_with_suffix(project_root / 'data/fjs_data', '.fjs')
         for fjs_instance in random.choices(fjs_data, k=10):
             try:
@@ -81,7 +81,7 @@ class TestGenSolution(unittest.TestCase):
             except InfeasibleSolutionException:
                 self.fail('Infeasible solution was generated')
 
-    def test_generate_feasible_solution_lpt(self):  # Note this test fails on data/given_data
+    def test_generate_feasible_solution_lpt(self):  # Note this test fails on data/setup_times_example
         fjs_data = get_files_with_suffix(project_root / 'data/fjs_data', '.fjs')
         for fjs_instance in random.choices(fjs_data, k=10):
             try:

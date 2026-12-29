@@ -105,4 +105,4 @@ skip = ["cp3??t-*", "*-musllinux_*"]
 # The tests are copied out of the source tree, so they import the installed wheel.
 test-extras = ["test"]
 test-sources = ["tests", "data", "benchmarks"]
-test-command = "python -m pytest tests/unit_tests"
+test-command = "python -m pytest tests/unit"

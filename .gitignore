@@ -1,27 +1,23 @@
+# environments, editors and caches
+.venv
 venv
-__pycache__
 .idea
+__pycache__
+.ipynb_checkpoints
+.pytest_cache
+.ruff_cache
+
+# builds: the Cython extensions are compiled next to their sources by an editable install
 build
-benchmark_results
-fjs_benchmarks
-/tests/benchmark_output.py
-/tests/schedule_output.py
-/.ipynb_checkpoints
-example_output
-JSSP.egg-info
 dist
+.eggs
+*.egg-info
 *.c
 *.so
-.eggs
-/docs/_build
-/data/given_data/convert_csv_to_rst.py
-/src/JSSP/test_parameters.json
-/tests/benchmark_output/
-/examples/docs_examples.py
-/examples/docs_examples_output
-/examples/.ipynb_checkpoints
 *.pyd
-*.egg-info
-.venv
-.pytest_cache
+/docs/_build
+
+# output of the examples and of local benchmark runs
 /output/
+example_output
+benchmark_results

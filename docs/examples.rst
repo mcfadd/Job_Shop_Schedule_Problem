@@ -26,14 +26,14 @@ Lastly, an excel file of the production schedule (i.e. solution) is created in t
 
     def main():
         # initialize data
-        data = SpreadsheetData('data/given_data/sequenceDependencyMatrix.csv',
-                               'data/given_data/machineRunSpeed.csv',
-                               'data/given_data/jobTasks.csv')
+        data = SpreadsheetData('data/setup_times_example/sequenceDependencyMatrix.csv',
+                               'data/setup_times_example/machineRunSpeed.csv',
+                               'data/setup_times_example/jobTasks.csv')
 
         # create solver
         solver = Solver(data)
 
-        # run tabu seach
+        # run tabu search
         solver.tabu_search_time(runtime=30,  # seconds
                                 num_processes=4,
                                 num_solutions_per_process=5,

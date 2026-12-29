@@ -111,9 +111,9 @@ Every row represents one job: |br|
 first row: 6 jobs, 6 machines, and 1 machine per operation  |br|
 second row: job 1 has 6 operations; the first operation can be processed by 1 machine, that is machine 3 with processing time 1.
 
-.. _jobTasks.csv: https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/given_data/jobTasks.csv
-.. _machineRunSpeed.csv: https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/given_data/machineRunSpeed.csv
-.. _sequenceDependencyMatrix.csv: https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/given_data/sequenceDependencyMatrix.csv
+.. _jobTasks.csv: https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/setup_times_example/jobTasks.csv
+.. _machineRunSpeed.csv: https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/setup_times_example/machineRunSpeed.csv
+.. _sequenceDependencyMatrix.csv: https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/setup_times_example/sequenceDependencyMatrix.csv
 
 .. |br| raw:: html
 
