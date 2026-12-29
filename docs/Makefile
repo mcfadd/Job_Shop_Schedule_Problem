@@ -21,5 +21,5 @@ help:
 	@$(SPHINXBUILD) -M $@ "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)
 
 buildapi:
-	sphinx-apidoc -fMe ../src/JSSP -o api
+	sphinx-apidoc -fMeT ../src/JSSP -o api
 	@echo "Auto-generation of API documentation finished. The generated files are in 'api/'"

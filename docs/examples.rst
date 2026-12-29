@@ -4,6 +4,10 @@ Examples
 This document contains examples for how to use JSSP.
 For more in depth examples see the jupyter notebook files in the `examples <https://github.com/mcfadd/Job_Shop_Schedule_Problem/tree/master/examples>`_ folder on GitHub.
 
+The examples are complete scripts. They read the data files with paths relative to the root of the repository, so that is where they have to be run from.
+The solver calls are inside ``main()`` behind an ``if __name__ == '__main__':`` guard because tabu search runs in worker processes that import the script again
+when they start; without the guard a script fails on Windows, on macOS and on Python 3.14+.
+
 Tabu Search & Genetic Algorithm Example
 ---------------------------------------
 
@@ -15,64 +19,74 @@ Lastly, an excel file of the production schedule (i.e. solution) is created in t
 
 .. code-block:: python
 
-    from JSSP.data import CSVData
     from JSSP import Solver
+    from JSSP.data import SpreadsheetData
     from JSSP.genetic_algorithm import GASelectionEnum
 
-    # initialize data
-    data = CSVData('data/given_data/sequenceDependencyMatrix.csv',
-                   'data/given_data/machineRunSpeed.csv',
-                   'data/given_data/jobTasks.csv')
 
-    # create solver
-    solver = Solver(data)
+    def main():
+        # initialize data
+        data = SpreadsheetData('data/given_data/sequenceDependencyMatrix.csv',
+                               'data/given_data/machineRunSpeed.csv',
+                               'data/given_data/jobTasks.csv')
 
-    # run tabu seach
-    solver.tabu_search_time(runtime=30, # seconds
-                            num_processes=4,
-                            num_solutions_per_process=5,
-                            tabu_list_size=15,
-                            neighborhood_size=250,
-                            neighborhood_wait=0.1,
-                            probability_change_machine=0.8,
-                            reset_threshold=80
-                            )
+        # create solver
+        solver = Solver(data)
 
-    # add all tabu search solutions to population
-    population = []
-    for ts_agent in solver.ts_agent_list:
-        population += ts_agent.all_solutions
+        # run tabu seach
+        solver.tabu_search_time(runtime=30,  # seconds
+                                num_processes=4,
+                                num_solutions_per_process=5,
+                                tabu_list_size=15,
+                                neighborhood_size=250,
+                                neighborhood_wait=0.1,
+                                probability_change_machine=0.8,
+                                reset_threshold=80
+                                )
 
-    # run genetic algorithm
-    solution = solver.genetic_algorithm_time(runtime=30, # seconds
-                                             population_size=100,
-                                             selection_method_enum=GASelectionEnum.FITNESS_PROPORTIONATE,
-                                             mutation_probability=0.1
-                                             )
+        # add all tabu search solutions to population
+        population = []
+        for ts_agent in solver.ts_agent_list:
+            population += ts_agent.all_solutions
 
-    # create an excel file of the schedule
-    solution.create_schedule_xlsx_file('./Schedule.xlsx')
+        # run genetic algorithm
+        solution = solver.genetic_algorithm_time(runtime=30,  # seconds
+                                                 population=population,
+                                                 population_size=100,
+                                                 selection_method_enum=GASelectionEnum.FITNESS_PROPORTIONATE,
+                                                 mutation_probability=0.1
+                                                 )
+
+        # create an excel file of the schedule
+        solution.create_schedule_xlsx_file('./example_output/Schedule.xlsx')
+
+
+    if __name__ == '__main__':
+        main()
 
 **Output**
 
-`Schedule.xlsx <_static/Schedule.xlsx>`_
+`Schedule.xlsx <_static/Schedule.xlsx>`_ (a schedule that was produced this way in 2020)
 
 Alternatively you can run either the genetic algorithm or parallel tabu search for a certain number of iterations instead of time - just use ``solver.tabu_search_iter()`` and/or ``solver.genetic_algorithm_iter()``.
 
 Gantt Chart Example
 -------------------
 
-The example below demonstrates how to create a gantt chart given a Solution.
+The example below demonstrates how to create a gantt chart given a Solution, such as the one returned by the solver in the example above.
 
 .. code-block:: python
 
     # create a gantt chart html file
-    solution.create_gantt_chart_html_file('./gantt_chart.html', continuous=True)
+    solution.create_gantt_chart_html_file('./example_output/gantt_chart.html', continuous=True)
 
     # alternatively you can plot a gantt chart in an ipython notebook
     solution.iplot_gantt_chart(continuous=True)
 
 **Output**
+
+The chart below was created with JSSP 2.1.0 in 2020. Current versions draw the same information (one row per machine, one color per job)
+with ``plotly.express.timeline``, so the styling differs slightly.
 
 .. raw:: html
    :file: _static/jsp_gantt_chart.html
@@ -84,76 +98,83 @@ The example below demonstrates how to run a benchmark (i.e. create plots & stati
 
 .. code-block:: python
 
+    from JSSP import Solver
     from JSSP.data import FJSData
     from JSSP.genetic_algorithm import GASelectionEnum
     from JSSP.solution import SolutionFactory
 
-    # initialize fjs data
-    data = FJSData('data/fjs_data/Brandimarte/Brandimarte_Mk10.fjs')
 
-    # ts parameters
-    ts_iterations = 200
-    num_solutions_per_process = 20
-    num_processes = 5
-    tabu_list_size = 15
-    neighborhood_size = 300
-    neighborhood_wait = 0.15
-    probability_change_machine = 0.8
+    def main():
+        # initialize fjs data
+        data = FJSData('data/fjs_data/Brandimarte/Brandimarte_Mk10.fjs')
 
-    # ga parameters
-    ga_iterations = 200
-    population_size = 400
-    selection_method = GASelectionEnum.FITNESS_PROPORTIONATE
-    selection_size = 10
-    mutation_probability = 0.2
+        # ts parameters
+        ts_iterations = 200
+        num_solutions_per_process = 20
+        num_processes = 5
+        tabu_list_size = 15
+        neighborhood_size = 300
+        neighborhood_wait = 0.15
+        probability_change_machine = 0.8
 
-    # create solver
-    solver = Solver(data)
+        # ga parameters
+        ga_iterations = 200
+        population_size = 400
+        selection_method = GASelectionEnum.FITNESS_PROPORTIONATE
+        selection_size = 10
+        mutation_probability = 0.2
 
-    # run tabu search
-    solver.tabu_search_iter(ts_iterations,
-                            num_solutions_per_process=num_solutions_per_process,
-                            num_processes=num_processes,
-                            tabu_list_size=tabu_list_size,
-                            neighborhood_size=neighborhood_size,
-                            neighborhood_wait=neighborhood_wait,
-                            probability_change_machine=probability_change_machine,
-                            verbose=True,
-                            benchmark=True
-                            )
+        # create solver
+        solver = Solver(data)
 
-    # add all ts solutions to population
-    population = []
-    for ts_agent in solver.ts_agent_list:
-        population += ts_agent.all_solutions
+        # run tabu search
+        solver.tabu_search_iter(ts_iterations,
+                                num_solutions_per_process=num_solutions_per_process,
+                                num_processes=num_processes,
+                                tabu_list_size=tabu_list_size,
+                                neighborhood_size=neighborhood_size,
+                                neighborhood_wait=neighborhood_wait,
+                                probability_change_machine=probability_change_machine,
+                                verbose=True,
+                                benchmark=True
+                                )
 
-    solution_factory = SolutionFactory(data)
+        # add all ts solutions to population
+        population = []
+        for ts_agent in solver.ts_agent_list:
+            population += ts_agent.all_solutions
 
-    # add 25% spt solutions to population
-    population += solution_factory.get_n_shortest_process_time_first_solution(int(.25 * population_size))
+        solution_factory = SolutionFactory(data)
 
-    # add 25% lpt solutions to population
-    population += solution_factory.get_n_longest_process_time_first_solution(int(.25 * population_size))
+        # add 25% spt solutions to population
+        population += solution_factory.get_n_shortest_process_time_first_solution(int(.25 * population_size))
 
-    # add 25% random solutions to population
-    population += solution_factory.get_n_solutions(int(.25 * population_size))
+        # add 25% lpt solutions to population
+        population += solution_factory.get_n_longest_process_time_first_solution(int(.25 * population_size))
 
-    # run genetic algorithm
-    solver.genetic_algorithm_iter(ga_iterations,
-                                  population=population,
-                                  population_size=population_size,
-                                  selection_method_enum=selection_method,
-                                  mutation_probability=mutation_probability,
-                                  selection_size=selection_size,
-                                  verbose=True,
-                                  benchmark=True
-                                  )
+        # add 25% random solutions to population
+        population += solution_factory.get_n_solutions(int(.25 * population_size))
 
-    # output benchmark results
-    solver.output_benchmark_results('./example_benchmark', name='Example Benchmark')
+        # run genetic algorithm
+        solver.genetic_algorithm_iter(ga_iterations,
+                                      population=population,
+                                      population_size=population_size,
+                                      selection_method_enum=selection_method,
+                                      mutation_probability=mutation_probability,
+                                      selection_size=selection_size,
+                                      verbose=True,
+                                      benchmark=True
+                                      )
 
-    # alternatively you can output the results in an ipython notebook
-    solver.iplot_benchmark_results()
+        # output benchmark results
+        solver.output_benchmark_results('./example_output/example_benchmark', title='Example Benchmark', auto_open=False)
+
+        # alternatively you can output the results in an ipython notebook
+        # solver.iplot_benchmark_results()
+
+
+    if __name__ == '__main__':
+        main()
 
 **Output**
 
@@ -193,5 +214,5 @@ The example below demonstrates how to run a benchmark (i.e. create plots & stati
     mutation_probability = 0.2
 
 
-To view the benchmark results see `example_benchmark <_static/example_benchmark/index.html>`_.
+To view benchmark results that were produced this way with JSSP 2.1.0 in 2020 see `example_benchmark <_static/example_benchmark/index.html>`_.
 

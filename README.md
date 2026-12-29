@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/ci.yml)
 [![Wheels](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/wheels.yml/badge.svg?branch=master)](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/wheels.yml)
-[![Documentation Status](https://readthedocs.org/projects/job-shop-schedule-problem/badge/?version=stable)](https://job-shop-schedule-problem.readthedocs.io/en/stable/?badge=stable)
+[![Documentation Status](https://readthedocs.org/projects/job-shop-schedule-problem/badge/?version=latest)](https://job-shop-schedule-problem.readthedocs.io/en/latest/?badge=latest)
 
 #### Version 2.1.0 
 
@@ -20,7 +20,7 @@ JSSP has two different optimization algorithms:
 4. Create gantt charts using [Plotly](https://plotly.com/python/).
 5. Create production schedule excel file.
 
-For more information as well as examples, [read the docs](https://job-shop-schedule-problem.readthedocs.io/en/stable/).
+For more information as well as examples, [read the docs](https://job-shop-schedule-problem.readthedocs.io/en/latest/).
 
 ## How to Install
 
@@ -46,7 +46,7 @@ pytest
 ## How to Use
 
 After installation, JSSP can be imported as a normal python module.  
-For examples on how to use JSSP see the jupyter notebooks in the [examples](https://github.com/mcfadd/Job_Shop_Schedule_Problem/tree/master/examples) folder or [see the docs](https://job-shop-schedule-problem.readthedocs.io/en/stable/examples.html).
+For examples on how to use JSSP see the jupyter notebooks in the [examples](https://github.com/mcfadd/Job_Shop_Schedule_Problem/tree/master/examples) folder or [see the docs](https://job-shop-schedule-problem.readthedocs.io/en/latest/examples.html).
 
 The notebooks are stored without output. To run them, install [JupyterLab](https://jupyter.org/install) next to JSSP and open the `examples` folder:
 ```bash

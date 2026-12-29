@@ -48,6 +48,7 @@ dependencies = [
 # pandas needs openpyxl to read the .xlsx inputs that SpreadsheetData accepts
 excel = ["openpyxl>=3.1"]
 test = ["pytest>=8"]
+docs = ["sphinx>=7", "sphinx-rtd-theme>=2"]
 # enough to execute the notebooks in examples/ headlessly (tools/check_examples.py)
 notebooks = ["ipykernel>=6", "nbclient>=0.10"]
 # pinned exactly so that a new ruff release cannot turn CI red on its own

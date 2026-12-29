@@ -4,23 +4,29 @@ Getting Started
 How to Install
 --------------
 
-1. Download the latest stable release of `JSSP <https://github.com/mcfadd/Job_Shop_Schedule_Problem/releases>`_ from GitHub |br|
-2. Run ``easy_install JSSP-<release>.<os>.egg`` |br|
+JSSP requires Python 3.11 or newer. It is not on PyPI, so it is installed from the
+`GitHub repository <https://github.com/mcfadd/Job_Shop_Schedule_Problem>`_:
 
-If you downloaded the source code, ``cd`` to the directory where ``setup.py`` is and run ``pip install .``
+.. code-block:: bash
 
-If you get an error about ``python.h`` not being found try installing `python3-dev <https://stackoverflow.com/questions/31002091/what-is-python-dev-package-used-for>`_.
+    pip install git+https://github.com/mcfadd/Job_Shop_Schedule_Problem.git
+
+or, from a clone of the repository, ``cd`` to the directory where ``pyproject.toml`` is and run ``pip install .``
+
+Either way the Cython extensions are compiled during the installation, which needs a C compiler.
+If you get an error about ``Python.h`` not being found try installing `python3-dev <https://stackoverflow.com/questions/31002091/what-is-python-dev-package-used-for>`_.
+On Windows the compiler comes with the `Microsoft C++ Build Tools <https://visualstudio.microsoft.com/visual-cpp-build-tools/>`_.
 
 How to Use
 ----------
 
-After installation, JSSP can imported as a normal python module.
+After installation, JSSP can be imported as a normal python module.
 
 **Important Note** |br|
 Job-tasks in jobTasks.csv and sequenceDependencyMatrix.csv need to be in ascending order according to (job_id, task_id). |br|
 (see the csv files on `GitHub <https://github.com/mcfadd/Job_Shop_Schedule_Problem/tree/master/data/given_data>`_ for a reference)
 
-For more information on the input data see the `Input Data <Input_data.html>`_ section.
+For more information on the input data see the :doc:`input_data` section.
 
 Read Data
 ~~~~~~~~~
@@ -29,11 +35,11 @@ To read in a partial flexible job shop schedule problem instance with sequence d
 
 .. code-block:: python
 
-    from JSSP.data import CSVData
+    from JSSP.data import SpreadsheetData
 
-    data = CSVData('sequenceDependencyMatrix.csv',
-                   'machineRunSpeed.csv',
-                   'jobTasks.csv')
+    data = SpreadsheetData('sequenceDependencyMatrix.csv',
+                           'machineRunSpeed.csv',
+                           'jobTasks.csv')
 
 To read in a flexible job shop schedule problem instance (i.e. ``.fjs`` file), run the following:
 
@@ -68,7 +74,14 @@ Next, run the optimization algorithm:
                                        reset_threshold=100,
                                        )
 
-**Note:** See the `Solver module <api/JSSP.html#module-JSSP.solver>`_ for more optimization functions and parameter options.
+**Note:** See the :mod:`JSSP.solver` module for more optimization functions and parameter options.
+
+.. important::
+
+    Tabu search runs in worker processes, and those import your script again when they start.
+    In a script (as opposed to a notebook or an interactive session) the code that calls the solver therefore
+    has to be inside an ``if __name__ == '__main__':`` block, otherwise it fails on Windows, on macOS and on Python 3.14+.
+    The :doc:`examples` show the complete pattern.
 
 Output
 ~~~~~~
@@ -84,7 +97,7 @@ Now that you have a Solution object run the following to produce a production sc
                                        start_time=datetime.time(8, 0),
                                        end_time=datetime.time(20, 0))
 
-Below is only a portion of the produced ``Schedule.xlsx``. |br|
+Below is only a portion of a ``Schedule.xlsx`` that was produced this way in 2020. |br|
 To view the full schedule `download it <_static/Schedule.xlsx>`_.
 
 ==========  =================== =================== ==========  =================== ===================

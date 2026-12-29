@@ -142,19 +142,22 @@ class Data(ABC):
 
     def get_setup_time(self, job1_id, job1_task_id, job2_id, job2_task_id):
         """
-        Gets the setup time for scheduling (job2_id, job2_task_id) after (job1_id, job1_task_id).
+        Gets the setup time for scheduling (job1_id, job1_task_id) directly after (job2_id, job2_task_id) on a machine.
+
+        In the sequence dependency matrix the row is the job-task being scheduled and the column is the job-task
+        that ran on the machine before it, so job 1 is the row and job 2 is the column.
 
         :type job1_id: int
-        :param job1_id: job id of job 1
+        :param job1_id: job id of the job-task being scheduled
 
         :type job1_task_id: int
-        :param job1_task_id: task id of job 1
+        :param job1_task_id: task id of the job-task being scheduled
 
         :type job2_id: int
-        :param job2_id: job id of job 2
+        :param job2_id: job id of the previous job-task on the machine, negative if there is none
 
         :type job2_task_id: int
-        :param job2_task_id: task id of job 2
+        :param job2_task_id: task id of the previous job-task on the machine, negative if there is none
 
         :rtype: int
         :return: setup time in minutes
