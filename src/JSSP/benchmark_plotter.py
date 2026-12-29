@@ -7,11 +7,46 @@ import plotly.graph_objs as go
 from jinja2 import Environment, PackageLoader
 from plotly.offline import iplot, plot
 
+from .exception import NoBenchmarkResultsException
 from .util import check_include_plotlyjs
 
 template_env = Environment(loader=PackageLoader('JSSP', 'templates'), autoescape=True)
 
 benchmark_template = 'benchmark.html'
+
+
+def _select_agents(ts_agent_list, ga_agent):
+    """
+    Selects the agents that have benchmark results.
+
+    :type ts_agent_list: [TabuSearchAgent]
+    :param ts_agent_list: list of TabuSearchAgent instances, or None
+
+    :type ga_agent: GeneticAlgorithmAgent
+    :param ga_agent: GeneticAlgorithmAgent instance, or None
+
+    :rtype: ([TabuSearchAgent], GeneticAlgorithmAgent)
+    :returns: the parameters, with None for an algorithm that has no benchmark results
+
+    :raise: NoBenchmarkResultsException if neither algorithm has benchmark results
+    """
+
+    def get_reason_against(agents):
+        # Solver keeps the agent of a genetic algorithm that was interrupted, e.g. by Ctrl-C in a notebook
+        if not agents or any(agent.best_solution is None for agent in agents):
+            return 'has not finished a run'
+        if not all(agent.benchmark for agent in agents):
+            return 'ran with benchmark=False'
+        return None
+
+    ts_reason = get_reason_against(ts_agent_list)
+    ga_reason = get_reason_against(None if ga_agent is None else [ga_agent])
+    if ts_reason and ga_reason:
+        raise NoBenchmarkResultsException(
+            f'There are no benchmark results to show: tabu search {ts_reason}, the genetic algorithm {ga_reason}. '
+            'Run one of them with benchmark=True first.'
+        )
+    return None if ts_reason else ts_agent_list, None if ga_reason else ga_agent
 
 
 def iplot_benchmark_results(ts_agent_list=None, ga_agent=None):
@@ -25,8 +60,12 @@ def iplot_benchmark_results(ts_agent_list=None, ga_agent=None):
     :param ga_agent: GeneticAlgorithmAgent to plot the results for
 
     :returns: None
+
+    :raise: NoBenchmarkResultsException if neither algorithm has benchmark results
     """
-    if ts_agent_list is not None and all(ts_agent.benchmark for ts_agent in ts_agent_list):
+    ts_agent_list, ga_agent = _select_agents(ts_agent_list, ga_agent)
+
+    if ts_agent_list is not None:
         best_makespans_per_ts_agent = []
         iterations_per_ts_agent = []
         for ts_agent in ts_agent_list:
@@ -45,7 +84,7 @@ def iplot_benchmark_results(ts_agent_list=None, ga_agent=None):
         best_solution = min([ts_agent.best_solution for ts_agent in ts_agent_list])
         iplot(best_solution.create_gantt_chart_figure(continuous=True))
 
-    if ga_agent is not None and ga_agent.benchmark:
+    if ga_agent is not None:
         # create traces for plot
         makespans_traces, makespans_layout = _make_ga_traces(ga_agent)
 
@@ -80,14 +119,11 @@ def output_benchmark_results(
 
     :returns: None
 
+    :raise: NoBenchmarkResultsException if neither algorithm has benchmark results
     :raise: ValueError if include_plotlyjs has another value
     """
     check_include_plotlyjs(include_plotlyjs)
-
-    if (ts_agent_list is None or not all(ts_agent.benchmark for ts_agent in ts_agent_list)) and (
-        ga_agent is None or not ga_agent.benchmark
-    ):
-        raise UserWarning('agent arguments were None or were not ran in benchmark mode.')
+    ts_agent_list, ga_agent = _select_agents(ts_agent_list, ga_agent)
 
     if title is None:
         title = 'Benchmark Run {}'.format(datetime.datetime.now().strftime('%Y-%m-%d %H:%M'))
@@ -108,7 +144,7 @@ def output_benchmark_results(
         }
 
     # tabu search results
-    if ts_agent_list is not None and all(ts_agent.benchmark for ts_agent in ts_agent_list):
+    if ts_agent_list is not None:
         _create_ts_plots(ts_agent_list, output_dir, include_plotlyjs)
         ts_result_makespans = []
         ts_initial_makespans = []
@@ -128,7 +164,7 @@ def output_benchmark_results(
         ts_iterations_stats = None
 
     # genetic algorithm results
-    if ga_agent is not None and ga_agent.benchmark:
+    if ga_agent is not None:
         _create_ga_plots(ga_agent, output_dir, include_plotlyjs)
         ga_initial_makespans = [sol.makespan for sol in ga_agent.initial_population]
         ga_result_makespans = [sol.makespan for sol in ga_agent.result_population]

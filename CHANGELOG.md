@@ -26,6 +26,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - `Task` and `Job` have properties instead of getters: `job_id`, `task_id`, `sequence`, `usable_machines`, `pieces`,
   `processing_times` and `job_id`, `tasks`, `number_of_tasks`, `max_sequence`. `Job.max_sequence` can be assigned, the
   others are read-only.
+- `UnsupportedFileTypeException` (a `ValueError`) for an input file that is neither .csv nor .xlsx, and
+  `NoBenchmarkResultsException` (a `RuntimeError`) if there are no benchmark results to show. Both are still a
+  `UserWarning`, which was raised before.
 
 ### Changed
 
@@ -76,6 +79,8 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - CI measures the coverage of the tests, including the Cython code and the code that runs in worker processes, and
   fails below 95%. The new `coverage` extra installs what is needed to measure it locally.
 - The `test` extra installs openpyxl, because reading `.xlsx` instances is tested now.
+- A `selection_size` below 2 raises a `ValueError` instead of an `AssertionError`.
+- An `InfeasibleSolutionException` always has a message that says what makes a solution infeasible.
 
 ### Deprecated
 
@@ -125,6 +130,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - The benchmark report has no empty tabu search section any more if only the genetic algorithm ran with
   `benchmark=True`.
 - The benchmark report did not open in the browser if the name of its folder has a `#` or a `%`.
+- `Solver.iplot_benchmark_results` showed nothing and raised no error if only one algorithm had run, without
+  `benchmark=True`.
+- The benchmark report failed with an `IndexError` after a genetic algorithm with `benchmark=True` was interrupted.
 
 ## 2.2.0 (2026-12-28)
 

@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 
 from ._deprecation import HasDeprecatedGetters, deprecated_getter
+from .exception import UnsupportedFileTypeException
 
 
 class Task(HasDeprecatedGetters):
@@ -417,6 +418,7 @@ def _load_table(source, parameter, columns=()):
     :rtype: (DataFrame, str, int)
     :returns: the data frame, its name and the number of its first row
     :raise: ValueError if the table is empty or a column is missing
+    :raise: UnsupportedFileTypeException if the file is not a csv or xlsx file
     """
     if isinstance(source, pd.DataFrame):
         df, name, first_row = source, f'{parameter} DataFrame', 0  # rows are counted like DataFrame.iloc does
@@ -427,7 +429,9 @@ def _load_table(source, parameter, columns=()):
         elif path.suffix == '.xlsx':
             df = pd.read_excel(path)
         else:
-            raise UserWarning('File extension must either be .csv or .xlsx')
+            raise UnsupportedFileTypeException(
+                f'{parameter} is {source}, expected a .csv or .xlsx file, or a DataFrame'
+            )
         name, first_row = str(source), 2  # rows are counted like a spreadsheet program does, the header is row 1
 
     if len(df) == 0:
@@ -483,6 +487,7 @@ class SpreadsheetData(Data):
 
         :returns: None
         :raise: ValueError if the input breaks one of the rules
+        :raise: UnsupportedFileTypeException if a file has another extension than .csv or .xlsx
         """
         super().__init__()
 

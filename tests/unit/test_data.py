@@ -48,7 +48,7 @@ def test_excel_files_give_the_same_instance_as_csv_files(csv_data, tmp_path):
 
 
 def test_other_file_types_are_refused(tmp_path):
-    with pytest.raises(UserWarning, match='must either be .csv or .xlsx'):
+    with pytest.raises(UserWarning, match='expected a .csv or .xlsx file'):
         data.SpreadsheetData(None, tmp_path / 'machineRunSpeed.ods', tmp_path / 'jobTasks.ods')
 
 

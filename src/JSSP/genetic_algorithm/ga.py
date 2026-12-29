@@ -188,7 +188,8 @@ class GeneticAlgorithmAgent:
 
         See help(GeneticAlgorithmAgent)
         """
-        assert selection_size is not None and 1 < selection_size, 'selection_size must be an integer greater than 1'
+        if selection_size is None or selection_size <= 1:
+            raise ValueError(f'selection_size is {selection_size}, expected an integer greater than 1')
 
         # parameters
         self.runtime = None
