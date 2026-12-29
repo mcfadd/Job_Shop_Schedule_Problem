@@ -11,7 +11,7 @@ FJS Instances with Sequence Dependent Setup Times
 
 jobTasks.csv
 ~~~~~~~~~~~~
-Contains a table of all job-tasks and their sequence numbers, usable machines, and pieces. |br|
+Contains a table of all job-tasks and their sequence numbers, usable machines, and pieces or processing times. |br|
 **Job-tasks need to be in ascending order according to (job_id, task_id)** |br|
 
 === ==== ======== =============== ======
@@ -33,6 +33,24 @@ Job Task Sequence Usable_Machines Pieces
 2   2    1        [1 2 4 6]       12997
 2   3    1        [2 3 4 6]       6134
 === ==== ======== =============== ======
+
+The processing time of a task on a machine is its pieces divided by the machine's run speed. |br|
+If the processing times do not follow that rule, give them in the optional column *Processing_Times*:
+a list with the minutes on each machine in *Usable_Machines*, in the same order.
+In this example task 0 takes 5 minutes on machine 0 and 4 minutes on machine 2:
+
+=== ==== ======== =============== ====== ================
+Job Task Sequence Usable_Machines Pieces Processing_Times
+0   0    0        [0 2]                  [5 4]
+0   1    1        [1]                    [7.5]
+0   2    2        [0 1]           19116
+=== ==== ======== =============== ====== ================
+
+* Where *Processing_Times* is filled in it is used as it is. *Pieces* and the run speeds are ignored for that row, and *Pieces* can be empty.
+* Where it is empty, or if the table does not have the column, *Pieces* is used.
+* A row in which both are empty is an error, and so is a list that does not have one value for each usable machine.
+
+``Data.convert_fjs_to_csv`` writes this column when it converts a ``.fjs`` file to csv files.
 
 machineRunSpeed.csv
 ~~~~~~~~~~~~~~~~~~~

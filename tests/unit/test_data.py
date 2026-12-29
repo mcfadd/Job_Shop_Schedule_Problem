@@ -161,13 +161,10 @@ class TestFJSConversionToCSV(unittest.TestCase):
                 err_msg=f'usable machines matrices are not equal for {fjs_instance}',
             )
 
-            # TODO task_processing_times_matrix will not always be equal because of the way Data.convert_fjs_to_csv is implemented
-            # np.testing.assert_array_equal(task_processing_times_matrix, csv_data.task_processing_times_matrix)
-
-            self.assertEqual(
-                task_processing_times_matrix.shape,
-                csv_data.task_processing_times_matrix.shape,
-                f'task processing times matrices are not same shape for {fjs_instance}',
+            np.testing.assert_array_equal(
+                task_processing_times_matrix,
+                csv_data.task_processing_times_matrix,
+                err_msg=f'task processing times matrices are not equal for {fjs_instance}',
             )
             self.assertEqual(jobs, csv_data.jobs, f'jobs lists are not equal for {fjs_instance}')
             self.assertEqual(
