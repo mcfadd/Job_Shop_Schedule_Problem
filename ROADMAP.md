@@ -49,12 +49,6 @@ whole arrays.
 
 ## 3. Interface and output
 
-### 3.2 Gantt chart readability
-Job colors are evenly spaced hues, which stops being readable beyond roughly a dozen jobs, and bars are not
-labeled. Options: label bars with job and task where they are wide enough, show details on hover, optionally
-highlight one job.
-- Done when: a chart of `data/setup_times_example` (50 jobs) is readable at README size; include before and after images.
-
 ### 3.3 Command line interface
 Solving an instance needs a Python script with a `__main__` guard. A small `jssp` command
 (`jssp solve instance.fjs --tabu-search --time 30 --gantt out.html`) would make the package usable in one line.
