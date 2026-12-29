@@ -1,8 +1,9 @@
 import shutil
+from pathlib import Path
 
 import pytest
 
-from JSSP import Solver
+from JSSP import Solver, benchmark_plotter
 
 
 @pytest.fixture
@@ -48,3 +49,16 @@ def test_output_benchmark_results(solver, tmp_path, ga_options, ts_options):
 
     assert output_dir.exists()
     shutil.rmtree(output_dir)  # fails on Windows if the package left a file open
+
+
+def test_report_opens_in_the_browser_unless_told_otherwise(benchmark_solver, tmp_path, monkeypatch):
+    opened = []
+    monkeypatch.setattr(benchmark_plotter.webbrowser, 'open', opened.append)
+
+    benchmark_solver.output_benchmark_results(tmp_path / 'benchmark', title='Two short runs')
+
+    (url,) = opened
+    assert url.startswith('file://')
+    report = Path(url.removeprefix('file://'))
+    assert report == (tmp_path / 'benchmark' / 'index.html').resolve()
+    assert '<title>Two short runs</title>' in report.read_text()

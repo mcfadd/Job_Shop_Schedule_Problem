@@ -48,7 +48,7 @@ dependencies = [
 # pandas needs openpyxl to read the .xlsx inputs that SpreadsheetData accepts
 excel = ["openpyxl>=3.1"]
 # the suites run in parallel (pytest-xdist) and in random order (pytest-randomly)
-test = ["pytest>=8", "pytest-xdist>=3.5", "pytest-randomly>=3.15"]
+test = ["JSSP[excel]", "pytest>=8", "pytest-xdist>=3.5", "pytest-randomly>=3.15"]
 docs = ["sphinx>=7", "sphinx-rtd-theme>=2"]
 # static image export for benchmarks/make_report.py (kaleido drives a local Chrome)
 benchmark = ["kaleido>=1"]
