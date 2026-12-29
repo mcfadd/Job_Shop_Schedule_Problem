@@ -1,6 +1,8 @@
 """
 Compares the .pyi files with the compiled modules that they describe. mypy believes the .pyi files, it never sees the
 modules, so nobody would notice that one of them is out of date.
+
+Only names and default values are compared, and not those of a constructor: a compiled class has no signature.
 """
 
 import ast
