@@ -7,6 +7,7 @@ import pickle
 import pydoc
 import re
 import warnings
+from unittest.mock import Mock
 
 import pytest
 
@@ -137,6 +138,32 @@ def test_subclass_of_a_subclass_that_overrides_an_old_getter():
 
     assert make_task(Reversed).usable_machines == [4, 8]
     assert make_task(Reversed).get_usable_machines() == [4, 8]
+
+
+def test_mixin_that_overrides_an_old_getter():
+    class Later:
+        def get_sequence(self):
+            return self._sequence + 1
+
+    with pytest.warns(DeprecationWarning, match='LaterTask overrides get_sequence') as record:
+
+        class LaterTask(Later, Task):
+            pass
+
+    assert record[0].filename == __file__
+    assert make_task(LaterTask).sequence == make_task(LaterTask).get_sequence() == 3
+
+    # neither a subclass that overrides nothing nor a mock in the class gives another warning
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+
+        class WithMock(LaterTask):
+            logger = Mock()
+
+        class Subclass(WithMock):
+            pass
+
+    assert make_task(Subclass).sequence == 3
 
 
 def test_search_uses_an_overridden_old_getter():

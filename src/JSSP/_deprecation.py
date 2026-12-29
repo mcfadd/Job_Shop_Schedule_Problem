@@ -44,15 +44,21 @@ class HasDeprecatedGetters:
 
     def __init_subclass__(cls, **kwargs):
         super().__init_subclass__(**kwargs)
-        own = vars(cls)
+
+        def find(name):
+            # position of the class that has the attribute, which can also be a mixin
+            return next(i for i, base in enumerate(cls.__mro__) if name in vars(base))
+
         for base in cls.__mro__[1:]:
             for old_name, method in vars(base).items():
                 name = getattr(method, 'replaced_by', None)
-                if name is not None and old_name in own and name not in own:
+                # a mock has every attribute, but this one is not a string
+                if isinstance(name, str) and find(old_name) < find(name):
                     warnings.warn(
                         f'{cls.__qualname__} overrides {old_name}(), which is deprecated, override the property {name}',
                         DeprecationWarning,
                         stacklevel=2,
                     )
+                    override = vars(cls.__mro__[find(old_name)])[old_name]
                     # the setter stays, if there is one
-                    setattr(cls, name, vars(base)[name].getter(own[old_name]))
+                    setattr(cls, name, vars(base)[name].getter(override))
