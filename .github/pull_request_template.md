@@ -7,8 +7,8 @@
 <!-- Commands you ran and what they showed. Name the platform and Python version. -->
 
 - [ ] `ruff check .` and `ruff format --check .`
-- [ ] `pytest tests/unit_tests`
-- [ ] `pytest tests/functional_tests`
+- [ ] `pytest tests/unit`
+- [ ] `pytest tests/functional`
 - [ ] `python tools/check_examples.py` (if README, docs, notebooks or a public signature changed)
 - [ ] docs build (if docstrings or `docs/` changed)
 

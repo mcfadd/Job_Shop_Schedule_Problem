@@ -9,9 +9,9 @@ project_root = Path(__file__).parent.parent
 tmp_dir = Path(tempfile.mkdtemp())
 
 csv_data = data.SpreadsheetData(
-    project_root / 'data/given_data/sequenceDependencyMatrix.csv',
-    project_root / 'data/given_data/machineRunSpeed.csv',
-    project_root / 'data/given_data/jobTasks.csv',
+    project_root / 'data/setup_times_example/sequenceDependencyMatrix.csv',
+    project_root / 'data/setup_times_example/machineRunSpeed.csv',
+    project_root / 'data/setup_times_example/jobTasks.csv',
 )
 
 csv_data_solution_factory = SolutionFactory(csv_data)

@@ -61,7 +61,7 @@ jobs:
           mkdir sdist-test
           cp -r tests data benchmarks sdist-test/
           cd sdist-test
-          python -m pytest tests/unit_tests
+          python -m pytest tests/unit
 
       - uses: actions/upload-artifact@v7
         with:

@@ -12,7 +12,7 @@ Every item says how to tell that it is done. "Evidence" is what was observed whe
 `Solution.get_operation_list_for_machine(..., continuous=False)` is meant to keep operations between
 `start_time` and `end_time` and move to the next day otherwise. It calls `datetime.replace(...)` and throws the
 result away, so the reset to the start of the next day never happens.
-- Evidence: for a random solution of `data/given_data` with an 08:00 to 20:00 day, 125 of 222 operations started
+- Evidence: for a random solution of `data/setup_times_example` with an 08:00 to 20:00 day, 125 of 222 operations started
   or ended outside those hours.
 - Affects `create_schedule_xlsx_file`, `create_gantt_chart_html_file` and `iplot_gantt_chart` whenever
   `continuous=False`, which is their default.
@@ -24,7 +24,7 @@ result away, so the reset to the start of the next day never happens.
 The converter writes one `Pieces` value per task (the time on the first listed machine) and gives every machine
 speed 1, so every machine ends up with the same processing time for a task.
 - Evidence: converting `Brandimarte_Mk01.fjs` and reading the csv files back changes 52 of the 115 real
-  task-machine processing times. `tests/unit_tests/test_data.py` has a TODO that skips exactly this comparison.
+  task-machine processing times. `tests/unit/test_data.py` has a TODO that skips exactly this comparison.
 - The csv format (pieces divided by machine speed) cannot represent arbitrary per-machine times. Either make the
   converter refuse instances it cannot represent, or extend the csv format. Do not silently produce a different instance.
 - Done when: the commented-out `assert_array_equal` on `task_processing_times_matrix` in `test_data.py` is enabled
@@ -101,7 +101,7 @@ returns the plotly figure (the private `make_gantt_chart_figure` already builds 
 Job colors are evenly spaced hues, which stops being readable beyond roughly a dozen jobs, and bars are not
 labeled. Options: label bars with job and task where they are wide enough, show details on hover, optionally
 highlight one job.
-- Done when: a chart of `data/given_data` (50 jobs) is readable at README size; include before and after images.
+- Done when: a chart of `data/setup_times_example` (50 jobs) is readable at README size; include before and after images.
 
 ### 3.3 Command line interface
 Solving an instance needs a Python script with a `__main__` guard. A small `jssp` command

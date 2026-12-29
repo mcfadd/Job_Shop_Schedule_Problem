@@ -10,9 +10,9 @@ from tests.util import get_files_with_suffix, project_root, rm_tree, tmp_dir
 class TestData(unittest.TestCase):
     def test_create_spreadsheet_data_path(self):
         csv_data = data.SpreadsheetData(
-            project_root / 'data/given_data/sequenceDependencyMatrix.csv',
-            project_root / 'data/given_data/machineRunSpeed.csv',
-            project_root / 'data/given_data/jobTasks.csv',
+            project_root / 'data/setup_times_example/sequenceDependencyMatrix.csv',
+            project_root / 'data/setup_times_example/machineRunSpeed.csv',
+            project_root / 'data/setup_times_example/jobTasks.csv',
         )
 
         self.assertIsNotNone(csv_data.sequence_dependency_matrix)
@@ -29,9 +29,9 @@ class TestData(unittest.TestCase):
 
     def test_create_spreadsheet_data_str(self):
         csv_data = data.SpreadsheetData(
-            str(project_root / 'data/given_data/sequenceDependencyMatrix.csv'),
-            str(project_root / 'data/given_data/machineRunSpeed.csv'),
-            str(project_root / 'data/given_data/jobTasks.csv'),
+            str(project_root / 'data/setup_times_example/sequenceDependencyMatrix.csv'),
+            str(project_root / 'data/setup_times_example/machineRunSpeed.csv'),
+            str(project_root / 'data/setup_times_example/jobTasks.csv'),
         )
 
         self.assertIsNotNone(csv_data.sequence_dependency_matrix)
@@ -47,9 +47,9 @@ class TestData(unittest.TestCase):
         self.assertIsNotNone(csv_data.max_tasks_for_a_job)
 
     def test_create_spreadsheet_data_df(self):
-        seq_dep_df = pd.read_csv(project_root / 'data/given_data/sequenceDependencyMatrix.csv')
-        machine_df = pd.read_csv(project_root / 'data/given_data/machineRunSpeed.csv')
-        jobs_df = pd.read_csv(project_root / 'data/given_data/jobTasks.csv')
+        seq_dep_df = pd.read_csv(project_root / 'data/setup_times_example/sequenceDependencyMatrix.csv')
+        machine_df = pd.read_csv(project_root / 'data/setup_times_example/machineRunSpeed.csv')
+        jobs_df = pd.read_csv(project_root / 'data/setup_times_example/jobTasks.csv')
 
         csv_data = data.SpreadsheetData(seq_dep_df, machine_df, jobs_df)
 
@@ -67,8 +67,8 @@ class TestData(unittest.TestCase):
 
     def test_create_spreadsheet_data_no_seq_dep(self):
         seq_dep_df = None
-        machine_df = pd.read_csv(project_root / 'data/given_data/machineRunSpeed.csv')
-        jobs_df = pd.read_csv(project_root / 'data/given_data/jobTasks.csv')
+        machine_df = pd.read_csv(project_root / 'data/setup_times_example/machineRunSpeed.csv')
+        jobs_df = pd.read_csv(project_root / 'data/setup_times_example/jobTasks.csv')
 
         csv_data = data.SpreadsheetData(seq_dep_df, machine_df, jobs_df)
 

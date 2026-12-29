@@ -56,10 +56,10 @@ jobs:
         run: python -m pip install -e ".[test]"
 
       - name: Unit tests
-        run: python -m pytest tests/unit_tests
+        run: python -m pytest tests/unit
 
       - name: Functional tests
-        run: python -m pytest tests/functional_tests
+        run: python -m pytest tests/functional
 
   minimum-dependencies:
     # Proves the lower bounds declared in pyproject.toml are real: installs the oldest

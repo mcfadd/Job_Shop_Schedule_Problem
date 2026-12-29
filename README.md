@@ -106,11 +106,11 @@ jupyter lab examples
 
 **Important Note**
 
-Job-Tasks in [jobTasks.csv](https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/given_data/jobTasks.csv) and [sequenceDependencyMatrix.csv](https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/given_data/sequenceDependencyMatrix.csv) need to be in ascending order according to (job_id, task_id).  
+Job-Tasks in [jobTasks.csv](https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/setup_times_example/jobTasks.csv) and [sequenceDependencyMatrix.csv](https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/setup_times_example/sequenceDependencyMatrix.csv) need to be in ascending order according to (job_id, task_id).  
 
 ### Example
 
-The following example minimally demonstrates how to run parallel tabu search to find a solution to the problem instance in [data/given_data](https://github.com/mcfadd/Job_Shop_Schedule_Problem/tree/master/data/given_data).
+The following example minimally demonstrates how to run parallel tabu search to find a solution to the problem instance in [data/setup_times_example](https://github.com/mcfadd/Job_Shop_Schedule_Problem/tree/master/data/setup_times_example).
 
 ```python
 from JSSP.data import SpreadsheetData
@@ -120,9 +120,9 @@ from JSSP.solver import Solver
 def main():
     # initialize data
     data = SpreadsheetData(
-        'data/given_data/sequenceDependencyMatrix.csv',
-        'data/given_data/machineRunSpeed.csv',
-        'data/given_data/jobTasks.csv',
+        'data/setup_times_example/sequenceDependencyMatrix.csv',
+        'data/setup_times_example/machineRunSpeed.csv',
+        'data/setup_times_example/jobTasks.csv',
     )
 
     # run parallel Tabu Search

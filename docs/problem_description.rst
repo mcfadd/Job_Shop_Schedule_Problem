@@ -63,7 +63,7 @@ The solution is infeasible because job 0, task 1 with sequence # = 1 is
 scheduled on machine 0 before job 0, task 0 with sequence # = 0.
 
 .. _`https://en.wikipedia.org/wiki/Job_shop_scheduling`: https://en.wikipedia.org/wiki/Job_shop_scheduling
-.. _sequenceDependencyMatrix.csv: https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/given_data/sequenceDependencyMatrix.csv
+.. _sequenceDependencyMatrix.csv: https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/setup_times_example/sequenceDependencyMatrix.csv
 
 .. |br| raw:: html
 
