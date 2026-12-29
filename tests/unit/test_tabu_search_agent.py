@@ -99,7 +99,8 @@ def test_parameter_out_of_range(mk01, initial_solution, parameters):
 def test_number_of_solutions_out_of_range(mk01, initial_solution, number):
     with pytest.raises(ValueError, match='num_solutions_to_find'):
         TabuSearchAgent(1, False, initial_solution, num_solutions_to_find=number)
-    with pytest.raises(ValueError, match='num_solutions_to_find'):
+    # the message has the name of the parameter of Solver as well
+    with pytest.raises(ValueError, match='num_solutions_per_process'):
         Solver(mk01).tabu_search_iter(1, num_solutions_per_process=number)
 
 

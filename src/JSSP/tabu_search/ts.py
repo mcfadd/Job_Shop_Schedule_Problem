@@ -49,7 +49,7 @@ def _check_parameters(
     :raise: ValueError if a size is not a whole number or too small, or the probability is not in [0, 1]
     """
     for name, value, minimum in (
-        ('num_solutions_to_find', num_solutions_to_find, 1),
+        ('num_solutions_to_find (num_solutions_per_process of Solver)', num_solutions_to_find, 1),
         ('tabu_list_size', tabu_list_size, 0),
         ('neighborhood_size', neighborhood_size, 1),
         ('reset_threshold', reset_threshold, 0),
@@ -72,14 +72,15 @@ class TabuSearchAgent:
     the operations of one critical path, a longest chain of operations that wait for each other, out of the schedule
     one at a time and looks where else it could go: on its own machine, and with probability_change_machine on each
     of its other machines. Of these moves it makes the one that leaves the shortest chain through the operation, also
-    if the schedule gets longer. An operation that left a machine may not go back to it for a number of iterations,
-    which is what keeps the search from undoing its moves (the tabu rule).
+    if the schedule gets longer. An operation that was taken out may not be put on the machine that it was on for a
+    number of iterations, neither at its old place nor at another one, which is what keeps the search from undoing its
+    moves (the tabu rule).
 
     A move is valued from the start and end times of the schedule without the operation, not by building the
     schedule again. The neighborhood and the tabu rule follow Mastrolilli and Gambardella, "Effective neighbourhood
-    functions for the flexible job shop problem", Journal of Scheduling 3(1), 2000. How a move is valued, how long it
-    is tabu, and the handling of setup times, forbidden pairs and tasks that share a sequence number are JSSP's own,
-    see JSSP/tabu_search/_critical_path.pyx.
+    functions for the flexible job shop problem", Journal of Scheduling 3(1), 2000, as later works describe them. How a
+    move is valued, how long it is tabu, and the handling of setup times, forbidden pairs and tasks that share a
+    sequence number are JSSP's own, see JSSP/tabu_search/_critical_path.pyx.
 
     The search draws its random numbers from a generator of its own, which is made from the seed when the search
     starts. With the same seed, a search that is bounded by iterations finds the same solutions again; it never looks
@@ -115,7 +116,8 @@ class TabuSearchAgent:
 
     :type tabu_list_size: int
     :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a machine
-        that it left. While the search does not improve the tenure is two and three times as long, see reset_threshold.
+        that it was taken from. While the search does not improve the tenure is two and three times as long, see
+        reset_threshold.
 
     :type neighborhood_size: int
     :param neighborhood_size: most evaluations in an iteration. Taking an operation of the critical path out of the
@@ -127,7 +129,8 @@ class TabuSearchAgent:
 
     :type probability_change_machine: float
     :param probability_change_machine: probability that another machine of an operation is looked at when the
-        operation is taken out, must be in range [0, 1]. Its own machine always is.
+        operation is taken out, must be in range [0, 1]. Its own machine always is. With 0 every operation stays on
+        its machine.
 
     :type reset_threshold: int
     :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows from

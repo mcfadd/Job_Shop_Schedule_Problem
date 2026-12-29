@@ -89,13 +89,14 @@ Next, run the optimization algorithm:
 **Note:** See the :mod:`JSSP.solver` module for more optimization functions and parameter options.
 
 Every iteration of tabu search takes the operations of one critical path, a longest chain of operations that wait for each
-other, out of the schedule one at a time, and puts one of them where it shortens that chain most: on the same machine or
-on another one that it can use. The parameters:
+other, out of the schedule one at a time, and looks where else they could go: on the same machine or on another one that
+they can use. It makes the move that leaves the shortest chain through the moved operation, also if the schedule gets
+longer. The parameters:
 
 ``tabu_list_size``
-    The tabu tenure: the number of iterations for which an operation may not be put back on a machine that it left.
-    This is what keeps the search from undoing its moves. The default is 20. Much longer tenures leave small instances
-    without moves that are allowed.
+    The tabu tenure: the number of iterations for which an operation may not be put back on a machine that it was taken
+    from, neither at its old place nor at another one. This is what keeps the search from undoing its moves. The default
+    is 20. Much longer tenures leave small instances without moves that are allowed.
 
 ``neighborhood_size``
     The most evaluations in an iteration. Taking an operation out of the schedule is one evaluation, every position that
