@@ -5,6 +5,8 @@ It only calls the public API. JSSP with everything it needs takes seconds to imp
 they use when they are called, and ``--help`` or a mistyped option is answered at once.
 """
 
+from __future__ import annotations
+
 import argparse
 import contextlib
 import datetime
@@ -15,6 +17,14 @@ import os
 import signal
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING, Any, NoReturn
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Sequence
+    from types import FrameType
+
+    from .data import Data
+    from .solution import Solution
 
 # the files that Data.convert_fjs_to_csv writes, in the order in which SpreadsheetData takes them
 _CSV_FILES = ('sequenceDependencyMatrix.csv', 'machineRunSpeed.csv', 'jobTasks.csv')
@@ -45,7 +55,7 @@ class _ArgumentParser(argparse.ArgumentParser):
     Parser with error messages of one line. The usage of argparse would hide them under a list of all options.
     """
 
-    def error(self, message):
+    def error(self, message: str) -> NoReturn:
         self.exit(2, f'{self.prog}: error: {message} (see {self.prog} --help)\n')
 
 
@@ -54,12 +64,18 @@ class _VersionAction(argparse.Action):
     Prints the version. Unlike the one of argparse it looks the version up when it is needed, which takes a while.
     """
 
-    def __call__(self, parser, namespace, values, option_string=None):
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: str | Sequence[Any] | None,
+        option_string: str | None = None,
+    ) -> NoReturn:
         print(f'jssp {_get_version()}')
         parser.exit()
 
 
-def _get_version():
+def _get_version() -> str:
     from importlib.metadata import version
 
     return version('JSSP')
@@ -68,7 +84,7 @@ def _get_version():
 # The types of the arguments. argparse makes an ArgumentTypeError an error message that names the option.
 
 
-def _seconds(text):
+def _seconds(text: str) -> float:
     try:
         seconds = float(text)
     except ValueError:
@@ -78,8 +94,9 @@ def _seconds(text):
     return seconds
 
 
-def _integer(minimum):
-    def convert(text):
+def _integer(minimum: int) -> Callable[[str], int]:
+    def convert(text: str) -> int:
+        number: int | None
         try:
             number = int(text)
         except ValueError:
@@ -91,10 +108,10 @@ def _integer(minimum):
     return convert
 
 
-def _file(suffix, or_stdout=False):
+def _file(suffix: str, or_stdout: bool = False) -> Callable[[str], Path | str]:
     # The functions that write the files replace another extension without saying so. Being strict also rules out that an
     # output overwrites the instance or another output.
-    def convert(text):
+    def convert(text: str) -> Path | str:
         if or_stdout and text == '-':
             return text
         path = Path(text)
@@ -106,14 +123,14 @@ def _file(suffix, or_stdout=False):
     return convert
 
 
-def _date(text):
+def _date(text: str) -> datetime.date:
     try:
         return datetime.date.fromisoformat(text)
     except ValueError:
         raise argparse.ArgumentTypeError(f'expected a date like 2027-01-04, not {text}') from None
 
 
-def _working_hours(text):
+def _working_hours(text: str) -> tuple[datetime.time, datetime.time]:
     try:
         start, end = (datetime.datetime.strptime(time, '%H:%M').time() for time in text.split('-'))
     except ValueError:
@@ -121,7 +138,7 @@ def _working_hours(text):
     return start, end
 
 
-def _get_parser():
+def _get_parser() -> argparse.ArgumentParser:
     """
     Gets the parser of the command line.
 
@@ -230,7 +247,7 @@ def _get_parser():
     return parser
 
 
-def _get_message(exception):
+def _get_message(exception: Exception) -> str:
     """
     Gets a message for the user from an exception, without a line break and an error number.
     """
@@ -239,11 +256,11 @@ def _get_message(exception):
     return ' '.join(str(exception).splitlines())
 
 
-def _print_error(message):
+def _print_error(message: str | Exception) -> None:
     print(f'jssp: error: {message}', file=sys.stderr)
 
 
-def _print_result(text):
+def _print_result(text: str) -> None:
     """
     Prints to stdout.
 
@@ -257,7 +274,7 @@ def _print_result(text):
         raise _CommandError(f'cannot write to stdout: {e.strerror}') from e
 
 
-def _read_instance(path, quiet):
+def _read_instance(path: Path, quiet: bool) -> Data:
     """
     Reads the instance.
 
@@ -294,7 +311,7 @@ def _read_instance(path, quiet):
     return data
 
 
-def _check_writable(path):
+def _check_writable(path: Path) -> None:
     """
     Checks that a file can be written, because after a long search is a bad time to find out that it cannot.
 
@@ -312,7 +329,7 @@ def _check_writable(path):
         raise _CommandError(f'cannot write {path}: {e.strerror}') from e
 
 
-def _search(data, args, seed):
+def _search(data: Data, args: argparse.Namespace, seed: int) -> tuple[Solution, int]:
     """
     Runs the algorithm. All parameters that have no option are left to the defaults of the solver.
 
@@ -323,7 +340,7 @@ def _search(data, args, seed):
     from .solver import Solver
 
     solver = Solver(data)
-    parameters = {'seed': seed}
+    parameters: dict[str, Any] = {'seed': seed}
     if args.processes is not None:
         parameters['num_processes'] = args.processes
     if args.iterations is None:
@@ -348,7 +365,7 @@ def _search(data, args, seed):
         raise _CommandError(_get_message(e)) from e
 
 
-def _get_json(solution, args, seed, processes):
+def _get_json(solution: Solution, args: argparse.Namespace, seed: int, processes: int) -> str:
     """
     Gets the result as JSON text.
 
@@ -391,7 +408,7 @@ def _get_json(solution, args, seed, processes):
     return json.dumps(result, indent=2)
 
 
-def _solve(args):
+def _solve(args: argparse.Namespace) -> int:
     """
     Runs ``jssp solve``.
     """
@@ -439,18 +456,20 @@ def _solve(args):
     return exit_code
 
 
-def _get_outputs(solution, args, seed, processes):
+def _get_outputs(
+    solution: Solution, args: argparse.Namespace, seed: int, processes: int
+) -> list[tuple[str, Path | str, Callable[[], None]]]:
     """
     Gets what has to be written.
 
     :rtype: [(str, Path | str, function)]
     :returns: for each output what it is, where it goes and the function that writes it
     """
-    calendar = {'start_date': args.start_date, 'continuous': args.working_hours is None}
+    calendar: dict[str, Any] = {'start_date': args.start_date, 'continuous': args.working_hours is None}
     if args.working_hours is not None:
         calendar['start_time'], calendar['end_time'] = args.working_hours
 
-    def write_gantt_chart():
+    def write_gantt_chart() -> None:
         solution.create_gantt_chart_html_file(
             args.gantt,
             title=args.instance.resolve().name,
@@ -458,7 +477,7 @@ def _get_outputs(solution, args, seed, processes):
             **calendar,
         )
 
-    def write_json():
+    def write_json() -> None:
         text = _get_json(solution, args, seed, processes)
         if args.json == '-':
             _print_result(text)
@@ -473,7 +492,7 @@ def _get_outputs(solution, args, seed, processes):
     return [output for output in outputs if output[1] is not None]
 
 
-def _convert(args):
+def _convert(args: argparse.Namespace) -> int:
     """
     Runs ``jssp convert``.
     """
@@ -494,7 +513,7 @@ def _convert(args):
     return 0
 
 
-def _stop(signal_number, _):
+def _stop(signal_number: int, _: FrameType | None) -> NoReturn:
     """
     Handles Ctrl-C and SIGTERM: kills the worker processes and exits.
 
@@ -510,7 +529,7 @@ def _stop(signal_number, _):
     os._exit(128 + signal_number)
 
 
-def main(argv=None):
+def main(argv: Sequence[str] | None = None) -> int:
     """
     Runs the command line interface.
 
@@ -528,10 +547,11 @@ def main(argv=None):
             setattr(sys, name, open(os.devnull, 'w'))
     args = _get_parser().parse_args(argv)
     # a file name with a character that stdout cannot show is no reason to fail
-    sys.stdout.reconfigure(errors='backslashreplace')
+    sys.stdout.reconfigure(errors='backslashreplace')  # type: ignore[union-attr]
 
     try:
-        return args.run(args)
+        exit_code: int = args.run(args)
+        return exit_code
     except _CommandError as e:
         _print_error(e)
         return 1

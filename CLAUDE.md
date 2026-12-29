@@ -61,6 +61,8 @@ src/JSSP/
   _cli.py, __main__.py       the command `jssp` (`python -m JSSP`), a thin layer over the public API
   data.py                    instance data: SpreadsheetData (csv/xlsx, with setup times), FJSData (.fjs files)
   _rng.pyx, _rng.pxd         Rng, the random number generator of a search; the .pxd has the C helpers for the other .pyx files
+  _types.py                  names for types that several modules use in their signatures, e.g. Seed
+  *.pyi                      signatures of the compiled modules for mypy, which cannot read .pyx files
   solver.py                  Solver, the public entry point: tabu_search_*, genetic_algorithm_*, benchmark output
   solution/solution.py       Solution: an operation list plus its makespan; schedule and Gantt chart methods
   solution/_makespan.pyx     makespan evaluation and feasibility check; the hot path of the genetic algorithm
@@ -132,6 +134,13 @@ tools/check_examples.py      runs the scripts, `jssp` commands and notebooks of 
 - **Generated text.** The block between `<!-- benchmark:start -->` and `<!-- benchmark:end -->` in `README.md`
   and all of `benchmarks/results/brandimarte.md` are written by `benchmarks/make_report.py`. Edit the script or
   re-run it; CI fails if they drift from `benchmarks/results/brandimarte.json`.
+- **Annotations are half done.** mypy checks `src/JSSP` in strict mode, except the modules that `[tool.mypy]` in
+  `pyproject.toml` lists as not annotated yet. New code is annotated, and nothing is added to that list. An annotation
+  says what the code really takes and returns: ids that come from a matrix are numpy integers, for which `_types.py` has
+  `AnyInt`. The signature has the types, so the docstring does not repeat them in `:type:` lines; Sphinx shows both
+  together. Annotate an attribute in `__init__` if a parameter has the same name: from the body of the class Sphinx would
+  take its type for the parameter. After a change of a `.pyx` signature change the `.pyi` file next to it.
+  mypy checks for the Python version that it runs with, and CI uses 3.11.
 - **Notebooks carry no outputs.** Clear them before committing.
 - **Windows and macOS are first-class.** No file names that differ only in case, no POSIX-only calls.
 - **The command line is a thin layer.** `_cli.py` passes on what the user set and leaves the rest to the defaults of

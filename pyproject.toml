@@ -137,6 +137,8 @@ files = ["src/JSSP"]
 # numpy 2.6 even the sum of two integers was an error.
 strict = true
 enable_error_code = ["ignore-without-code"]
+# the command line calls Solver, which is on the list of modules without annotations below
+untyped_calls_exclude = ["JSSP.solver"]
 
 [[tool.mypy.overrides]]
 # These packages have no types, everything that comes from them is Any. pandas has none either, hence pandas-stubs.
@@ -145,13 +147,10 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 # These modules have no annotations yet. To have one checked, annotate it and take it out of the list. If it imports a
-# compiled module, that one needs a .pyi file. When the list is empty, delete this section and add the empty file
-# src/JSSP/py.typed, which makes the type checkers of other projects use the annotations. It is not there yet, because
-# Solver would be without types for them.
+# compiled module, that one needs a .pyi file. When the list is empty, delete this section and untyped_calls_exclude, and
+# add the empty file src/JSSP/py.typed, which makes the type checkers of other projects use the annotations. It is not
+# there yet, because Solver would be without types for them.
 module = [
-    "JSSP",
-    "JSSP.__main__",
-    "JSSP._cli",
     "JSSP.genetic_algorithm.*",
     "JSSP.solver",
     "JSSP.tabu_search.*",
