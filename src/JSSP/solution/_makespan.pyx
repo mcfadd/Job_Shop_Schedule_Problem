@@ -9,7 +9,7 @@ from libc.string cimport memset
 @cython.wraparound(False)
 @cython.nonecheck(False)
 @cython.cdivision(True)
-cpdef double[::1] compute_machine_makespans(int[:, ::1] operation_2d_array,
+cpdef double[::1] compute_machine_makespans(const int[:, ::1] operation_2d_array,
                                             const double[:, ::1] task_processing_times_matrix,
                                             const int[:, ::1] sequence_dependency_matrix,
                                             const int[:, ::1] job_task_index_matrix):

@@ -8,6 +8,9 @@ from ._schedule_creator import create_gantt_chart, create_schedule_xlsx_file, ma
 
 _ONE_DAY = datetime.timedelta(days=1)
 
+# type of the operations, the one that the compiled code takes
+_INTC = np.dtype(np.intc)
+
 
 class Operation:
     """
@@ -70,6 +73,11 @@ class Solution:
     a 1d nparray memory view of machine makespan times,
     and the makespan time.
 
+    Two Solutions are equal if their operations are: the same rows in the same order. Equal Solutions have the same
+    hash, so Solutions can be put in a set and used as keys of a dict. For that the operations of a Solution do not
+    change after it is made: operation_2d_array is a copy of the array that was handed over, and it is read-only.
+    To get another schedule make another Solution, e.g. from ``solution.operation_2d_array.copy()``.
+
     :type data: Data
     :param data: JSSP instance data
 
@@ -109,11 +117,44 @@ class Solution:
         self.operation_2d_array = operation_2d_array
         self.data = data
 
+    @property
+    def operation_2d_array(self):
+        """
+        The operations of this Solution in scheduling order, a read-only 2d nparray with one row
+        [job_id, task_id, sequence, machine] per operation.
+
+        Assigning another array is possible, as it always was, but it does not compute the makespan again. The Solution
+        keeps a read-only copy of that array too.
+        """
+        return self._operation_2d_array
+
+    @operation_2d_array.setter
+    def operation_2d_array(self, operation_2d_array):
+        if operation_2d_array.dtype != _INTC:
+            # The same numbers in another type have other bytes, and equal Solutions would have different hashes.
+            operation_2d_array = operation_2d_array.astype(_INTC, casting='same_kind')
+
+        if operation_2d_array.flags.writeable or operation_2d_array.base is not None:
+            # Whoever handed the array over can still change it, also if it is a read-only view of an array of theirs.
+            operation_2d_array = operation_2d_array.copy()
+            operation_2d_array.setflags(write=False)
+
+        self._operation_2d_array = operation_2d_array
+        self._hash = None
+
     def __eq__(self, other_solution):
+        if not isinstance(other_solution, Solution):
+            return NotImplemented
         return np.array_equal(self.operation_2d_array, other_solution.operation_2d_array)
 
     def __ne__(self, other_solution):
         return not self == other_solution
+
+    def __hash__(self):
+        # Of the operations only, as __eq__ compares nothing else. They are read-only, so the hash is computed once.
+        if self._hash is None:
+            self._hash = hash(self._operation_2d_array.tobytes())
+        return self._hash
 
     def __lt__(self, other_solution):
         """

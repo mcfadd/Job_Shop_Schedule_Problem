@@ -34,12 +34,6 @@ whole arrays.
 
 ## 3. Interface and output
 
-### 3.5 API conventions
-`Solution` defines `__eq__` but not `__hash__`, so it cannot be put in a set, and there are no type hints anywhere.
-- Changing public names is a breaking change: add the new spelling, keep the old one working with a
-  `DeprecationWarning`, and bump the major version only when the maintainer decides to remove the old names.
-- Done when (per pull request): one convention fixed, old spelling still works, tests for both.
-
 ## 4. Code and test quality
 
 ### 4.3 Type hints and static checking

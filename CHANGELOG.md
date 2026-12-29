@@ -32,6 +32,7 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - The command `jssp` (also `python -m JSSP`). `jssp solve instance.fjs --time 30 --gantt out.html` solves a .fjs file
   or a folder with csv files, and can write a gantt chart, an Excel file and a JSON file. `jssp convert` makes csv
   files of a .fjs file.
+- `Solution` has a hash that agrees with `==`, so solutions can be put in a set and used as keys of a dict.
 
 ### Changed
 
@@ -109,6 +110,10 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - `tabu_list_size`, `neighborhood_size`, `reset_threshold`, `num_solutions_per_process` and `num_solutions_to_find` raise
   a `ValueError` if they are too small or not whole numbers, and so does a `probability_change_machine` outside [0, 1].
 - `SpreadsheetData` raises a `ValueError` for setup times below -1. They used to mean the same as -1, not allowed.
+- `Solution.operation_2d_array` is a read-only copy of the array that the solution is made from. Changing it in place
+  raises `ValueError`; copy it and make a new `Solution` instead. Assigning another array to the attribute still
+  works, it has to have an integer type.
+- Comparing a `Solution` with something that is not one returns `False` instead of raising `AttributeError`.
 
 ### Deprecated
 
