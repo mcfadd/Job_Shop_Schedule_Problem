@@ -1,7 +1,7 @@
-import random
 import statistics
 from enum import Enum, member
 
+from .._rng import Rng
 from ..exception import InfeasibleSolutionException
 from ..solution import SolutionFactory
 from ..util import get_stop_condition
@@ -11,29 +11,39 @@ from ._ga_helpers import crossover
 GA selection functions
 """
 
+# for the selection functions when they are called without a generator, seeded by the operating system
+_default_rng = Rng()
 
-def _tournament_selection(*args):
+
+def _tournament_selection(population, selection_size, rng=None):
     """
     Tournament style selection for the genetic algorithm.
 
-    This function selects args[1] (i.e. selection_size) solutions from the population,
+    This function selects selection_size solutions from the population,
     then removes the best solution out of the selection from the population and returns it.
 
     See https://en.wikipedia.org/wiki/Tournament_selection for more info.
 
-    :param args: list where args[0] is the population of solutions and args[1] is the selection size
+    :type population: [Solution]
+    :param population: population of solutions
+
+    :type selection_size: int
+    :param selection_size: size of the selection group
+
+    :type rng: Rng
+    :param rng: random number generator of the search, None uses one that belongs to this module
 
     :rtype: Solution
     :returns: a Solution from the population
     """
-    selection_indices = random.sample(range(len(args[0])), args[1])
-    selection_group = sorted([index for index in selection_indices], key=lambda index: args[0][index].makespan)
+    selection_indices = (_default_rng if rng is None else rng).sample(len(population), selection_size)
+    selection_group = sorted(selection_indices, key=lambda index: population[index].makespan)
 
-    parent = args[0].pop(selection_group[0])
+    parent = population.pop(selection_group[0])
     return parent
 
 
-def _fitness_proportionate_selection(*args):
+def _fitness_proportionate_selection(population, selection_size=None, rng=None):
     """
     Fitness proportionate selection for the genetic algorithm (also called roulette wheel selection).
 
@@ -42,33 +52,47 @@ def _fitness_proportionate_selection(*args):
 
     See https://en.wikipedia.org/wiki/Fitness_proportionate_selection for more info.
 
-    :param args: list where args[0] is the population
+    :type population: [Solution]
+    :param population: population of solutions
+
+    :type selection_size: int
+    :param selection_size: not used
+
+    :type rng: Rng
+    :param rng: random number generator of the search, None uses one that belongs to this module
 
     :rtype: Solution
     :returns: a Solution from the population
     """
-    fitness_sum = sum(sol.makespan for sol in args[0])
-    s = random.uniform(0, fitness_sum)
+    fitness_sum = sum(sol.makespan for sol in population)
+    s = fitness_sum * (_default_rng if rng is None else rng).random()
     partial_sum = 0
-    for sol in args[0]:
+    for sol in population:
         partial_sum += sol.makespan
         if partial_sum >= s:
-            args[0].remove(sol)
+            population.remove(sol)
             return sol
 
 
-def _random_selection(*args):
+def _random_selection(population, selection_size=None, rng=None):
     """
     Random selection for the genetic algorithm.
 
     This function randomly removes a solution from the population and returns it.
 
-    :param args: list where args[0] is the population
+    :type population: [Solution]
+    :param population: population of solutions
+
+    :type selection_size: int
+    :param selection_size: not used
+
+    :type rng: Rng
+    :param rng: random number generator of the search, None uses one that belongs to this module
 
     :rtype: Solution
     :returns: a solution from the population
     """
-    return args[0].pop(random.randrange(0, len(args[0])))
+    return population.pop((_default_rng if rng is None else rng).below(len(population)))
 
 
 class GASelectionEnum(Enum):
@@ -78,6 +102,10 @@ class GASelectionEnum(Enum):
     A member can be called like a function: ``GASelectionEnum.TOURNAMENT(population, selection_size)`` removes a
     solution from the list ``population`` and returns it. The genetic algorithm also accepts any other callable that
     does this in place of a member.
+
+    The genetic algorithm calls a member with a third argument, the random number generator of the search, so that a
+    search with a seed can be repeated. Another callable gets the two arguments above. If it makes random choices it
+    has to bring its own generator, and the search can be repeated only if that one starts from the same state.
     """
 
     # member() is needed because a plain function in an Enum body becomes a method instead of a member.
@@ -94,8 +122,8 @@ class GASelectionEnum(Enum):
     #: Random selection. Every solution is equally likely to be selected.
     RANDOM = member(_random_selection)
 
-    def __call__(self, *args):
-        return self.value(*args)
+    def __call__(self, *args, **kwargs):
+        return self.value(*args, **kwargs)
 
     @property
     def __name__(self):
@@ -136,6 +164,10 @@ class GeneticAlgorithmAgent:
 
     :type benchmark: bool
     :param benchmark: if true benchmark data is gathered
+
+    :type seed: None | int | [int] | numpy.random.SeedSequence
+    :param seed: seed of the random number generator, None takes entropy from the operating system for every start.
+        With the same seed, a search that is bounded by iterations finds the same solutions again.
     """
 
     def __init__(
@@ -147,6 +179,7 @@ class GeneticAlgorithmAgent:
         mutation_probability=0.8,
         selection_size=2,
         benchmark=False,
+        seed=None,
     ):
         """
         Initializes an instance of GeneticAlgorithmAgent.
@@ -170,6 +203,7 @@ class GeneticAlgorithmAgent:
         self.mutation_probability = mutation_probability
         self.selection_size = selection_size
         self.benchmark = benchmark
+        self.seed = seed
 
         # results
         self.result_population = []
@@ -181,7 +215,7 @@ class GeneticAlgorithmAgent:
             self.avg_population_makespan_v_iter = []
             self.min_makespan_coordinates = []
 
-    def _breed(self, parent1, parent2, dependency_matrix_index_encoding, usable_machines_matrix, out_of_time):
+    def _breed(self, parent1, parent2, dependency_matrix_index_encoding, usable_machines_matrix, out_of_time, rng=None):
         """
         Breeds a child that is feasible and differs from both parents.
 
@@ -203,6 +237,9 @@ class GeneticAlgorithmAgent:
         :type out_of_time: function
         :param out_of_time: function without parameters that returns True if the time of the search is up
 
+        :type rng: Rng
+        :param rng: random number generator of the search
+
         :rtype: (Solution, bool)
         :returns: the child or parent1, and True if the time ran out before there was a child
         """
@@ -216,6 +253,7 @@ class GeneticAlgorithmAgent:
                     self.mutation_probability,
                     dependency_matrix_index_encoding,
                     usable_machines_matrix,
+                    rng,
                 )
                 if child != parent1 and child != parent2:
                     return child, False
@@ -246,7 +284,17 @@ class GeneticAlgorithmAgent:
         dependency_matrix_index_encoding = data.job_task_index_matrix
         usable_machines_matrix = data.usable_machines_matrix
 
-        factory = SolutionFactory(data)
+        # one generator for everything that is random in this search
+        rng = Rng(self.seed)
+        factory = SolutionFactory(data, seed=rng)
+        if isinstance(self.selection_method, GASelectionEnum):
+
+            def select(population):
+                return self.selection_method(population, self.selection_size, rng)
+        else:
+
+            def select(population):
+                return self.selection_method(population, self.selection_size)
 
         # variables used for benchmarks
         best_solution_makespan_v_iter = []
@@ -270,19 +318,29 @@ class GeneticAlgorithmAgent:
                 if callback is not None:
                     callback()
 
-                parent1 = self.selection_method(population, self.selection_size)
-                parent2 = self.selection_method(population, self.selection_size)
+                parent1 = select(population)
+                parent2 = select(population)
 
                 # breed the parents to produce child1 (parent1 cross parent2) and child2 (parent2 cross parent1)
                 # Note mutation happens in crossover function
                 child1, out_of_time = self._breed(
-                    parent1, parent2, dependency_matrix_index_encoding, usable_machines_matrix, out_of_time_condition
+                    parent1,
+                    parent2,
+                    dependency_matrix_index_encoding,
+                    usable_machines_matrix,
+                    out_of_time_condition,
+                    rng,
                 )
                 if out_of_time:
                     not_done = False
 
                 child2, out_of_time = self._breed(
-                    parent2, parent1, dependency_matrix_index_encoding, usable_machines_matrix, out_of_time_condition
+                    parent2,
+                    parent1,
+                    dependency_matrix_index_encoding,
+                    usable_machines_matrix,
+                    out_of_time_condition,
+                    rng,
                 )
                 if out_of_time:
                     not_done = False

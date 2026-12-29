@@ -21,8 +21,8 @@ Read this file before changing anything; `ROADMAP.md` lists work worth doing.
 pip install -e ".[dev]"     # needs a C compiler (MSVC Build Tools on Windows)
 ```
 
-The editable install compiles the three `.pyx` files in place. **It does not recompile them when they change:**
-after editing a `.pyx` file run `pip install -e .` again, otherwise you are testing the old binary.
+The editable install compiles the four `.pyx` files in place. **It does not recompile them when they change:**
+after editing a `.pyx` or `.pxd` file run `pip install -e .` again, otherwise you are testing the old binary.
 
 ## Commands
 
@@ -39,11 +39,12 @@ after editing a `.pyx` file run `pip install -e .` again, otherwise you are test
 | Published results still consistent | `python benchmarks/run_benchmark.py --verify-only` and `python benchmarks/make_report.py --check` | seconds |
 
 The tests run in random order (pytest-randomly) and, with `-n`, in parallel (pytest-xdist). Use at most `-n 3` or
-`-n 4`: the tabu search tests start up to four processes each. pytest-randomly also reseeds `random` and
-`numpy.random` for every test and prints the seed at the top of the output, so a failure can be repeated with
-`pytest --randomly-seed=<that seed> <the test>`. Two kinds of test do not repeat exactly: searches that stop after a
-time, and tabu search, whose worker processes choose their own random state wherever they are not forked (see "Worker
-processes" below). `-p no:randomly` restores the order in the files.
+`-n 4`: the tabu search tests start up to four processes each. pytest-randomly prints its seed at the top of the
+output, and `pytest --randomly-seed=<that seed> <the test>` repeats the order. It also reseeds `random` and
+`numpy.random` for every test, but JSSP does not use them: a search or a `SolutionFactory` without a `seed` takes
+entropy from the operating system, so such a test does not repeat exactly. A test that needs the same random solutions
+or the same search every time passes `seed=` (see "Randomness is explicit" below). `-p no:randomly` restores the order
+in the files.
 
 CI (`.github/workflows/ci.yml`, `wheels.yml`) runs all of this on Linux, macOS and Windows for Python 3.11 to 3.15,
 plus once with the oldest dependency versions `pyproject.toml` allows, and builds and tests wheels.
@@ -53,6 +54,7 @@ plus once with the oldest dependency versions `pyproject.toml` allows, and build
 ```
 src/JSSP/
   data.py                    instance data: SpreadsheetData (csv/xlsx, with setup times), FJSData (.fjs files)
+  _rng.pyx, _rng.pxd         Rng, the random number generator of a search; the .pxd has the C helpers for the other .pyx files
   solver.py                  Solver, the public entry point: tabu_search_*, genetic_algorithm_*, benchmark output
   solution/solution.py       Solution: an operation list plus its makespan; schedule and Gantt chart methods
   solution/_makespan.pyx     makespan evaluation and feasibility check; the hot path of both algorithms
@@ -88,8 +90,15 @@ tools/check_examples.py      runs the README, docs and notebook examples against
   `if __name__ == "__main__":`, and everything handed to a worker has to be picklable.
   Where they are forked (Linux before 3.14), Python 3.12 and 3.13 print a `DeprecationWarning` about `fork()` in a
   multi-threaded process when the tests run with `-n`: pytest-xdist keeps a thread of its own in every worker.
-- **Randomness is global.** The algorithms use the module-level `random` and `numpy.random` state and have no
-  seed parameter. A test must not assert on an outcome that is only *likely*: build the case deterministically
+- **Randomness is explicit.** Nothing in `src/JSSP` may use the module-level `random` or `numpy.random` functions.
+  Every random choice draws from an `Rng` (`_rng.pyx`) that is made from the `seed` parameter of the `Solver` method,
+  agent or `SolutionFactory` and handed down, in Python and in Cython. The same seed and the same number of iterations
+  give the same solution on every platform, start method and numpy version, tabu search included: each worker gets a
+  child seed of its own. `tests/unit/test_seed.py` pins such results. If you change which random numbers are drawn or
+  in which order, the pinned values change; say so in the pull request, and never draw from anything else "just here".
+  What does not repeat: a search that stops after a time, and `tabu_search_iter` without a seed, which limits the time
+  per neighborhood (`neighborhood_wait`) where a seeded one limits the number of attempts.
+  A test must not assert on an outcome that is only *likely*: pass a seed, or build the case deterministically
   (see the `infeasible_operations` fixture; the test that uses it used to fail about once in 200 runs).
 - **Tests must not depend on each other.** They run in random order and in parallel. Write files only below
   `tmp_path` (pytest deletes it unless the test fails), do not modify the shared `csv_data` fixture (it is compared
@@ -120,7 +129,8 @@ An improvement to solution quality or speed is a claim, and it needs evidence a 
 2. Make the change, rebuild (`pip install -e .`), and run the same command with `--output after.json`.
 3. Compare best and mean makespan per instance and the seconds per run. The algorithms are randomized, so a
    difference on one instance or within the spread of five runs is not a result. Report all instances you ran,
-   including the ones that got worse.
+   including the ones that got worse. The benchmark passes a seed per run, so a change that is meant to leave the
+   search alone (a refactor, a speed-up) can be checked exactly: the makespans of every run must be identical.
 4. `run_benchmark.py` refuses to record a schedule that its independent checker cannot reproduce. If that
    check fails after your change, the change is wrong, not the checker. Do not weaken `verify_schedule`
    and `rebuild_schedule`, the test suite relies on them too.

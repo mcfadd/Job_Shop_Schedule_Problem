@@ -37,8 +37,11 @@ python benchmarks/make_report.py          # table, figures, README section
 
 `make_report.py` exports the figures with [kaleido](https://github.com/plotly/Kaleido), which needs Chrome installed.
 
-Expect different numbers on a re-run. The algorithms are randomized: the genetic algorithm is reproducible from the
-seeds stored in the results file, tabu search is not, because its worker processes seed themselves.
+`run_benchmark.py` passes the seed of every run, which is stored in the results file, to the solver. The same version
+of JSSP therefore repeats a run exactly, tabu search included. Expect different numbers from another version: the
+algorithms are randomized, and a seed does not mean the same random choices in every version. JSSP 2.2.0 and older had
+no seed parameter. The benchmark seeded the global random generators for them, which repeated the genetic algorithm
+but not tabu search, whose worker processes seeded themselves.
 
 ## Limits of this benchmark
 
