@@ -38,7 +38,8 @@ def instance(request, tmp_path):
 def crossover_step_by_step(parent1, parent2, mutation_probability, data, rng):
     """
     The crossover as it was written before it built the child in one pass: every operation of parent2 is placed with
-    _check_placement, and the child goes through the constructor of Solution. It draws the same random numbers.
+    _check_placement, and the child goes through the constructor of Solution. Then the two mutations, with lists in
+    place of the loops of the compiled code. It draws the same random numbers.
     """
     p1 = np.array(parent1.operation_2d_array)
     p2 = np.array(parent2.operation_2d_array)
@@ -57,8 +58,23 @@ def crossover_step_by_step(parent1, parent2, mutation_probability, data, rng):
 
     if rng.random() < mutation_probability:
         row = rng.below(child.shape[0])
-        usable_machines = data.usable_machines_matrix[data.job_task_index_matrix[child[row, 0], child[row, 1]]]
-        child[row, 3] = usable_machines[rng.below(usable_machines.shape[0])]
+        processing_times = data.task_processing_times_matrix[data.job_task_index_matrix[child[row, 0], child[row, 1]]]
+        usable_machines = [machine for machine, time in enumerate(processing_times) if time >= 0]
+        child[row, 3] = usable_machines[rng.below(len(usable_machines))]
+
+    if rng.random() < mutation_probability:
+        row = rng.below(child.shape[0])
+        job_id, _, sequence, _ = operation = child[row].tolist()
+        rows = child.tolist()
+        lower = max((i for i in range(row) if rows[i][0] == job_id and rows[i][2] < sequence), default=-1)
+        upper = min(
+            (i for i in range(row + 1, len(rows)) if rows[i][0] == job_id and rows[i][2] > sequence), default=len(rows)
+        )
+        places = [place for place in range(lower + 1, upper) if place != row]
+        if places:
+            del rows[row]
+            rows.insert(places[rng.below(len(places))], operation)
+            child = np.array(rows, dtype=np.intc)
 
     return Solution(data, child)
 

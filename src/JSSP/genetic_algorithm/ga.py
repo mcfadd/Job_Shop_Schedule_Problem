@@ -5,7 +5,7 @@ from .._rng import Rng
 from ..exception import InfeasibleSolutionException
 from ..solution import SolutionFactory
 from ..util import get_stop_condition
-from ._ga_helpers import crossover
+from ._ga_helpers import children_resemble_own_parents, crossover
 
 """
 GA selection functions
@@ -21,6 +21,7 @@ def _tournament_selection(population, selection_size, rng=None):
 
     This function selects selection_size solutions from the population,
     then removes the best solution out of the selection from the population and returns it.
+    If the population has fewer solutions than that, all of them are the selection.
 
     See https://en.wikipedia.org/wiki/Tournament_selection for more info.
 
@@ -36,7 +37,9 @@ def _tournament_selection(population, selection_size, rng=None):
     :rtype: Solution
     :returns: a Solution from the population
     """
-    selection_indices = (_default_rng if rng is None else rng).sample(len(population), selection_size)
+    selection_indices = (_default_rng if rng is None else rng).sample(
+        len(population), min(selection_size, len(population))
+    )
     # of several best solutions the one that was drawn first
     return population.pop(min(selection_indices, key=lambda index: population[index].makespan))
 
@@ -45,8 +48,10 @@ def _fitness_proportionate_selection(population, selection_size=None, rng=None):
     """
     Fitness proportionate selection for the genetic algorithm (also called roulette wheel selection).
 
-    This function first normalizes the fitness values (makespan) of the solutions in the population,
-    then randomly removes a solution from the population and returns it.
+    This function randomly removes a solution from the population and returns it. A solution with a shorter makespan
+    is more likely to be selected: its probability is proportional to its fitness, which is the largest makespan in
+    the population plus the smallest one minus its own. The best solution is then as many times more likely than the
+    worst as its makespan is shorter, and all are equally likely if their makespans are equal.
 
     See https://en.wikipedia.org/wiki/Fitness_proportionate_selection for more info.
 
@@ -62,11 +67,14 @@ def _fitness_proportionate_selection(population, selection_size=None, rng=None):
     :rtype: Solution
     :returns: a Solution from the population
     """
-    fitness_sum = sum(sol.makespan for sol in population)
+    makespans = [sol.makespan for sol in population]
+    # The makespan is to be minimized, so it is not the fitness itself: that preferred the worst solutions.
+    largest_plus_smallest = max(makespans) + min(makespans)
+    fitness_sum = sum(largest_plus_smallest - makespan for makespan in makespans)
     s = fitness_sum * (_default_rng if rng is None else rng).random()
     partial_sum = 0
     for sol in population:
-        partial_sum += sol.makespan
+        partial_sum += largest_plus_smallest - sol.makespan
         if partial_sum >= s:
             # list.remove takes the first solution that is equal out of the list, which is another object if the
             # population has the same solution twice. It compares with every solution before this one.
@@ -103,6 +111,10 @@ class GASelectionEnum(Enum):
     solution from the list ``population`` and returns it. The genetic algorithm also accepts any other callable that
     does this in place of a member.
 
+    The genetic algorithm selects until fewer than two solutions are left, so every solution is selected once per
+    generation. The method decides which solutions are parents together, not which of them survive: that is decided
+    between a child and its parent, see GeneticAlgorithmAgent.
+
     The genetic algorithm calls a member with a third argument, the random number generator of the search, so that a
     search with a seed can be repeated. Another callable gets the two arguments above. If it makes random choices it
     has to bring its own generator, and the search can be repeated only if that one starts from the same state. That
@@ -116,8 +128,9 @@ class GASelectionEnum(Enum):
     #: See https://en.wikipedia.org/wiki/Tournament_selection for more info.
     TOURNAMENT = member(_tournament_selection)
 
-    #: Fitness proportionate selection (also called roulette wheel selection). The probability of selecting a solution
-    #: is proportional to its makespan.
+    #: Fitness proportionate selection (also called roulette wheel selection). A solution with a shorter makespan is
+    #: more likely to be selected: the probability is proportional to the largest makespan in the population plus the
+    #: smallest one minus its own.
     #: See https://en.wikipedia.org/wiki/Fitness_proportionate_selection for more info.
     FITNESS_PROPORTIONATE = member(_fitness_proportionate_selection)
 
@@ -146,6 +159,22 @@ class GeneticAlgorithmAgent:
     """
     Genetic algorithm optimization agent.
 
+    A generation goes like this:
+
+    1. The selection method takes two parents out of the population, again and again until fewer than two solutions
+       are left. So every solution is a parent once per generation, and the selection method decides who is paired
+       with whom. With tournament selection the better solutions are paired with each other.
+    2. Two parents have two children. A child gets a block of operations from one parent and the other operations in
+       the order of the other parent (crossover). Then, each with mutation_probability, one of its operations is put
+       on one of the machines that can run it, and one is moved to another place in the order of the schedule.
+    3. Each child competes with the parent that it is more similar to, and takes its place in the next generation if
+       it is at least as good. This is deterministic crowding (S. W. Mahfoud, "Crowding and preselection revisited",
+       Parallel Problem Solving from Nature 2, 1992). It keeps different solutions in the population, and the best
+       solution of a generation is never worse than that of the one before.
+
+    A solution that is in the next generation already is not added to it again: the one that lost the competition
+    goes on in its place, or a random solution if that one is there as well.
+
     :type stopping_condition: float
     :param stopping_condition: either the duration to run GA in seconds or the number of generations to iterate though
 
@@ -159,10 +188,13 @@ class GeneticAlgorithmAgent:
     :param selection_method_enum: selection method to use for selecting parents from the population. (see GASelectionEnum for selection methods)
 
     :type mutation_probability: float
-    :param mutation_probability: probability of mutating a child solution (i.e change a random operation's machine) in range [0, 1]
+    :param mutation_probability: probability of each of the two mutations of a child, in range [0, 1]: putting a random
+        operation on one of its machines, and moving a random operation to another place in the order of the schedule
 
     :type selection_size: int
-    :param selection_size: size of the selection group. (applicable only for tournament style selection)
+    :param selection_size: size of the selection group for tournament style selection, the other members of
+        GASelectionEnum do not use it. A callable that is not a member is called with it, and only as long as the
+        population has more solutions than this. The solutions that are left then are not parents in that generation.
 
     :type benchmark: bool
     :param benchmark: if true benchmark data is gathered
@@ -292,10 +324,15 @@ class GeneticAlgorithmAgent:
         factory = SolutionFactory(data, seed=rng)
         if isinstance(self.selection_method, GASelectionEnum):
             selection_function = self.selection_method.value
+            # every solution gets a partner, one is left over if their number is odd
+            smallest_population_to_select_from = 2
 
             def select(population):
                 return selection_function(population, self.selection_size, rng)
         else:
+            # A callable of the user has always been called with more than selection_size solutions, and may count
+            # on that. The solutions that are left over go to the next generation as they are.
+            smallest_population_to_select_from = self.selection_size + 1
 
             def select(population):
                 return self.selection_method(population, self.selection_size)
@@ -320,7 +357,7 @@ class GeneticAlgorithmAgent:
             next_population = []
             # the solutions that the loop has added to next_population, to look them up without comparing with each
             in_next_population = set()
-            while len(population) > self.selection_size and not_done:
+            while len(population) >= smallest_population_to_select_from and not_done:
                 if callback is not None:
                     callback()
 
@@ -351,24 +388,28 @@ class GeneticAlgorithmAgent:
                 if out_of_time:
                     not_done = False
 
-                # add best 2 individuals to next generation if they are not already in the next generation (elitist strategy)
+                # Deterministic crowding: each child competes with the parent that it is more similar to, and takes
+                # its place in the next generation if it is at least as good. The best two of the four took the place
+                # of both parents here before, which were often two children of the better parent. That way the whole
+                # population became copies of one solution with small differences within a few hundred generations.
                 if not_done:
-                    sorted_individuals = sorted([parent1, parent2, child1, child2])
-                    added = 0
-                    index = 0
-                    while added < 2 and index < len(sorted_individuals):
-                        if sorted_individuals[index] not in in_next_population:
-                            next_population.append(sorted_individuals[index])
-                            in_next_population.add(sorted_individuals[index])
-                            added += 1
-                        index += 1
+                    if children_resemble_own_parents(
+                        parent1, parent2, child1, child2, dependency_matrix_index_encoding
+                    ):
+                        competitions = ((child1, parent1), (child2, parent2))
+                    else:
+                        competitions = ((child1, parent2), (child2, parent1))
 
-                    # if parent1, parent2, child1, and child2 are all in next_population, add random solutions
-                    while added < 2:
-                        random_solution = factory.get_solution()
-                        next_population.append(random_solution)
-                        in_next_population.add(random_solution)
-                        added += 1
+                    for child, parent in competitions:
+                        # A child that is as good as its parent wins: the search can then cross a plateau of
+                        # solutions with the same makespan, where it used to stand still.
+                        winner, loser = (parent, child) if parent < child else (child, parent)
+                        # no solution is in a generation twice
+                        if winner in in_next_population:
+                            # if both are in next_population already, add a random solution
+                            winner = factory.get_solution() if loser in in_next_population else loser
+                        next_population.append(winner)
+                        in_next_population.add(winner)
                 else:
                     next_population.append(parent1)
                     next_population.append(parent2)

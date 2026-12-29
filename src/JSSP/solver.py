@@ -440,10 +440,13 @@ class Solver:
         :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM
 
         :type mutation_probability: float
-        :param mutation_probability: probability of mutating a chromosome (i.e change an operation's machine), must be in range [0, 1]
+        :param mutation_probability: probability of each of the two mutations of a child: putting a random operation on
+            one of its machines, and moving a random operation to another place in the order of the schedule. Must be in
+            range [0, 1]
 
         :type selection_size: int
-        :param selection_size: size of the selection group for tournament style selection
+        :param selection_size: size of the selection group for tournament style selection, the other selection methods
+            of GASelectionEnum do not use it
 
         :type benchmark: bool
         :param benchmark: if true benchmark data is gathered (i.e. # of iterations, makespans, min makespan iteration)
@@ -510,10 +513,13 @@ class Solver:
         :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM
 
         :type mutation_probability: float
-        :param mutation_probability: probability of mutating a chromosome (i.e change an operation's machine), must be in range [0, 1]
+        :param mutation_probability: probability of each of the two mutations of a child: putting a random operation on
+            one of its machines, and moving a random operation to another place in the order of the schedule. Must be in
+            range [0, 1]
 
         :type selection_size: int
-        :param selection_size: size of the selection group for tournament style selection
+        :param selection_size: size of the selection group for tournament style selection, the other selection methods
+            of GASelectionEnum do not use it
 
         :type benchmark: bool
         :param benchmark: if true benchmark data is gathered (i.e. # of iterations, makespans, min makespan iteration)
@@ -578,10 +584,13 @@ class Solver:
         :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM
 
         :type mutation_probability: float
-        :param mutation_probability: probability of mutating a chromosome (i.e change an operation's machine), must be in range [0, 1]
+        :param mutation_probability: probability of each of the two mutations of a child: putting a random operation on
+            one of its machines, and moving a random operation to another place in the order of the schedule. Must be in
+            range [0, 1]
 
         :type selection_size: int
-        :param selection_size: size of the selection group for tournament style selection
+        :param selection_size: size of the selection group for tournament style selection, the other selection methods
+            of GASelectionEnum do not use it
 
         :type benchmark: bool
         :param benchmark: if true benchmark data is gathered (i.e. # of iterations, makespans, min makespan iteration)

@@ -183,11 +183,11 @@ def test_genetic_algorithm_calls_back_for_every_pair():
     factory = Solver(FJSData(instance)).solution_factory
     calls = []
 
-    # one generation, which takes pairs out of the population until only selection_size solutions are left
+    # one generation, which takes pairs out of the population until none is left
     agent = GeneticAlgorithmAgent(1, [factory.get_solution() for _ in range(20)], selection_size=2)
     agent.start(callback=lambda: calls.append(None))
 
-    assert len(calls) == 9
+    assert len(calls) == 10
 
 
 class WaitsForFile(Solution):
