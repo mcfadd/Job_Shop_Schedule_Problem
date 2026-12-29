@@ -41,12 +41,6 @@ whole arrays.
 
 ## 3. Interface and output
 
-### 3.3 Command line interface
-Solving an instance needs a Python script with a `__main__` guard. A small `jssp` command
-(`jssp solve instance.fjs --tabu-search --time 30 --gantt out.html`) would make the package usable in one line.
-- Done when: the command is installed by `pip install`, documented in the README, and covered by a test that
-  runs it on a small instance.
-
 ### 3.5 API conventions
 `Solution` defines `__eq__` but not `__hash__` (so it cannot be put in a set, hence the hand-written `_SolutionSet`),
 and no type hints anywhere.
