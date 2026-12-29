@@ -125,10 +125,19 @@ def test_genetic_algorithm() -> None:
 
     solver.genetic_algorithm_time(0, population_size=4)
     solver.genetic_algorithm_time(0.01, population_size=4, progress_bar=True, seed=1)
-    solver.genetic_algorithm_time(np.float32(0.01), population_size=4, progress_bar=True)
     solver.genetic_algorithm_time(datetime.timedelta(seconds=0.01), population_size=4)
 
     population = solver.solution_factory.get_n_solutions(6)
+    solver.genetic_algorithm_time(
+        np.float32(0.01),
+        population=population,
+        population_size=np.int64(4),
+        selection_method_enum=select_last,
+        mutation_probability=np.float32(0.5),
+        selection_size=np.int64(2),
+        progress_bar=True,
+        seed=np.array([1, 2]),
+    )
     solver.genetic_algorithm_iter(
         iterations=2,
         population=population,
@@ -142,7 +151,9 @@ def test_genetic_algorithm() -> None:
     )
     solver.genetic_algorithm_iter(1, population, selection_method_enum=GASelectionEnum.FITNESS_PROPORTIONATE)
     for size in np.arange(2, 4):
-        solver.genetic_algorithm_iter(size, population_size=2 * size, selection_size=size, mutation_probability=1)
+        solver.genetic_algorithm_iter(
+            size, population_size=2 * size, selection_size=size, mutation_probability=np.float32(0.5)
+        )
 
     solver.genetic_algorithm_iter(1, population, selection_method_enum=select_last)
     solver.genetic_algorithm_iter(1, population, selection_method_enum=select_from_three)
@@ -154,13 +165,19 @@ def test_genetic_algorithm() -> None:
 def test_tabu_search() -> None:
     solver = Solver(FJSData(MK01))
     initial_solutions = solver.solution_factory.get_n_solutions(1)
-    # every call starts a process, so there are only two of them
+    # Every call starts a process, so there are only two of them. mypy checks all types that an item of the list can have.
+    runtimes: list[float | np.float32 | datetime.timedelta] = [datetime.timedelta(seconds=0.1)]
     solution = solver.tabu_search_time(
-        datetime.timedelta(seconds=0.1),
-        num_solutions_per_process=2,
-        num_processes=1,
+        runtimes[0],
+        num_solutions_per_process=np.int64(2),
+        num_processes=np.int64(1),
+        tabu_list_size=np.int64(10),
+        neighborhood_size=np.int64(100),
+        probability_change_machine=np.float32(0.5),
+        reset_threshold=np.int64(50),
         initial_solutions=initial_solutions,
         progress_bar=True,
+        seed=np.array([1, 2]),
     )
     assert_type(solution, Solution)
 
@@ -169,13 +186,13 @@ def test_tabu_search() -> None:
         # neighborhood_wait is deprecated, but passing it is a warning and not a type error
         solver.tabu_search_iter(
             iterations=np.int64(10),
-            num_solutions_per_process=2,
-            num_processes=1,
-            tabu_list_size=10,
-            neighborhood_size=100,
-            neighborhood_wait=0.1,
-            probability_change_machine=0.5,
-            reset_threshold=50,
+            num_solutions_per_process=np.int64(2),
+            num_processes=np.int64(1),
+            tabu_list_size=np.int64(10),
+            neighborhood_size=np.int64(100),
+            neighborhood_wait=np.float32(0.1),
+            probability_change_machine=np.float32(0.5),
+            reset_threshold=np.int64(50),
             initial_solutions=None,
             benchmark=True,
             verbose=True,
@@ -198,7 +215,7 @@ def test_agents() -> None:
         5, False, initial_solution, num_solutions_to_find=3, neighborhood_size=50, benchmark=True, seed=1
     )
     assert_type(ts_agent.start(queue), Solution)
-    assert pickle.loads(queue.get()).all_solutions == ts_agent.all_solutions
+    assert pickle.loads(queue.get(timeout=60)).all_solutions == ts_agent.all_solutions
     TabuSearchAgent(0.01, True, initial_solution).start()
 
     ga_agent = GeneticAlgorithmAgent(2, population, selection_method_enum=select_last, benchmark=True, seed=1)
