@@ -117,6 +117,10 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - The genetic algorithm runs about 15 times as many generations per second (11 to 18 times, depending on instance and
   selection method). Results for a seed are the same.
 - Comparing two `Solution` objects is faster.
+- The plots of tabu search in the benchmark report have a line per search that can be followed: the best makespan so
+  far, or the mean of a stretch of iterations. The values that were plotted before are pale behind it.
+- The makespan plot leaves out the first iterations of a tabu search if they would flatten the rest; a double-click
+  shows them. A search has the same color in every plot.
 
 ### Deprecated
 
