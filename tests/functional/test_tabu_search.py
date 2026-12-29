@@ -1,6 +1,7 @@
 import pytest
 
 from JSSP.solver import Solver
+from tests.schedule_checker import check_excel_file, check_tabu_search
 
 parameters = {
     'tabu_list_size': 50,
@@ -35,24 +36,27 @@ def _search(solver, limit_name, limit, **kwargs):
 
 
 @limits
-def test_ts(csv_data, tmp_path, limit_name, limit):
+def test_ts(csv_data, csv_instance, tmp_path, limit_name, limit):
     solver = Solver(csv_data)
     _search(solver, limit_name, limit)
 
     _assert_searched(solver, limit_name, limit, num_processes=2, num_solutions_per_process=1, benchmark=False)
+    check_tabu_search(csv_instance, solver)
 
     # output results
     output_file = tmp_path / 'ts_test_schedule.xlsx'
     solver.solution.create_schedule_xlsx_file(output_file)
     assert output_file.exists()
+    check_excel_file(csv_instance, solver.solution, output_file)
 
 
 @limits
-def test_ts_benchmark(csv_data, tmp_path, limit_name, limit):
+def test_ts_benchmark(csv_data, csv_instance, tmp_path, limit_name, limit):
     solver = Solver(csv_data)
     _search(solver, limit_name, limit, benchmark=True)
 
     _assert_searched(solver, limit_name, limit, num_processes=2, num_solutions_per_process=1, benchmark=True)
+    check_tabu_search(csv_instance, solver)
 
     # test benchmark results were produced
     for ts_agent in solver.ts_agent_list:
@@ -66,11 +70,12 @@ def test_ts_benchmark(csv_data, tmp_path, limit_name, limit):
     output_dir = tmp_path / 'ts_test_benchmark'
     solver.output_benchmark_results(output_dir, auto_open=False)
     assert output_dir.exists()
+    check_excel_file(csv_instance, solver.solution, output_dir / 'ts_schedule.xlsx', continuous=True)
 
 
 @pytest.mark.parametrize('num_processes', [1, 2, 3, 4])
 @pytest.mark.parametrize('num_solutions_per_process', [1, 2, 3, 4, 5])
-def test_ts_multiple_solutions_per_process(csv_data, num_processes, num_solutions_per_process):
+def test_ts_multiple_solutions_per_process(csv_data, csv_instance, num_processes, num_solutions_per_process):
     iterations = 10
 
     solver = Solver(csv_data)
@@ -79,6 +84,7 @@ def test_ts_multiple_solutions_per_process(csv_data, num_processes, num_solution
     )
 
     _assert_searched(solver, 'iterations', iterations, num_processes, num_solutions_per_process, benchmark=False)
+    check_tabu_search(csv_instance, solver)
 
     all_solutions = []
     for ts_agent in solver.ts_agent_list:

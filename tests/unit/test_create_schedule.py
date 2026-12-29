@@ -3,7 +3,10 @@ from pathlib import Path
 
 import pytest
 
+from JSSP import FJSData, SolutionFactory
 from JSSP.solution import Solution
+from tests.schedule_checker import check_excel_file, check_gantt_chart, check_solution, read_fjs_instance
+from tests.util import fjs_data
 
 output_formats = pytest.mark.parametrize(
     'create_file, suffix',
@@ -74,3 +77,43 @@ def test_gantt_chart_figure_contents(csv_data, csv_data_solution_factory):
 
     # every operation is drawn as two bars: its setup and its run
     assert sum(len(trace.y) for trace in fig.data) == 2 * csv_data.total_number_of_tasks
+
+
+@pytest.fixture(
+    params=[
+        'setup_times_example',  # setup times, and tasks that share a sequence number
+        'Brandimarte_Mk08',
+        'Dauzere_18a',  # the largest instance, with 387 tasks
+        'Hurink_vdata_orb7',  # has a processing time of 0
+    ]
+)
+def instance_and_solution(request, csv_instance, csv_data_solution_factory):
+    """
+    An instance as the independent checker reads it, and a random solution of it from JSSP.
+    """
+    if request.param == 'setup_times_example':
+        return csv_instance, csv_data_solution_factory.get_solution()
+    path = fjs_data / request.param.split('_')[0] / f'{request.param}.fjs'
+    return read_fjs_instance(path), SolutionFactory(FJSData(path)).get_solution()
+
+
+@pytest.mark.parametrize(
+    'hours',
+    [
+        pytest.param({}, id='default-hours'),
+        pytest.param({'continuous': True}, id='continuous'),
+        pytest.param({'start_time': datetime.time(22), 'end_time': datetime.time(6)}, id='night-shift'),
+        pytest.param({'start_time': datetime.time(9, 30, 15), 'end_time': datetime.time(17, 45)}, id='uneven-hours'),
+        # most operations of setup_times_example are longer than this day
+        pytest.param({'start_time': datetime.time(9), 'end_time': datetime.time(10)}, id='short-day'),
+    ],
+)
+def test_schedule_matches_the_solution(instance_and_solution, tmp_path, hours):
+    instance, solution = instance_and_solution
+    # the schedule runs into the next year
+    hours = {'start_date': datetime.date(2026, 12, 30), **hours}
+
+    check_solution(instance, solution)
+    solution.create_schedule_xlsx_file(tmp_path / 'schedule.xlsx', **hours)
+    check_excel_file(instance, solution, tmp_path / 'schedule.xlsx', **hours)
+    check_gantt_chart(instance, solution, solution.create_gantt_chart_figure(**hours), **hours)

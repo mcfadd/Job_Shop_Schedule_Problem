@@ -2,8 +2,10 @@ import itertools
 import pickle
 
 import numpy as np
+import pandas as pd
 import pytest
 
+from JSSP import SpreadsheetData
 from JSSP.exception import IncompleteSolutionException, InfeasibleSolutionException
 from JSSP.solution import Solution
 
@@ -64,6 +66,19 @@ def test_solution_in_list(csv_data, csv_data_solution_factory):
 def test_infeasible_solution(csv_data, infeasible_operations):
     with pytest.raises(InfeasibleSolutionException):
         Solution(csv_data, infeasible_operations)
+
+
+def test_setup_time_that_is_not_allowed():
+    """Task 1_0 must not run directly after 0_0 on the only machine, the other way round is fine."""
+    data = SpreadsheetData(
+        pd.DataFrame({'': ['0_0', '1_0'], '0_0': [-1, -1], '1_0': [5, -1]}),
+        pd.DataFrame({'Machine': [0], 'RunSpeed': [10]}),
+        pd.DataFrame({'Job': [0, 1], 'Task': 0, 'Sequence': 0, 'Usable_Machines': '[0]', 'Pieces': [100, 200]}),
+    )
+
+    assert Solution(data, np.array([[1, 0, 0, 0], [0, 0, 0, 0]], dtype=np.intc)).makespan == 20 + 5 + 10
+    with pytest.raises(InfeasibleSolutionException):
+        Solution(data, np.array([[0, 0, 0, 0], [1, 0, 0, 0]], dtype=np.intc))
 
 
 def test_incomplete_solution(csv_data, csv_data_solution_factory):
