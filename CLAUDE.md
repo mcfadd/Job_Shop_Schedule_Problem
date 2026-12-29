@@ -41,9 +41,9 @@ after editing a `.pyx` file run `pip install -e .` again, otherwise you are test
 The tests run in random order (pytest-randomly) and, with `-n`, in parallel (pytest-xdist). Use at most `-n 3` or
 `-n 4`: the tabu search tests start up to four processes each. pytest-randomly also reseeds `random` and
 `numpy.random` for every test and prints the seed at the top of the output, so a failure can be repeated with
-`pytest --randomly-seed=<that seed> <the test>`. The exception is tabu search: its worker processes choose their own
-random state wherever they are not forked (see "Worker processes" below). `-p no:randomly` restores the order in the
-files.
+`pytest --randomly-seed=<that seed> <the test>`. Two kinds of test do not repeat exactly: searches that stop after a
+time, and tabu search, whose worker processes choose their own random state wherever they are not forked (see "Worker
+processes" below). `-p no:randomly` restores the order in the files.
 
 CI (`.github/workflows/ci.yml`, `wheels.yml`) runs all of this on Linux, macOS and Windows for Python 3.11 to 3.15,
 plus once with the oldest dependency versions `pyproject.toml` allows, and builds and tests wheels.
