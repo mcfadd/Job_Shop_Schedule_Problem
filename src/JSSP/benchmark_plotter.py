@@ -40,7 +40,8 @@ def iplot_benchmark_results(ts_agent_list=None, ga_agent=None):
         iplot(dict(data=makespans_traces, layout=makespans_layout))
         iplot(dict(data=nh_sizes_traces, layout=nh_sizes_layout))
         iplot(dict(data=tl_sizes_traces, layout=tl_sizes_layout))
-        min([ts_agent.best_solution for ts_agent in ts_agent_list]).iplot_gantt_chart(continuous=True)
+        best_solution = min([ts_agent.best_solution for ts_agent in ts_agent_list])
+        iplot(best_solution.create_gantt_chart_figure(continuous=True))
 
     if ga_agent is not None and ga_agent.benchmark:
         # create traces for plot
@@ -48,7 +49,7 @@ def iplot_benchmark_results(ts_agent_list=None, ga_agent=None):
 
         # create plot
         iplot(dict(data=makespans_traces, layout=makespans_layout))
-        ga_agent.best_solution.iplot_gantt_chart(continuous=True)
+        iplot(ga_agent.best_solution.create_gantt_chart_figure(continuous=True))
 
 
 def output_benchmark_results(output_dir, ts_agent_list=None, ga_agent=None, title=None, auto_open=True):
@@ -189,7 +190,11 @@ def _create_ts_plots(ts_agent_list, output_directory):
     # create schedule
     best_solution = min([ts_agent.best_solution for ts_agent in ts_agent_list])
     best_solution.create_schedule_xlsx_file(str(output_directory / 'ts_schedule'), continuous=True)
-    best_solution.create_gantt_chart_html_file(str(output_directory / 'ts_gantt_chart.html'), continuous=True)
+    plot(
+        best_solution.create_gantt_chart_figure(continuous=True),
+        filename=str(output_directory / 'ts_gantt_chart.html'),
+        auto_open=False,
+    )
 
 
 def _create_ga_plots(ga_agent, output_directory):
@@ -218,7 +223,11 @@ def _create_ga_plots(ga_agent, output_directory):
 
     # create schedule
     ga_agent.best_solution.create_schedule_xlsx_file(str(output_directory / 'ga_schedule'), continuous=True)
-    ga_agent.best_solution.create_gantt_chart_html_file(str(output_directory / 'ga_gantt_chart.html'), continuous=True)
+    plot(
+        ga_agent.best_solution.create_gantt_chart_figure(continuous=True),
+        filename=str(output_directory / 'ga_gantt_chart.html'),
+        auto_open=False,
+    )
 
 
 def _make_ts_traces(ts_agent_list):

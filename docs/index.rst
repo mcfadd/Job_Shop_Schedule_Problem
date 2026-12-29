@@ -27,7 +27,7 @@ Features
 1. Find near optimal solutions to flexible job shop schedule problems with sequence dependency setup times.
 2. Use of `Cython <https://cython.org/>`_ C extensions for fast execution of code.
 3. Plot tabu search and/or genetic algorithm optimization using `plotly <https://plotly.com/python/>`_.
-4. Create gantt charts using `plotly <https://plotly.com/python/>`_.
+4. Create gantt charts using `plotly <https://plotly.com/python/>`_, as html files or as figures that you can restyle and export.
 5. Create production schedule excel file.
 
 Indices and Tables

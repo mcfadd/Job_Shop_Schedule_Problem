@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from JSSP.solution import Solution
-from JSSP.solution._schedule_creator import _get_n_colors, make_gantt_chart_figure
+from JSSP.solution._schedule_creator import _get_n_colors
 
 output_formats = pytest.mark.parametrize(
     'create_file, suffix',
@@ -58,7 +58,8 @@ def test_create_schedule_with_start_and_end_times(csv_data_solution_factory, out
 
 
 def test_gantt_chart_figure_contents(csv_data, csv_data_solution_factory):
-    fig = make_gantt_chart_figure(csv_data_solution_factory.get_solution(), title='test title', continuous=True)
+    solution = csv_data_solution_factory.get_solution()
+    fig = solution.create_gantt_chart_figure(title='test title', continuous=True)
 
     assert fig.layout.title.text == 'test title'
 

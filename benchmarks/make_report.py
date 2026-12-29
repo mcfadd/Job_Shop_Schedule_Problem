@@ -286,7 +286,6 @@ def write_gantt_figure(results):
 
     from JSSP import FJSData
     from JSSP.solution import Solution
-    from JSSP.solution._schedule_creator import make_gantt_chart_figure
 
     instance_name, algorithm = GANTT_INSTANCE, GANTT_ALGORITHM
     entry = results['instances'][instance_name]
@@ -294,8 +293,7 @@ def write_gantt_figure(results):
     solution = Solution(FJSData(REPO_ROOT / entry['file']), np.array(schedule['operations'], dtype=np.intc))
     assert solution.makespan == schedule['makespan']
 
-    figure = make_gantt_chart_figure(
-        solution,
+    figure = solution.create_gantt_chart_figure(
         title=f'{instance_name}: {entry["operations"]} operations of {entry["jobs"]} jobs, makespan {schedule["makespan"]}',
         # a fixed date keeps the figure identical between runs; the instance's time unit is shown as minutes
         start_date=datetime.date(2026, 1, 5),

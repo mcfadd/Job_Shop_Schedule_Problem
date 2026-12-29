@@ -17,7 +17,7 @@ JSSP has two different optimization algorithms:
 1. Find near optimal solutions to flexible job shop schedule problems with sequence dependency setup times.
 2. Use of [Cython](https://cython.org/) C extensions for fast execution of code.
 3. Plot tabu search and/or genetic algorithm optimization using [Plotly](https://plotly.com/python/).
-4. Create gantt charts using [Plotly](https://plotly.com/python/).
+4. Create gantt charts using [Plotly](https://plotly.com/python/), as html files or as figures that you can restyle and export.
 5. Create production schedule excel file.
 
 For more information as well as examples, [read the docs](https://job-shop-schedule-problem.readthedocs.io/en/latest/).
