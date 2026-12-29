@@ -49,11 +49,13 @@ dependencies = [
 excel = ["openpyxl>=3.1"]
 # the suites run in parallel (pytest-xdist) and in random order (pytest-randomly)
 test = ["JSSP[excel]", "pytest>=8", "pytest-xdist>=3.5", "pytest-randomly>=3.15"]
+# Cython has the coverage plugin that adds the .pyx files to the report
+coverage = ["JSSP[test]", "coverage>=7.11", "Cython>=3.1"]
 docs = ["sphinx>=7", "sphinx-rtd-theme>=2"]
 # static image export for benchmarks/make_report.py (kaleido drives a local Chrome)
 benchmark = ["kaleido>=1"]
 # everything needed to run every check in this repository
-dev = ["JSSP[test,lint,docs,notebooks,benchmark]"]
+dev = ["JSSP[test,coverage,lint,docs,notebooks,benchmark]"]
 # enough to execute the notebooks in examples/ headlessly (tools/check_examples.py)
 notebooks = ["ipykernel>=6", "nbclient>=0.10"]
 # pinned exactly so that a new ruff release cannot turn CI red on its own
@@ -80,6 +82,30 @@ testpaths = ["tests"]
 # By default pytest keeps the tmp_path folders of the last three runs. These tests write almost 700 MB per run,
 # mostly html files with plotly.js in them, so only the folders of failed tests are kept.
 tmp_path_retention_policy = "failed"
+
+# How to measure is in CLAUDE.md. The .pyx files are only in the report if the extensions were built with
+# JSSP_LINETRACE=1, see setup.py.
+[tool.coverage.run]
+source = ["src/JSSP"]
+# of the Python code, the plugin for Cython counts lines only
+branch = true
+plugins = ["Cython.Coverage"]
+# the only core that supports plugins, from Python 3.14 on it is not the default
+core = "ctrace"
+# The tests run in pytest-xdist workers, tabu search runs in processes of its own, and some tests run scripts. Every
+# process writes a file, and tools/combine_coverage.py puts them together. Do not add the patch "_exit": it replaces
+# os._exit with a function that cannot be pickled, and the tests send os._exit to a worker.
+parallel = true
+concurrency = ["multiprocessing", "thread"]
+patch = ["subprocess"]
+
+[tool.coverage.report]
+# CI fails below this. README.md has the same number (tests/unit/test_coverage_threshold.py compares them). It is lower
+# than what the tests reach, so that it stays true from one pull request to the next.
+fail_under = 95
+precision = 1
+# The definition of a function in a .pxd file runs when a module is imported, but Cython reports it for the .pyx file.
+exclude_also = ['^cdef inline ']
 
 [tool.ruff]
 line-length = 120

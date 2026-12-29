@@ -89,6 +89,53 @@ jobs:
       - name: Tests
         run: python -m pytest -n 3
 
+  coverage:
+    # Runs the tests with extensions that report every line they run (JSSP_LINETRACE, see setup.py), so that the .pyx
+    # files count too. That makes the searches many times slower, hence a job of its own.
+    # What is measured and the threshold are under [tool.coverage] in pyproject.toml.
+    name: Coverage, including the Cython code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The last version for which Cython calls the trace function that coverage needs by itself. From 3.13 on it uses
+      # sys.monitoring, and the .pyx files were missing from the report. setup.py switches that off, so newer versions
+      # work too, but only as long as Cython has that switch.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install, with line tracing in the extensions
+        env:
+          JSSP_LINETRACE: "1"
+        run: python -m pip install -e ".[coverage]"
+
+      - name: Tests
+        run: coverage run -m pytest -n 3
+
+      # also fails if one of the .pyx files is missing from the data
+      - name: Combine the data of all processes
+        run: python tools/combine_coverage.py
+
+      - name: Report
+        run: |
+          coverage html --quiet --fail-under=0
+          echo "## Coverage" >> "$GITHUB_STEP_SUMMARY"
+          coverage report --format=markdown --fail-under=0 >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: coverage-html
+          path: htmlcov
+          if-no-files-found: error
+
+      - name: Coverage is not below the threshold
+        run: coverage report --show-missing --skip-covered
+
   examples:
     # Keeps the documentation honest: installs JSSP the way a user would (not editable) and
     # then runs the python blocks in README.md and every notebook in examples/ against it.

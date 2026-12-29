@@ -58,6 +58,8 @@ Every pull request runs two GitHub Actions workflows:
   Linux, macOS and Windows for every supported Python version, and once more with the oldest dependency versions that
   `pyproject.toml` allows. It also installs JSSP the way a user would and runs the python blocks in `README.md` and
   every notebook in `examples/` (`python tools/check_examples.py`), so a change that breaks an example fails the build.
+  One more job measures the coverage of the tests, Cython code included, and fails below the threshold in `pyproject.toml`.
+  The table is in the summary of the run, the html report is one of its artifacts.
 - [Wheels](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/wheels.yml) builds a wheel for every
   supported platform with [cibuildwheel](https://cibuildwheel.pypa.io/) and runs the unit tests against each installed wheel.
 
@@ -70,3 +72,7 @@ ruff check .
 ruff format .
 pytest -n 3
 ```
+
+To see which lines the tests miss, build the extensions with line tracing (`JSSP_LINETRACE=1 pip install -e ".[coverage]"`),
+run `coverage run -m pytest -n 3`, `python tools/combine_coverage.py` and `coverage html`, and then `pip install -e .`
+to get the fast extensions back.
