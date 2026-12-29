@@ -13,10 +13,13 @@ concurrency:
 permissions:
   contents: read
 
+# Every job has a time limit, because GitHub only stops a job that hangs after six hours. The limits are at least twice
+# what the jobs take, so a slow runner does not reach them.
 jobs:
   lint:
     name: Lint (ruff)
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
@@ -34,6 +37,7 @@ jobs:
   test:
     name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -69,6 +73,7 @@ jobs:
     # allowed version of every direct dependency on the oldest supported Python.
     name: ubuntu-latest / Python 3.11 / oldest dependencies
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -95,6 +100,7 @@ jobs:
     # What is measured and the threshold are under [tool.coverage] in pyproject.toml.
     name: Coverage, including the Cython code
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -143,6 +149,7 @@ jobs:
     # strictest case for the multiprocessing code in the examples.
     name: README example and notebooks / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -167,6 +174,7 @@ jobs:
   docs:
     name: Documentation build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -192,6 +200,7 @@ jobs:
     # Neither step needs JSSP or any other package installed.
     name: Published benchmark results are consistent
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
