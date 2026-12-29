@@ -241,3 +241,29 @@ The example below demonstrates how to run a benchmark (i.e. create plots & stati
 
 To view benchmark results that were produced this way with JSSP 2.1.0 in 2020 see `example_benchmark <_static/example_benchmark/index.html>`_.
 
+Size of the Html Files
+----------------------
+
+The gantt chart and the plots of the benchmark report are drawn by plotly.js, which is about 4.7 MB. By default every html file
+contains all of it, so it can be opened without an internet connection. ``create_gantt_chart_html_file`` and
+``output_benchmark_results`` have the parameter ``include_plotlyjs`` to make the files smaller:
+
+.. code-block:: python
+
+    # less than 100 kB, but it needs an internet connection every time it is opened
+    solution.create_gantt_chart_html_file('./example_output/gantt_chart.html', include_plotlyjs='cdn')
+
+    # one copy of plotly.js for the whole folder, no internet connection needed
+    solver.output_benchmark_results('./example_output/example_benchmark', auto_open=False, include_plotlyjs='directory')
+
+``True``
+    The default. plotly.js is in every html file.
+
+``'cdn'``
+    The html files load plotly.js from the internet.
+
+``'directory'``
+    The html files load plotly.js from the file ``plotly.min.js`` in the same folder and only work together with it.
+    JSSP writes the file if it is not there. One that is there is kept, so delete it after an update of plotly.
+
+Everything else raises a ``ValueError``.

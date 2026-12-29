@@ -565,9 +565,18 @@ class Solver:
             self.solution = self.ga_agent.start(callback=update)
         return self.solution
 
-    def output_benchmark_results(self, output_dir, title=None, auto_open=True):
+    def output_benchmark_results(self, output_dir, title=None, auto_open=True, include_plotlyjs=True):
         """
         Outputs html files containing benchmark results in the output directory specified.
+
+        The plots are drawn by plotly.js, which is about 4.7 MB. There is one html file per plot, up to six in all, and
+        include_plotlyjs decides where they get it from:
+
+        - True: it is in every one of these html files, which work without an internet connection.
+        - 'cdn': they load it from the internet every time they are opened.
+        - 'directory': they load it from the file plotly.min.js in output_dir, so the folder has one copy and works
+          without an internet connection. A plotly.min.js that is already there is kept, so delete it after an update of
+          plotly.
 
         :type output_dir: Path | str
         :param output_dir: path to the output directory to place the results into
@@ -578,13 +587,22 @@ class Solver:
         :type auto_open: bool
         :param auto_open: if true index.html is automatically opened in a browser
 
+        :type include_plotlyjs: bool | str
+        :param include_plotlyjs: True, 'cdn' or 'directory', see above
+
         :returns: None
 
         :raise UserWarning if one of the optimization functions was not ran in benchmark mode
+        :raise ValueError if include_plotlyjs has another value
         """
         self._check_agents()
         benchmark_plotter.output_benchmark_results(
-            output_dir, ts_agent_list=self.ts_agent_list, ga_agent=self.ga_agent, title=title, auto_open=auto_open
+            output_dir,
+            ts_agent_list=self.ts_agent_list,
+            ga_agent=self.ga_agent,
+            title=title,
+            auto_open=auto_open,
+            include_plotlyjs=include_plotlyjs,
         )
 
     def iplot_benchmark_results(self):

@@ -7,6 +7,8 @@ import plotly.graph_objs as go
 from jinja2 import Environment, PackageLoader
 from plotly.offline import iplot, plot
 
+from .util import check_include_plotlyjs
+
 template_env = Environment(loader=PackageLoader('JSSP', 'templates'), autoescape=True)
 
 benchmark_template = 'benchmark.html'
@@ -52,7 +54,9 @@ def iplot_benchmark_results(ts_agent_list=None, ga_agent=None):
         iplot(ga_agent.best_solution.create_gantt_chart_figure(continuous=True))
 
 
-def output_benchmark_results(output_dir, ts_agent_list=None, ga_agent=None, title=None, auto_open=True):
+def output_benchmark_results(
+    output_dir, ts_agent_list=None, ga_agent=None, title=None, auto_open=True, include_plotlyjs=True
+):
     """
     Outputs html files containing benchmark results in the output directory specified.
 
@@ -71,8 +75,15 @@ def output_benchmark_results(output_dir, ts_agent_list=None, ga_agent=None, titl
     :type auto_open: bool
     :param auto_open: if true the benchmark output is automatically opened in a browser
 
+    :type include_plotlyjs: bool | str
+    :param include_plotlyjs: True, 'cdn' or 'directory', see Solver.output_benchmark_results
+
     :returns: None
+
+    :raise: ValueError if include_plotlyjs has another value
     """
+    check_include_plotlyjs(include_plotlyjs)
+
     if (ts_agent_list is None or not all(ts_agent.benchmark for ts_agent in ts_agent_list)) and (
         ga_agent is None or not ga_agent.benchmark
     ):
@@ -98,7 +109,7 @@ def output_benchmark_results(output_dir, ts_agent_list=None, ga_agent=None, titl
 
     # tabu search results
     if ts_agent_list is not None and all(ts_agent.benchmark for ts_agent in ts_agent_list):
-        _create_ts_plots(ts_agent_list, output_dir)
+        _create_ts_plots(ts_agent_list, output_dir, include_plotlyjs)
         ts_result_makespans = []
         ts_initial_makespans = []
         ts_iterations = []
@@ -118,7 +129,7 @@ def output_benchmark_results(output_dir, ts_agent_list=None, ga_agent=None, titl
 
     # genetic algorithm results
     if ga_agent is not None and ga_agent.benchmark:
-        _create_ga_plots(ga_agent, output_dir)
+        _create_ga_plots(ga_agent, output_dir, include_plotlyjs)
         ga_initial_makespans = [sol.makespan for sol in ga_agent.initial_population]
         ga_result_makespans = [sol.makespan for sol in ga_agent.result_population]
 
@@ -151,7 +162,7 @@ def output_benchmark_results(output_dir, ts_agent_list=None, ga_agent=None, titl
         webbrowser.open(f'file://{output_dir.resolve()}/index.html')
 
 
-def _create_ts_plots(ts_agent_list, output_directory):
+def _create_ts_plots(ts_agent_list, output_directory, include_plotlyjs):
     """
     Formats TS benchmark results in an html file & creates plots (html files).
 
@@ -160,6 +171,9 @@ def _create_ts_plots(ts_agent_list, output_directory):
 
     :type output_directory: Path
     :param output_directory: path to the directory to place the html files containing plots into
+
+    :type include_plotlyjs: bool | str
+    :param include_plotlyjs: True, 'cdn' or 'directory', see Solver.output_benchmark_results
 
     :rtype: str
     :returns: html containing benchmark results
@@ -175,16 +189,19 @@ def _create_ts_plots(ts_agent_list, output_directory):
         dict(data=makespans_traces, layout=makespans_layout),
         filename=str(output_directory / 'ts_makespans.html'),
         auto_open=False,
+        include_plotlyjs=include_plotlyjs,
     )
     plot(
         dict(data=nh_sizes_traces, layout=nh_sizes_layout),
         filename=str(output_directory / 'neighborhood_sizes.html'),
         auto_open=False,
+        include_plotlyjs=include_plotlyjs,
     )
     plot(
         dict(data=tl_sizes_traces, layout=tl_sizes_layout),
         filename=str(output_directory / 'tabu_list_sizes.html'),
         auto_open=False,
+        include_plotlyjs=include_plotlyjs,
     )
 
     # create schedule
@@ -194,10 +211,11 @@ def _create_ts_plots(ts_agent_list, output_directory):
         best_solution.create_gantt_chart_figure(continuous=True),
         filename=str(output_directory / 'ts_gantt_chart.html'),
         auto_open=False,
+        include_plotlyjs=include_plotlyjs,
     )
 
 
-def _create_ga_plots(ga_agent, output_directory):
+def _create_ga_plots(ga_agent, output_directory, include_plotlyjs):
     """
     Formats GA benchmark results in an html file & creates plots (html files).
 
@@ -206,6 +224,9 @@ def _create_ga_plots(ga_agent, output_directory):
 
     :type output_directory: Path
     :param output_directory: path to the directory to place the html files containing plots
+
+    :type include_plotlyjs: bool | str
+    :param include_plotlyjs: True, 'cdn' or 'directory', see Solver.output_benchmark_results
 
     :rtype: str
     :returns: html containing benchmark results
@@ -219,6 +240,7 @@ def _create_ga_plots(ga_agent, output_directory):
         dict(data=makespans_traces, layout=makespans_layout),
         filename=str(output_directory / 'ga_makespans.html'),
         auto_open=False,
+        include_plotlyjs=include_plotlyjs,
     )
 
     # create schedule
@@ -227,6 +249,7 @@ def _create_ga_plots(ga_agent, output_directory):
         ga_agent.best_solution.create_gantt_chart_figure(continuous=True),
         filename=str(output_directory / 'ga_gantt_chart.html'),
         auto_open=False,
+        include_plotlyjs=include_plotlyjs,
     )
 
 

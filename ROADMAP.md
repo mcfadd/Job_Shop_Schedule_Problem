@@ -61,10 +61,6 @@ Solving an instance needs a Python script with a `__main__` guard. A small `jssp
 - Done when: the command is installed by `pip install`, documented in the README, and covered by a test that
   runs it on a small instance.
 
-### 3.4 Smaller html output
-Every html file written by JSSP embeds all of plotly.js (about 4.7 MB). Offer loading it from a CDN.
-- Done when: a parameter controls it, the default keeps today's self-contained behavior, and a test checks the size.
-
 ### 3.5 API conventions
 Java-style getters (`get_job_id()`), `UserWarning` raised as an exception, a `benchmark=True` flag that changes
 what the agents record, `Solution` defines `__eq__` but not `__hash__` (so it cannot be put in a set, hence the
