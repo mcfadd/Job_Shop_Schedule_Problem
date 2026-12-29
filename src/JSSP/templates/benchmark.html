@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="utf-8">
     <title>{{ title }}</title>
 </head>
 <body>
@@ -47,7 +48,7 @@
     <br>
     min = {{ iterations_per_ts_agent_stats.min }}<br>
     median = {{ iterations_per_ts_agent_stats.median }}<br>
-    max = {{ iterations_per_ts_agent_stats.min }}<br>
+    max = {{ iterations_per_ts_agent_stats.max }}<br>
     standard deviation = {{ iterations_per_ts_agent_stats.std }}<br>
     variance = {{ iterations_per_ts_agent_stats.var }}<br>
     mean = {{ iterations_per_ts_agent_stats.mean }}<br>
@@ -60,7 +61,7 @@
     <br>
     <strong>Schedule</strong>
     <br>
-    <a href="file://{{ output_directory }}/ts_schedule.xlsx">Excel Schedule</a><br>
+    <a href="./ts_schedule.xlsx">Excel Schedule</a><br>
     <a href="./ts_gantt_chart.html">Gantt Chart</a>
     <br>
 {% endif %}
@@ -104,7 +105,7 @@
     <br>
     <strong>Schedule</strong>
     <br>
-    <a href="file://{{ output_directory }}/ga_schedule.xlsx">Excel Schedule</a><br>
+    <a href="./ga_schedule.xlsx">Excel Schedule</a><br>
     <a href="./ga_gantt_chart.html">Gantt Chart</a>
     <br>
 {% endif %}
