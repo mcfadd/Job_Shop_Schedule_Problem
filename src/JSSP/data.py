@@ -85,7 +85,9 @@ class Task(HasDeprecatedGetters):
     get_usable_machines = deprecated_getter(usable_machines)
     get_pieces = deprecated_getter(pieces)
 
-    def __eq__(self, other: Any) -> bool:
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Task):
+            return NotImplemented
         return (
             self._job_id == other.job_id
             and self._task_id == other.task_id
@@ -161,11 +163,10 @@ class Job(HasDeprecatedGetters):
         )
         self.max_sequence = max_sequence
 
-    def __eq__(self, other: Any) -> bool:
-        is_equal: bool = (
-            self._job_id == other.job_id and self._max_sequence == other.max_sequence and self._tasks == other.tasks
-        )
-        return is_equal
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Job):
+            return NotImplemented
+        return self._job_id == other.job_id and self._max_sequence == other.max_sequence and self._tasks == other.tasks
 
 
 class Data(ABC):
