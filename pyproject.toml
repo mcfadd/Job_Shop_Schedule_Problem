@@ -150,10 +150,7 @@ ignore_missing_imports = true
 # compiled module, that one needs a .pyi file. When the list is empty, delete this section and untyped_calls_exclude, and
 # add the empty file src/JSSP/py.typed, which makes the type checkers of other projects use the annotations. It is not
 # there yet, because Solver would be without types for them.
-module = [
-    "JSSP.genetic_algorithm.*",
-    "JSSP.solver",
-]
+module = ["JSSP.solver"]
 ignore_errors = true
 # else mypy takes the type of an attribute from the None that __init__ gives it
 check_untyped_defs = false

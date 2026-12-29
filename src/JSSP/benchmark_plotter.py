@@ -291,9 +291,10 @@ def _create_ga_plots(
     )
 
     # create schedule
-    ga_agent.best_solution.create_schedule_xlsx_file(str(output_directory / 'ga_schedule'), continuous=True)
+    best_solution = _get_best_solution([ga_agent])
+    best_solution.create_schedule_xlsx_file(str(output_directory / 'ga_schedule'), continuous=True)
     plot(
-        ga_agent.best_solution.create_gantt_chart_figure(continuous=True),
+        best_solution.create_gantt_chart_figure(continuous=True),
         filename=str(output_directory / 'ga_gantt_chart.html'),
         auto_open=False,
         include_plotlyjs=include_plotlyjs,

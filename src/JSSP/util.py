@@ -6,7 +6,7 @@ from typing import Any, Generic, Protocol, TypeVar, cast
 
 import numpy as np
 
-from ._types import Seed
+from ._types import AnyFloat, Seed
 
 
 def get_seed_sequence(seed: Seed) -> np.random.SeedSequence:
@@ -46,7 +46,7 @@ def get_seed_to_repeat(seed_sequence: np.random.SeedSequence) -> Seed:
 
 
 def get_stop_condition(
-    time_condition: bool, runtime: float | None, max_iterations: float | None
+    time_condition: bool, runtime: AnyFloat | None, max_iterations: AnyFloat | None
 ) -> Callable[[int], bool]:
     """
     Gets a function for checking the stopping condition of an optimization function.
@@ -61,13 +61,14 @@ def get_stop_condition(
     if time_condition:
         stop_time = time.time() + cast(float, runtime)
 
+        # bool() because a runtime or a number of iterations of numpy makes the comparison a numpy.bool
         def stop_condition(iterations: int) -> bool:
-            return time.time() >= stop_time
+            return bool(time.time() >= stop_time)
     else:
         limit = cast(float, max_iterations)
 
         def stop_condition(iterations: int) -> bool:
-            return iterations >= limit
+            return bool(iterations >= limit)
 
     return stop_condition
 

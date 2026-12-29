@@ -1,9 +1,12 @@
 import statistics
+from collections.abc import Callable
 from enum import Enum, member
+from typing import Any, TypeAlias, cast
 
 from .._rng import Rng
+from .._types import AnyFloat, AnyInt, IntcArray, Seed
 from ..exception import InfeasibleSolutionException
-from ..solution import SolutionFactory
+from ..solution import Solution, SolutionFactory
 from ..util import get_stop_condition
 from ._ga_helpers import children_resemble_own_parents, crossover
 
@@ -15,7 +18,7 @@ GA selection functions
 _default_rng = Rng()
 
 
-def _tournament_selection(population, selection_size, rng=None):
+def _tournament_selection(population: list[Solution], selection_size: AnyInt, rng: Rng | None = None) -> Solution:
     """
     Tournament style selection for the genetic algorithm.
 
@@ -44,7 +47,9 @@ def _tournament_selection(population, selection_size, rng=None):
     return population.pop(min(selection_indices, key=lambda index: population[index].makespan))
 
 
-def _fitness_proportionate_selection(population, selection_size=None, rng=None):
+def _fitness_proportionate_selection(
+    population: list[Solution], selection_size: AnyInt | None = None, rng: Rng | None = None
+) -> Solution:
     """
     Fitness proportionate selection for the genetic algorithm (also called roulette wheel selection).
 
@@ -72,7 +77,7 @@ def _fitness_proportionate_selection(population, selection_size=None, rng=None):
     largest_plus_smallest = max(makespans) + min(makespans)
     fitness_sum = sum(largest_plus_smallest - makespan for makespan in makespans)
     s = fitness_sum * (_default_rng if rng is None else rng).random()
-    partial_sum = 0
+    partial_sum: float = 0
     for sol in population:
         partial_sum += largest_plus_smallest - sol.makespan
         if partial_sum >= s:
@@ -84,7 +89,9 @@ def _fitness_proportionate_selection(population, selection_size=None, rng=None):
     return population.pop()
 
 
-def _random_selection(population, selection_size=None, rng=None):
+def _random_selection(
+    population: list[Solution], selection_size: AnyInt | None = None, rng: Rng | None = None
+) -> Solution:
     """
     Random selection for the genetic algorithm.
 
@@ -141,14 +148,19 @@ class GASelectionEnum(Enum):
     #: Random selection. Every solution is equally likely to be selected.
     RANDOM = member(_random_selection)
 
-    def __call__(self, *args, **kwargs):
-        return self.value(*args, **kwargs)
+    def __call__(self, *args: Any, **kwargs: Any) -> Solution:
+        solution: Solution = self.value(*args, **kwargs)
+        return solution
 
     @property
-    def __name__(self):
+    def __name__(self) -> str:
         # Functions have a __name__, so a member and a user's own selection function can be reported the same way.
         return self.name
 
+
+# A selection method of the user, which gets the population and selection_size as it was passed in. With AnyInt for the
+# second one, a function with the parameter `selection_size: int` would be a type error.
+_SelectionFunction: TypeAlias = Callable[[list[Solution], int], Solution]
 
 """
 GA agent class
@@ -215,15 +227,15 @@ class GeneticAlgorithmAgent:
 
     def __init__(
         self,
-        stopping_condition,
-        population,
-        time_condition=False,
-        selection_method_enum=GASelectionEnum.RANDOM,
-        mutation_probability=0.8,
-        selection_size=2,
-        benchmark=False,
-        seed=None,
-    ):
+        stopping_condition: AnyFloat,
+        population: list[Solution],
+        time_condition: bool = False,
+        selection_method_enum: GASelectionEnum | _SelectionFunction = GASelectionEnum.RANDOM,
+        mutation_probability: AnyFloat = 0.8,
+        selection_size: AnyInt = 2,
+        benchmark: bool = False,
+        seed: Seed = None,
+    ) -> None:
         """
         Initializes an instance of GeneticAlgorithmAgent.
 
@@ -233,8 +245,8 @@ class GeneticAlgorithmAgent:
             raise ValueError(f'selection_size is {selection_size}, expected an integer greater than 1')
 
         # parameters
-        self.runtime = None
-        self.iterations = None
+        self.runtime: AnyFloat | None = None
+        self.iterations: AnyFloat | None = None
         self.time_condition = time_condition
         if time_condition:
             self.runtime = stopping_condition
@@ -250,16 +262,24 @@ class GeneticAlgorithmAgent:
         self.seed = seed
 
         # results
-        self.result_population = []
-        self.best_solution = None
+        self.result_population: list[Solution] = []
+        self.best_solution: Solution | None = None
 
         if benchmark:
             self.benchmark_iterations = 0
-            self.best_solution_makespan_v_iter = []
-            self.avg_population_makespan_v_iter = []
-            self.min_makespan_coordinates = []
+            self.best_solution_makespan_v_iter: list[float] = []
+            self.avg_population_makespan_v_iter: list[float] = []
+            # start() replaces the empty list with a tuple
+            self.min_makespan_coordinates = cast(tuple[int, float], [])
 
-    def _breed(self, parent1, parent2, dependency_matrix_index_encoding, out_of_time, rng=None):
+    def _breed(
+        self,
+        parent1: Solution,
+        parent2: Solution,
+        dependency_matrix_index_encoding: IntcArray,
+        out_of_time: Callable[[], bool],
+        rng: Rng | None = None,
+    ) -> tuple[Solution, bool]:
         """
         Breeds a child that is feasible and differs from both parents.
 
@@ -305,7 +325,7 @@ class GeneticAlgorithmAgent:
 
         return parent1, False
 
-    def start(self, callback=None):
+    def start(self, callback: Callable[[], object] | None = None) -> Solution:
         """
         Starts the genetic algorithm for this GeneticAlgorithmAgent.
 
@@ -327,30 +347,31 @@ class GeneticAlgorithmAgent:
         rng = Rng(self.seed)
         factory = SolutionFactory(data, seed=rng)
         if isinstance(self.selection_method, GASelectionEnum):
-            selection_function = self.selection_method.value
+            selection_function: Callable[[list[Solution], AnyInt, Rng], Solution] = self.selection_method.value
             # every solution gets a partner, one is left over if their number is odd
             smallest_population_to_select_from = 2
 
-            def select(population):
+            def select(population: list[Solution]) -> Solution:
                 return selection_function(population, self.selection_size, rng)
         else:
             # A callable of the user has always been called with at least selection_size solutions, and may count on
             # that. The solutions that are left over go to the next generation as they are.
             smallest_population_to_select_from = self.selection_size + 1
 
-            def select(population):
-                return self.selection_method(population, self.selection_size)
+            def select(population: list[Solution]) -> Solution:
+                # selection_size may be a numpy integer, see _SelectionFunction
+                return self.selection_method(population, self.selection_size)  # type: ignore[arg-type]
 
         # variables used for benchmarks
-        best_solution_makespan_v_iter = []
-        avg_population_makespan_v_iter = []
+        best_solution_makespan_v_iter: list[float] = []
+        avg_population_makespan_v_iter: list[float] = []
         best_solution_iteration = 0
 
         # create stopping condition function
         stop_condition = get_stop_condition(self.time_condition, self.runtime, self.iterations)
 
         # an iteration-bound search is never out of time within a generation
-        def out_of_time_condition():
+        def out_of_time_condition() -> bool:
             return stop_condition(iterations)
 
         not_done = True
@@ -358,9 +379,9 @@ class GeneticAlgorithmAgent:
             if self.benchmark:
                 avg_population_makespan_v_iter.append(statistics.mean([sol.makespan for sol in population]))
 
-            next_population = []
+            next_population: list[Solution] = []
             # the solutions that the loop has added to next_population, to look them up without comparing with each
-            in_next_population = set()
+            in_next_population: set[Solution] = set()
             while len(population) >= smallest_population_to_select_from and not_done:
                 if callback is not None:
                     callback()
