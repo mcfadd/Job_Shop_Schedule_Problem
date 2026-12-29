@@ -17,9 +17,10 @@ if it sorted the job-tasks, they could end up with the setup times of other job-
 * The rows of `jobTasks.csv`_ are in ascending order according to (job_id, task_id), without duplicates.
 * Job IDs start at 0 and have no gaps. The same goes for the task IDs of a job.
 * The sequence numbers of a job start at 0 and have no gaps. Tasks with the same number can run at the same time. The numbers do not have to increase with the task ID.
-* Every task has at least one usable machine, and all of them are in `machineRunSpeed.csv`_.
+* Every task has at least one usable machine, all of them are in `machineRunSpeed.csv`_, and none is listed twice.
 * Machine IDs start at 0 and have no gaps or duplicates. Their rows can be in any order. Run speeds are greater than 0.
 * `sequenceDependencyMatrix.csv`_ has a header row, a first column with labels, and one row and one column of setup times for each job-task, in the order of `jobTasks.csv`_. Labels in the form *j_t* have to match that order, other labels are not checked.
+* Pieces and setup times are whole numbers, ``2.0`` is one too. A fraction is an error, it is not rounded. Processing times that are not whole numbers can go into the column *Processing_Times*.
 
 jobTasks.csv
 ~~~~~~~~~~~~
@@ -124,6 +125,14 @@ Every row represents one job: |br|
 
 * the first number is the number of operations of that job
 * the second number (let's say k>=1) is the number of machines that can process the first operation; then according to k, there are k pairs of numbers (machine, processing time) that specify which are the machines and the processing times
+
+Machines are numbered from 1 in the file, and from 0 in JSSP. Blank lines are skipped, and there are no comments. |br|
+``FJSData`` and ``Data.convert_fjs_to_csv`` raise a ``ValueError`` that names the file and the line if
+
+* the number of rows is not the number of jobs in the first line
+* a row has more or fewer operations than its first number says, or none
+* an operation has no machine, the same machine twice, or a machine that is not between 1 and the number of machines
+* a number is not an integer (more numbers in the first line than the first two are not read), or a processing time is negative
 
 **Example: Fisher and Thompson 6x6 instance, alternate name (mt06)**
 

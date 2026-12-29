@@ -26,6 +26,14 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - The progress bar is drawn by the process that calls the solver instead of a child process, so in a notebook it
   appears in the output of the cell.
 - `Solver.ts_agent_list` is in the order of the initial solutions instead of the order in which the workers finished.
+- `SpreadsheetData` raises a `ValueError` for setup times and `Pieces` that are not whole numbers, which were cut to
+  integers without a message, so another instance was solved. Whole numbers written as `2.0` stay valid.
+- `SpreadsheetData` raises a `ValueError` if `Usable_Machines` lists a machine more than once. If the list had more
+  entries than there are machines, it was cut, and the search never moved the task to the machines that were cut.
+- `FJSData` and `Data.convert_fjs_to_csv` check the `.fjs` file and raise a `ValueError` that names the file and the
+  line. Before, a machine number above the count in the header ended in an `IndexError`, a machine number of 0 became
+  the last machine, and a job line of the wrong length or a wrong number of jobs could load as another instance. The
+  converter writes no files if it refuses one.
 
 ### Fixed
 
