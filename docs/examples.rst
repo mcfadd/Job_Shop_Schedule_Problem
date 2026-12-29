@@ -88,6 +88,32 @@ The example below demonstrates how to create a gantt chart given a Solution, suc
 With ``continuous=True`` work goes on around the clock. Without it the chart is made for a working day from ``start_time`` to ``end_time``
 (08:00 to 20:00 by default), like the excel file.
 
+.. image:: _static/gantt_chart.png
+   :alt: Gantt chart of a schedule for data/setup_times_example
+   :width: 900
+
+The chart has one row per machine. The numbers in a bar are the job and, below it, the task. The gray bars without numbers are the setups.
+
+- A bar that is too narrow for its numbers has none. Drag the mouse over a period of time to zoom in, and double-click to zoom out again.
+- The start, the end, the setup time and the run time of an operation are shown when the mouse is over its bar.
+- There are eight colors, which can also be told apart with a color vision deficiency. With more than eight jobs some jobs share a color, so go by the
+  number. Jobs that follow each other on a machine have different colors as far as possible.
+- With up to eight jobs there is a legend, and a click on a job in it hides or shows the job. With more jobs the legend would not tell which
+  job is which. Use ``highlight_jobs`` to follow some jobs through the schedule:
+
+.. code-block:: python
+
+    # jobs 3 and 18 in color, all others in gray
+    solution.create_gantt_chart_html_file('./example_output/two_jobs.html', continuous=True, highlight_jobs=[3, 18])
+
+The background is white. For a dark one, e.g. in a dark notebook, choose a dark template of plotly before the chart is made:
+
+.. code-block:: python
+
+    import plotly.io
+
+    plotly.io.templates.default = 'plotly_dark'
+
 ``create_gantt_chart_figure`` takes the same parameters and returns the chart as a plotly ``Figure`` instead of writing or showing it.
 Use it to change how the chart looks, or to export it as an image:
 
@@ -96,25 +122,27 @@ Use it to change how the chart looks, or to export it as an image:
     figure = solution.create_gantt_chart_figure(title='Schedule', continuous=True)
 
     # change how it looks
-    figure.update_layout(showlegend=False, plot_bgcolor='white')
+    figure.update_layout(font_size=16, plot_bgcolor='whitesmoke')
     figure.update_xaxes(gridcolor='lightgray')
-    figure.update_traces(marker_color='black', selector={'name': 'Job 3'})
+    figure.update_traces(marker_color='black', insidetextfont_color='white', selector={'name': 'Job 3'})
 
     # save the changed figure as html or as an image
     figure.write_html('restyled_gantt_chart.html')
-    figure.write_image('restyled_gantt_chart.png', width=1200, height=600)
+    figure.write_image('restyled_gantt_chart.png', width=1200)
+
+The height of the chart follows the number of machines. If you set a height, leave at least 45 pixels for every machine and about 130 for
+the title and the time axis. All labels disappear when the rows are too low for them.
 
 Every job is a trace with the name ``Job 0``, ``Job 1`` and so on, and all setups are in the trace ``setup``.
+This puts all of them into a legend that can be scrolled, also if there are more than eight jobs:
+
+.. code-block:: python
+
+    figure.update_traces(showlegend=True)
+    figure.update_layout(legend={'orientation': 'v', 'x': 1, 'xanchor': 'left', 'y': 1, 'yanchor': 'top'})
+
 ``write_image`` needs the package `kaleido <https://github.com/plotly/Kaleido>`_, see
 `static image export <https://plotly.com/python/static-image-export/>`_ in the documentation of plotly.
-
-**Output**
-
-The chart below was created with JSSP 2.1.0 in 2020. Current versions draw the same information (one row per machine, one color per job)
-with ``plotly.express.timeline``, so the styling differs slightly.
-
-.. raw:: html
-   :file: _static/jsp_gantt_chart.html
 
 Benchmark Example
 -----------------
@@ -250,7 +278,7 @@ contains all of it, so it can be opened without an internet connection. ``create
 
 .. code-block:: python
 
-    # less than 100 kB, but it needs an internet connection every time it is opened
+    # about 100 kB, but it needs an internet connection every time it is opened
     solution.create_gantt_chart_html_file('./example_output/gantt_chart.html', include_plotlyjs='cdn')
 
     # one copy of plotly.js for the whole folder, no internet connection needed

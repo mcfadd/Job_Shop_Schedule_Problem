@@ -14,6 +14,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - `Solution.create_gantt_chart_html_file` and `Solver.output_benchmark_results` have a parameter `include_plotlyjs`
   for smaller html files. `'cdn'` loads plotly.js (about 4.7 MB) from the internet, `'directory'` from one
   `plotly.min.js` next to the html files. The default, `True`, still writes self-contained files.
+- `highlight_jobs`, a parameter of `Solution.create_gantt_chart_figure`, `create_gantt_chart_html_file` and
+  `iplot_gantt_chart`: a list of job ids that stay in color while all other jobs are gray. An unknown id raises a
+  `ValueError`.
 
 ### Changed
 
@@ -39,6 +42,16 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   line. Before, a machine number above the count in the header ended in an `IndexError`, a machine number of 0 became
   the last machine, and a job line of the wrong length or a wrong number of jobs could load as another instance. The
   converter writes no files if it refuses one.
+- The bars of Gantt charts are labeled with the job and, below it, the task where the bar is wide enough. Zooming in
+  shows more labels. The hover text has the job, task, machine, sequence, start, end, setup and run time.
+- Gantt charts use eight colors that can be told apart, also with a color vision deficiency. With more than eight jobs
+  some jobs share a color, as far as possible not those that follow each other on a machine.
+- The legend of a Gantt chart lists the jobs only if each of them has its own color (up to eight jobs, or up to eight
+  highlighted ones). With more jobs a job can no longer be hidden with a click unless the legend is turned on again,
+  see the docs.
+- The height of a Gantt chart follows the number of machines, every machine has a row, a zoom only changes the time
+  axis, and the background is white. If another default template of plotly is set, such as `plotly_dark`, the chart
+  uses that.
 
 ### Fixed
 

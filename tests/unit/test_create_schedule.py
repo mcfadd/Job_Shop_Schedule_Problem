@@ -4,7 +4,6 @@ from pathlib import Path
 import pytest
 
 from JSSP.solution import Solution
-from JSSP.solution._schedule_creator import _get_n_colors
 
 output_formats = pytest.mark.parametrize(
     'create_file, suffix',
@@ -75,13 +74,3 @@ def test_gantt_chart_figure_contents(csv_data, csv_data_solution_factory):
 
     # every operation is drawn as two bars: its setup and its run
     assert sum(len(trace.y) for trace in fig.data) == 2 * csv_data.total_number_of_tasks
-
-
-@pytest.mark.parametrize('n', [1, 2, 10, 50])
-def test_job_colors(n):
-    colors = _get_n_colors(n)
-    assert len(set(colors)) == n, 'the colors should be distinct'
-    assert _get_n_colors(n) == colors, 'the colors should not change between calls'
-    for rgb in colors:
-        assert len(rgb) == 3
-        assert all(0 <= channel <= 255 for channel in rgb)

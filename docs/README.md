@@ -22,5 +22,8 @@ The output files are placed in the `_build/html/` directory and can be browsed (
 
 If modules were added to or removed from the package, regenerate the files in `api/` with `make buildapi`.
 
+The image of the gantt chart, which is also in the README of the project, is drawn by `python tools/make_docs_images.py`.
+Run the script again after a change of how the chart looks. It needs the `benchmark` extra and a local Chrome.
+
 The docs can also be found online at <https://job-shop-schedule-problem.readthedocs.io/>.
 Read the Docs builds them from [.readthedocs.yaml](../.readthedocs.yaml) in the root of the repository.

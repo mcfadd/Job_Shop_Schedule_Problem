@@ -2,7 +2,7 @@
 Tests Solution.create_gantt_chart_figure, which returns the gantt chart as a plotly figure, and that the benchmark
 report and benchmarks/make_report.py draw their gantt charts with it.
 
-What the figure shows is tested in test_create_schedule.py and test_working_hours.py.
+What the figure shows is tested in test_create_schedule.py, test_working_hours.py and test_gantt_chart_readability.py.
 """
 
 import datetime
@@ -68,7 +68,15 @@ def test_same_chart_as_html_file_and_notebook(solution, tmp_path, monkeypatch, o
 
 def test_same_defaults_as_html_file():
     parameters = inspect.signature(Solution.create_gantt_chart_figure).parameters
-    assert list(parameters) == ['self', 'title', 'start_date', 'start_time', 'end_time', 'continuous']
+    assert list(parameters) == [
+        'self',
+        'title',
+        'start_date',
+        'start_time',
+        'end_time',
+        'continuous',
+        'highlight_jobs',
+    ]
 
     html_file_parameters = inspect.signature(Solution.create_gantt_chart_html_file).parameters
     for name, parameter in parameters.items():
@@ -88,12 +96,12 @@ def test_figure_is_neither_saved_nor_shown(solution, tmp_path, monkeypatch):
 
 def test_restyling_a_figure_leaves_the_next_one_alone(solution):
     figure = solution.create_gantt_chart_figure(title='first', start_date=START_DATE)
-    figure.update_layout(title='restyled', showlegend=False)
+    figure.update_layout(title='restyled', bargap=0.9)
     figure.update_traces(marker_color='black')
 
     next_figure = solution.create_gantt_chart_figure(title='first', start_date=START_DATE)
     assert next_figure.layout.title.text == 'first'
-    assert next_figure.layout.showlegend is not False
+    assert next_figure.layout.bargap != 0.9
     assert all(trace.marker.color != 'black' for trace in next_figure.data)
 
 
