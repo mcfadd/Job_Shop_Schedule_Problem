@@ -26,4 +26,3 @@ Submodules
    JSSP.data
    JSSP.exception
    JSSP.solver
-   JSSP.util

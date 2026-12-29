@@ -30,7 +30,7 @@ if errorlevel 9009 (
 goto end
 
 :buildapi
-sphinx-apidoc -fMeT ../src/JSSP -o api
+sphinx-apidoc -fMeT -o api ../src/JSSP ../src/JSSP/util.py
 if errorlevel 1 (
 	popd
 	exit /b 1
