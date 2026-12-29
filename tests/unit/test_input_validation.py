@@ -100,11 +100,17 @@ def test_valid_tables_load(load):
         (replace(JOB_TASKS, 4, 'Usable_Machines', '[0 -1]'), 4, 'Usable_Machines contains machine -1'),
         (replace(JOB_TASKS, 4, 'Usable_Machines', '[]'), 4, 'expected at least one machine'),
         (replace(JOB_TASKS, 4, 'Usable_Machines', None), 4, 'expected a list of machine ids'),
+        (replace(JOB_TASKS, 4, 'Usable_Machines', '[0 1 0]'), 4, 'expected every machine once'),
+        # with more entries than machines the matrix of usable machines had no room for the last ones
+        (replace(JOB_TASKS, 4, 'Usable_Machines', '[0 0 0 1 2]'), 4, 'expected every machine once'),
         # values that are not numbers, or that would be rounded
         (replace(JOB_TASKS, 1, 'Job', 0.5), 1, 'Job is 0.5, expected an integer'),
         (replace(JOB_TASKS, 1, 'Task', 'b'), 1, 'Task is b, expected an integer'),
         (replace(JOB_TASKS, 1, 'Sequence', None), 1, 'Sequence is nan, expected an integer'),
-        (replace(JOB_TASKS, 1, 'Pieces', 'many'), 1, 'Pieces is many, expected a number'),
+        (replace(JOB_TASKS, 1, 'Pieces', 'many'), 1, 'Pieces is many, expected an integer'),
+        (replace(JOB_TASKS, 1, 'Pieces', 0.9), 1, 'Pieces is 0.9, expected an integer'),
+        (replace(JOB_TASKS, 1, 'Pieces', -0.5), 1, 'Pieces is -0.5, expected an integer'),
+        (replace(JOB_TASKS, 1, 'Pieces', np.inf), 1, 'Pieces is inf, expected an integer'),
         (replace(JOB_TASKS, 1, 'Pieces', -40), 1, 'Pieces is -40, expected a value that is not negative'),
     ],
 )
@@ -172,8 +178,9 @@ def test_empty_setup_time(load):
     assert str(error.value).startswith(load.row_name('seq_dep_matrix', 3) + ': a setup time is empty')
 
 
-@pytest.mark.parametrize('value', ['x', np.inf])
+@pytest.mark.parametrize('value', ['x', np.inf, 1.9, -0.5])
 def test_setup_time_that_is_not_a_number_of_minutes(value, load):
+    """Fractions were cut: 1.9 minutes became 1, and -0.5 became 0."""
     matrix = setup_times().astype({'0_2': object})
     matrix.loc[3, '0_2'] = value
 
@@ -181,6 +188,20 @@ def test_setup_time_that_is_not_a_number_of_minutes(value, load):
         load(matrix=matrix)
 
     assert str(error.value).startswith(load.row_name('seq_dep_matrix', 3) + ': cannot read a setup time')
+    assert str(error.value).endswith('expected whole minutes, or -1 if not allowed')
+
+
+def test_whole_numbers_with_a_decimal_point(load):
+    """pandas turns a column of integers into floats if one of its cells is empty."""
+    matrix = setup_times(value=2.0)
+    matrix.loc[0, '0_0'] = -1.0
+
+    data = load(replace(JOB_TASKS, 1, 'Pieces', 40.0), matrix=matrix)
+
+    assert data.sequence_dependency_matrix.dtype == np.intc
+    assert data.sequence_dependency_matrix[0].tolist() == [-1, 2, 2, 2, 2]
+    assert data.get_job(0).get_task(1).get_pieces() == 40
+    assert data.task_processing_times_matrix[1].tolist() == [4, 2, 1]
 
 
 def test_missing_column():

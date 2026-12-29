@@ -421,8 +421,9 @@ class SpreadsheetData(Data):
 
     - the job-tasks are sorted by (job id, task id), and so are the rows and columns of the setup times
     - job ids, the task ids of a job, the sequence numbers of a job and machine ids start at 0 and have no gaps
-    - every task has at least one usable machine, and the machine table contains it
+    - every task has at least one usable machine, the machine table contains it, and it is listed once
     - run speeds are positive
+    - pieces and setup times are whole numbers, which can be written as 2.0
     - there is one row and one column of setup times for each job-task
 
     :type seq_dep_matrix: Path | str | Dataframe
@@ -534,6 +535,10 @@ class SpreadsheetData(Data):
             ) from e
         if not usable_machines:
             raise ValueError(f'{where}: Usable_Machines is empty, expected at least one machine')
+        if len(set(usable_machines)) != len(usable_machines):
+            # usable_machines_matrix has one column per machine: a longer list would be cut there, and the search
+            # would never move the task to the machines at its end
+            raise ValueError(f'{where}: Usable_Machines is {row["Usable_Machines"]}, expected every machine once')
 
         # the column is optional, and so is a value in it
         cell = row.get('Processing_Times')
@@ -554,17 +559,9 @@ class SpreadsheetData(Data):
                 )
             if not all(0 <= minutes < np.inf for minutes in processing_times):
                 raise ValueError(f'{where}: Processing_Times is {cell}, expected finite values that are not negative')
-            if len(set(usable_machines)) != len(usable_machines):
-                raise ValueError(
-                    f'{where}: Usable_Machines is {row["Usable_Machines"]}, '
-                    'expected every machine once when there are Processing_Times'
-                )
 
         if not _is_blank(row.get('Pieces')):
-            try:
-                pieces = int(row['Pieces'])
-            except (OverflowError, TypeError, ValueError) as e:
-                raise ValueError(f'{where}: Pieces is {row["Pieces"]}, expected a number') from e
+            pieces = _read_int(row, 'Pieces', where)
         elif processing_times is not None:
             pieces = -1  # same as FJSData
         else:
@@ -705,10 +702,12 @@ class SpreadsheetData(Data):
         tmp = []
         for row_number, (_, row) in enumerate(seq_dep_matrix_df.iterrows(), first_row):
             try:
-                tmp.append(np.array(row.tolist(), dtype=np.intc))
+                # numpy would cut a fraction, and a setup time of -0.5 would become 0
+                tmp.append(np.array([_to_int(value) for value in row.tolist()], dtype=np.intc))
             except (OverflowError, TypeError, ValueError) as e:
                 raise ValueError(
-                    f'{name}, row {row_number}: cannot read a setup time ({e}), expected minutes, or -1 if not allowed'
+                    f'{name}, row {row_number}: cannot read a setup time ({e}), '
+                    'expected whole minutes, or -1 if not allowed'
                 ) from e
 
         self.sequence_dependency_matrix = np.array(tmp, dtype=np.intc)

@@ -17,9 +17,10 @@ if it sorted the job-tasks, they could end up with the setup times of other job-
 * The rows of `jobTasks.csv`_ are in ascending order according to (job_id, task_id), without duplicates.
 * Job IDs start at 0 and have no gaps. The same goes for the task IDs of a job.
 * The sequence numbers of a job start at 0 and have no gaps. Tasks with the same number can run at the same time. The numbers do not have to increase with the task ID.
-* Every task has at least one usable machine, and all of them are in `machineRunSpeed.csv`_.
+* Every task has at least one usable machine, all of them are in `machineRunSpeed.csv`_, and none is listed twice.
 * Machine IDs start at 0 and have no gaps or duplicates. Their rows can be in any order. Run speeds are greater than 0.
 * `sequenceDependencyMatrix.csv`_ has a header row, a first column with labels, and one row and one column of setup times for each job-task, in the order of `jobTasks.csv`_. Labels in the form *j_t* have to match that order, other labels are not checked.
+* Pieces and setup times are whole numbers, ``2.0`` is one too. A fraction is an error, it is not rounded. Processing times that are not whole numbers can go into the column *Processing_Times*.
 
 jobTasks.csv
 ~~~~~~~~~~~~
