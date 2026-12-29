@@ -42,6 +42,12 @@ autodoc_default_options = {
     'ignore-module-all': True,
 }
 
+# The types come from the annotations. They are shown with the descriptions of the parameters and not in the signature,
+# which would be hard to read with them. Modules without annotations have :type: lines in their docstrings.
+autodoc_typehints = 'description'
+# only for parameters that are described, else every function that returns nothing gets a line for the type None
+autodoc_typehints_description_target = 'documented_params'
+
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ['_templates']
 

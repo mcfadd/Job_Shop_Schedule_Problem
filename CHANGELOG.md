@@ -33,6 +33,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   or a folder with csv files, and can write a gantt chart, an Excel file and a JSON file. `jssp convert` makes csv
   files of a .fjs file.
 - `Solution` has a hash that agrees with `==`, so solutions can be put in a set and used as keys of a dict.
+- Type hints for `JSSP.data`, `JSSP.solution`, `JSSP.benchmark_plotter`, `JSSP.util` and the command line, checked
+  with mypy. The type checkers of other projects do not use them yet: that needs the file `py.typed`, which follows
+  when `Solver` and the agents have type hints too.
 
 ### Changed
 
@@ -121,6 +124,8 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   far, or the mean of a stretch of iterations. The values that were plotted before are pale behind it.
 - The makespan plot leaves out the first iterations of a tabu search if they would flatten the rest; a double-click
   shows them. A search has the same color in every plot.
+- The API documentation takes the types from the type hints. It now also shows them for properties and for the
+  attributes `data`, `makespan` and `machine_makespans` of `Solution`, and says what makes a `Solution` infeasible.
 
 ### Deprecated
 
@@ -191,6 +196,8 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - `Solution` accepted operations with another sequence number than their task has, and computed the makespan from it.
   It raises `InfeasibleSolutionException` now. Operations with fewer than four numbers raise a `ValueError`; the
   compiled code read outside of the array.
+- Docstrings that were wrong or incomplete, e.g. that `machine_speeds` is `None` for a `.fjs` file, that
+  `get_setup_time` and `get_runtime` can return -1, and that the output functions replace another file extension.
 
 ## 2.2.0 (2026-12-28)
 

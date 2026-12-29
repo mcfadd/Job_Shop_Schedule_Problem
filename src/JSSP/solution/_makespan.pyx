@@ -154,19 +154,11 @@ cpdef double[::1] compute_machine_makespans(const int[:, ::1] operation_2d_array
     Computes a 1d nparray of all the machine's makespan times given a 2d nparray of operations, where an operation
     is a 1d nparray of integers in the form [job_id, task_id, sequence, machine].
 
-    :type operation_2d_array: nparray
     :param operation_2d_array: nparray of operations to compute the machine makespans for
-    
-    :type task_processing_times_matrix: nparray
     :param task_processing_times_matrix: task processing times matrix from static Data
-    
-    :type sequence_dependency_matrix: nparray
     :param sequence_dependency_matrix: sequence dependency matrix from static Data
-    
-    :type job_task_index_matrix: nparray
     :param job_task_index_matrix: job task index matrix from static Data
-    
-    :rtype: nparray
+
     :returns: memory view of a 1d nparray of machine make span times, where makespan[i] = makespan of machine i
     :raise: InfeasibleSolutionException if the solution is infeasible: an operation that is not in the data, that is
         there more than once, that is on a machine which cannot run it, that comes before an operation of its job
@@ -191,7 +183,6 @@ cpdef tuple compute_machine_makespans_and_makespan(const int[:, ::1] operation_2
     Does what compute_machine_makespans does and also returns the largest of the makespans, which is the makespan of
     the solution: finding it here is faster than max() of a memory view.
 
-    :rtype: (nparray, float)
     :returns: memory view of a 1d nparray of machine make span times, and the makespan
     :raise: InfeasibleSolutionException if the solution is infeasible
     """

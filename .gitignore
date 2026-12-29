@@ -6,6 +6,7 @@ __pycache__
 .ipynb_checkpoints
 .pytest_cache
 .ruff_cache
+.mypy_cache
 
 # builds: the Cython extensions are compiled next to their sources by an editable install
 build

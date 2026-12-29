@@ -34,6 +34,18 @@ jobs:
       - name: Formatting
         run: ruff format --check .
 
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      # Settings live under [tool.mypy] in pyproject.toml, the versions of mypy and of the types of pandas are in the
+      # `lint` extra. mypy also reads the types of the packages that JSSP imports, so those are installed, but not JSSP
+      # itself: nothing has to be compiled. Python 3.11 is the oldest version that JSSP supports. It also keeps numpy at
+      # its last version for 3.11, so that a new numpy with other types cannot turn CI red.
+      - name: Types
+        run: |
+          uv venv --python 3.11
+          uv pip install -r pyproject.toml --extra lint
+          .venv/bin/mypy
+
   test:
     name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}

@@ -1,46 +1,47 @@
 import re
 import warnings
 from abc import ABC, abstractmethod
+from collections.abc import Callable, Iterable, Sequence
 from functools import cached_property
 from pathlib import Path
+from typing import Any, TypeAlias, TypeVar
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 
 from ._deprecation import HasDeprecatedGetters, deprecated_getter
+from ._types import AnyInt, FloatArray, IntcArray, StrPath
 from .exception import UnsupportedFileTypeException
+
+_T = TypeVar('_T')
+
+# usable machines of an operation of a .fjs file, zero indexed, and the processing times on them in the same order
+_FjsOperation: TypeAlias = tuple[list[int], list[int]]
 
 
 class Task(HasDeprecatedGetters):
     """
     Task ADT.
 
-    :type job_id: int
     :param job_id: job ID of this Task
-
-    :type task_id: int
     :param task_id: task ID of this Task
-
-    :type sequence: int
     :param sequence: sequence number of this Task
-
-    :type usable_machines: 1d nparray
     :param usable_machines: usable machines that this Task can be processed on
-
-    :type pieces: int
     :param pieces: number of pieces this Task has, -1 if the instance gives processing times instead
-
-    :type processing_times: [float]
     :param processing_times: minutes on each of the usable machines, in the same order,
         or None if they follow from the number of pieces and the machine speeds
     """
 
-    def __init__(self, job_id, task_id, sequence, usable_machines, pieces, processing_times=None):
-        """
-        Initializes an instance of Task.
-
-        See help(_Task)
-        """
+    def __init__(
+        self,
+        job_id: int,
+        task_id: int,
+        sequence: int,
+        usable_machines: Sequence[int] | npt.NDArray[np.integer],
+        pieces: int,
+        processing_times: Sequence[float] | None = None,
+    ) -> None:
         self._job_id = job_id
         self._task_id = task_id
         self._sequence = sequence
@@ -49,32 +50,32 @@ class Task(HasDeprecatedGetters):
         self._processing_times = processing_times
 
     @property
-    def job_id(self):
+    def job_id(self) -> int:
         """ID of the job that this Task belongs to."""
         return self._job_id
 
     @property
-    def task_id(self):
+    def task_id(self) -> int:
         """ID of this Task within its job."""
         return self._task_id
 
     @property
-    def sequence(self):
+    def sequence(self) -> int:
         """Sequence number of this Task, a job runs its tasks in the order of these numbers."""
         return self._sequence
 
     @property
-    def usable_machines(self):
+    def usable_machines(self) -> Sequence[int] | npt.NDArray[np.integer]:
         """IDs of the machines that this Task can be processed on."""
         return self._usable_machines
 
     @property
-    def pieces(self):
+    def pieces(self) -> int:
         """Number of pieces, -1 if the instance gives processing times instead."""
         return self._pieces
 
     @property
-    def processing_times(self):
+    def processing_times(self) -> Sequence[float] | None:
         """Minutes on each of the usable machines, in the same order, or None if they follow from the pieces."""
         return self._processing_times
 
@@ -84,7 +85,7 @@ class Task(HasDeprecatedGetters):
     get_usable_machines = deprecated_getter(usable_machines)
     get_pieces = deprecated_getter(pieces)
 
-    def __eq__(self, other):
+    def __eq__(self, other: Any) -> bool:
         return (
             self._job_id == other.job_id
             and self._task_id == other.task_id
@@ -92,7 +93,7 @@ class Task(HasDeprecatedGetters):
             and np.array_equal(self._usable_machines, other.usable_machines)
         )  # note pieces and processing times are omitted
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f'[{self._job_id}, {self._task_id}, {self._sequence}, {self._usable_machines}, {self._pieces}]'
 
 
@@ -100,52 +101,44 @@ class Job(HasDeprecatedGetters):
     """
     Job ADT.
 
-    :type job_id: int
     :param job_id: job ID of this Job
     """
 
-    def __init__(self, job_id):
-        """
-        Initializes an instance of Job.
-
-        See help(_Job)
-        """
+    def __init__(self, job_id: int) -> None:
         self._job_id = job_id
-        self._tasks = []
+        self._tasks: list[Task] = []
         self._max_sequence = 0
 
     @property
-    def job_id(self):
+    def job_id(self) -> int:
         """ID of this Job."""
         return self._job_id
 
     @property
-    def tasks(self):
+    def tasks(self) -> list[Task]:
         """List of the Tasks of this Job. A Task is at the position of its task ID."""
         return self._tasks
 
     @property
-    def number_of_tasks(self):
+    def number_of_tasks(self) -> int:
         """Number of Tasks of this Job."""
         return len(self._tasks)
 
     @property
-    def max_sequence(self):
+    def max_sequence(self) -> int:
         """Highest sequence number of the Tasks. It is not computed from tasks, so set it after adding a Task."""
         return self._max_sequence
 
     @max_sequence.setter
-    def max_sequence(self, max_sequence):
+    def max_sequence(self, max_sequence: int) -> None:
         self._max_sequence = max_sequence
 
-    def get_task(self, task_id):
+    def get_task(self, task_id: AnyInt) -> Task:
         """
         Gets the Task with task id = task_id.
 
-        :type task_id: int
         :param task_id: id of the Task to get
 
-        :rtype: Task
         :returns: Task with id = task_id
         """
         return self._tasks[task_id]
@@ -155,8 +148,12 @@ class Job(HasDeprecatedGetters):
     get_number_of_tasks = deprecated_getter(number_of_tasks)
     get_max_sequence = deprecated_getter(max_sequence)
 
-    def set_max_sequence(self, max_sequence):
-        """Deprecated, assign to the property max_sequence."""
+    def set_max_sequence(self, max_sequence: int) -> None:
+        """
+        Deprecated, assign to the property max_sequence.
+
+        :param max_sequence: highest sequence number of the Tasks
+        """
         warnings.warn(
             'Job.set_max_sequence() is deprecated, assign to the property max_sequence',
             DeprecationWarning,
@@ -164,8 +161,11 @@ class Job(HasDeprecatedGetters):
         )
         self.max_sequence = max_sequence
 
-    def __eq__(self, other):
-        return self._job_id == other.job_id and self._max_sequence == other.max_sequence and self._tasks == other.tasks
+    def __eq__(self, other: Any) -> bool:
+        is_equal: bool = (
+            self._job_id == other.job_id and self._max_sequence == other.max_sequence and self._tasks == other.tasks
+        )
+        return is_equal
 
 
 class Data(ABC):
@@ -176,25 +176,27 @@ class Data(ABC):
     """
 
     @abstractmethod
-    def __init__(self):
+    def __init__(self) -> None:
+        # The subclass fills these in before anybody else sees them, so their types do not mention None.
+        not_read_yet: Any = None
 
-        self.sequence_dependency_matrix = None
-        '2d nparray of sequence dependency matrix'
+        self.sequence_dependency_matrix: IntcArray = not_read_yet
+        'setup times in minutes, see get_setup_time for the rows and columns, -1 means not allowed'
 
-        self.job_task_index_matrix = None
-        '2d nparray of (job, task): index mapping'
+        self.job_task_index_matrix: IntcArray = not_read_yet
+        'index of a job-task in the other matrices, by job id and task id, -1 if the job has no such task'
 
-        self.usable_machines_matrix = None
-        '2d nparray of usable machines'
+        self.usable_machines_matrix: IntcArray = not_read_yet
+        'usable machines of every job-task, repeated from the start until there is one value for each machine'
 
-        self.task_processing_times_matrix = None
-        '2d nparray of task processing times on machines'
+        self.task_processing_times_matrix: FloatArray = not_read_yet
+        'minutes of every job-task (row) on every machine (column), -1 if the machine cannot run it'
 
-        self.machine_speeds = None
-        '1d nparray of machine speeds'
+        self.machine_speeds: FloatArray | None = None
+        'run speeds of the machines, None for a .fjs file, which has processing times'
 
-        self.jobs = []
-        'list of all Job instances'
+        self.jobs: list[Job] = []
+        'all Jobs, each at the position of its job id'
 
         self.total_number_of_jobs = 0
         self.total_number_of_tasks = 0
@@ -202,7 +204,7 @@ class Data(ABC):
         self.max_tasks_for_a_job = 0
 
     @cached_property
-    def _task_sequences(self):
+    def _task_sequences(self) -> IntcArray:
         """1d nparray of the sequence number of every task, in the order of job_task_index_matrix."""
         task_sequences = np.empty(self.total_number_of_tasks, dtype=np.intc)
         for job in self.jobs:
@@ -210,66 +212,52 @@ class Data(ABC):
                 task_sequences[self.job_task_index_matrix[task.job_id, task.task_id]] = task.sequence
         return task_sequences
 
-    def get_setup_time(self, job1_id, job1_task_id, job2_id, job2_task_id):
+    def get_setup_time(self, job1_id: AnyInt, job1_task_id: AnyInt, job2_id: AnyInt, job2_task_id: AnyInt) -> AnyInt:
         """
         Gets the setup time for scheduling (job1_id, job1_task_id) directly after (job2_id, job2_task_id) on a machine.
 
         In the sequence dependency matrix the row is the job-task being scheduled and the column is the job-task
         that ran on the machine before it, so job 1 is the row and job 2 is the column.
 
-        :type job1_id: int
         :param job1_id: job id of the job-task being scheduled
-
-        :type job1_task_id: int
         :param job1_task_id: task id of the job-task being scheduled
-
-        :type job2_id: int
         :param job2_id: job id of the previous job-task on the machine, negative if there is none
-
-        :type job2_task_id: int
         :param job2_task_id: task id of the previous job-task on the machine, negative if there is none
 
-        :rtype: int
-        :return: setup time in minutes
+        :returns: setup time in minutes, -1 if this order is not allowed
         """
         if min(job1_id, job1_task_id, job2_id, job2_task_id) < 0:
             return 0
 
-        return self.sequence_dependency_matrix[
+        setup_time: AnyInt = self.sequence_dependency_matrix[
             self.job_task_index_matrix[job1_id, job1_task_id], self.job_task_index_matrix[job2_id, job2_task_id]
         ]
+        return setup_time
 
-    def get_runtime(self, job_id, task_id, machine):
+    def get_runtime(self, job_id: AnyInt, task_id: AnyInt, machine: AnyInt) -> float:
         """
         Gets the run time for running (job_id, task_id) on machine.
 
-        :type job_id: int
         :param job_id: job id
-
-        :type task_id: int
         :param task_id: task id
-
-        :type machine: int
         :param machine: id of machine
 
-        :rtype: float
-        :returns: run time
+        :returns: run time in minutes, -1 if the machine cannot run the job-task
         """
-        return self.task_processing_times_matrix[self.job_task_index_matrix[job_id, task_id], machine]
+        runtime: float = self.task_processing_times_matrix[self.job_task_index_matrix[job_id, task_id], machine]
+        return runtime
 
-    def get_job(self, job_id):
+    def get_job(self, job_id: AnyInt) -> Job:
         """
         Gets the Job with job id = job_id.
 
-        :type job_id: int
         :param job_id: id of the Job to get
 
-        :rtype: Job
         :returns: Job with id = job_id
         """
         return self.jobs[job_id]
 
-    def __str__(self):
+    def __str__(self) -> str:
         result = (
             f'total jobs = {self.total_number_of_jobs}\n'
             f'total tasks = {self.total_number_of_tasks}\n'
@@ -312,7 +300,7 @@ class Data(ABC):
         return result
 
     @staticmethod
-    def convert_fjs_to_csv(fjs_file, output_dir):
+    def convert_fjs_to_csv(fjs_file: StrPath, output_dir: StrPath) -> None:
         """
         Converts a fjs file into three csv files, jobTasks.csv, machineRunSpeed.csv, and sequenceDependencyMatrix.csv,
         then it puts them in the output directory.
@@ -320,13 +308,9 @@ class Data(ABC):
         The processing times go into the Processing_Times column of jobTasks.csv and the Pieces column is left empty,
         so SpreadsheetData reads the same problem instance from the csv files that FJSData reads from the fjs file.
 
-        :type fjs_file: Path | str
         :param fjs_file: path to the fjs file containing a flexible job shop schedule problem instance
-
-        :type output_dir: Path | str
         :param output_dir: path to the directory to place the csv files into
 
-        :returns: None
         :raise: ValueError if the file breaks one of the rules of the format, see help(FJSData). Nothing is written then.
         """
         total_num_machines, jobs = _read_fjs(fjs_file)
@@ -359,7 +343,7 @@ class Data(ABC):
                 fout.write(line)
 
 
-def _is_blank(cell):
+def _is_blank(cell: Any) -> bool:
     """
     Returns whether a cell of a data frame is empty, which includes a string of nothing but whitespace.
     """
@@ -368,7 +352,7 @@ def _is_blank(cell):
     return pd.api.types.is_scalar(cell) and pd.isna(cell)
 
 
-def _to_int(value):
+def _to_int(value: Any) -> int:
     """
     Converts a number or a string to an int. Raises a ValueError instead of rounding.
     """
@@ -377,7 +361,7 @@ def _to_int(value):
     return int(float(value))
 
 
-def _read_int(row, column, where):
+def _read_int(row: pd.Series, column: str, where: str) -> int:
     """
     Returns the integer in a column of a row. Raises a ValueError that names the row if there is none.
     """
@@ -387,17 +371,13 @@ def _read_int(row, column, where):
         raise ValueError(f'{where}: {column} is {row[column]}, expected an integer') from e
 
 
-def _parse_list(cell, convert):
+def _parse_list(cell: Any, convert: Callable[[Any], _T]) -> list[_T]:
     """
     Returns the numbers in a cell such as '[4 5]'. A cell of a DataFrame can also hold a list or a nparray.
 
-    :type cell: str | list | nparray
     :param cell: cell to parse
-
-    :type convert: function
     :param convert: function that converts an element of the list to a number
 
-    :rtype: list
     :returns: list of numbers
     :raise: ValueError if the cell does not hold a list of numbers
     """
@@ -412,20 +392,16 @@ def _parse_list(cell, convert):
     return [convert(element) for element in cell]
 
 
-def _load_table(source, parameter, columns=()):
+def _load_table(
+    source: StrPath | pd.DataFrame, parameter: str, columns: Iterable[str] = ()
+) -> tuple[pd.DataFrame, str, int]:
     """
     Returns a data frame, and what to call it and its first row in an error message.
 
-    :type source: Path | str | Dataframe
-    :param source: path to a csv or xlsx file, or a Dataframe
-
-    :type parameter: str
+    :param source: path to a csv or xlsx file, or a DataFrame
     :param parameter: name of the parameter that the source was passed as
-
-    :type columns: iterable
     :param columns: names of the columns that the table has to have
 
-    :rtype: (DataFrame, str, int)
     :returns: the data frame, its name and the number of its first row
     :raise: ValueError if the table is empty or a column is missing
     :raise: UnsupportedFileTypeException if the file is not a csv or xlsx file
@@ -468,39 +444,34 @@ class SpreadsheetData(Data):
     - setup times are not negative, except for -1, which means not allowed
     - there is one row and one column of setup times for each job-task
 
-    :type seq_dep_matrix: Path | str | Dataframe
-    :param seq_dep_matrix: path to the csv or xlsx file or a Dataframe containing the sequence dependency setup times
+    :param seq_dep_matrix: path to the csv or xlsx file or a DataFrame containing the sequence dependency setup times,
+        None if all setup times are 0 minutes
+    :param machine_speeds: path to the csv or xlsx file or a DataFrame containing all of the machine speeds
+    :param job_tasks: path to the csv or xlsx file or a DataFrame containing all of the job-tasks
 
-    :type machine_speeds: Path | str | Dataframe
-    :param machine_speeds: path to the csv or xlsx file or a Dataframe containing all of the machine speeds
-
-    :type job_tasks: Path | str | Dataframe
-    :param job_tasks: path to the csv or xlsx file or a Dataframe containing all of the job-tasks
-
-    :returns: None
+    :raise: ValueError if the input breaks one of the rules
+    :raise: UnsupportedFileTypeException if a file has another extension than .csv or .xlsx
     """
 
-    def __init__(self, seq_dep_matrix, machine_speeds, job_tasks):
-        """
-        Initializes all of the static data from the csv files.
+    machine_speeds_df: pd.DataFrame
+    'table of the machine speeds as it was read'
 
-        See help(SpreadsheetData) for the rules that the input has to follow.
+    job_tasks_df: pd.DataFrame
+    'table of the job-tasks as it was read'
 
-        :type seq_dep_matrix: Path | str | Dataframe
-        :param seq_dep_matrix: path to the csv or xlsx file or a Dataframe containing the sequence dependency setup times.
-        If this param is None, then it is assumed that all setup times are 0 minutes.
+    seq_dep_matrix_df: pd.DataFrame | None
+    'table of the setup times as it was read, None if there is none'
 
-        :type machine_speeds: Path | str | Dataframe
-        :param machine_speeds: path to the csv or xlsx file or a Dataframe containing all of the machine speeds
-
-        :type job_tasks: Path | str | Dataframe
-        :param job_tasks: path to the csv or xlsx file or a Dataframe containing all of the job-tasks
-
-        :returns: None
-        :raise: ValueError if the input breaks one of the rules
-        :raise: UnsupportedFileTypeException if a file has another extension than .csv or .xlsx
-        """
+    def __init__(
+        self,
+        seq_dep_matrix: StrPath | pd.DataFrame | None,
+        machine_speeds: StrPath | pd.DataFrame,
+        job_tasks: StrPath | pd.DataFrame,
+    ) -> None:
         super().__init__()
+        # Not None here. In the body of the class Sphinx would take this for the type of the parameter.
+        self.machine_speeds: FloatArray
+        'run speeds of the machines'
 
         # every table is checked against the ones before it
         self.machine_speeds_df, name, first_row = _load_table(machine_speeds, 'machine_speeds', ['Machine', 'RunSpeed'])
@@ -554,17 +525,13 @@ class SpreadsheetData(Data):
                 task_index += 1
 
     @staticmethod
-    def _read_task(row, where):
+    def _read_task(row: pd.Series, where: str) -> Task:
         """
         Creates a Task from a row of the job-task data frame.
 
-        :type row: Series
         :param row: row to read
-
-        :type where: str
         :param where: name of the row for error messages
 
-        :rtype: Task
         :returns: the Task
         :raise: ValueError if a value cannot be read
         """
@@ -619,20 +586,13 @@ class SpreadsheetData(Data):
             processing_times,
         )
 
-    def _read_job_tasks_df(self, job_tasks_df, name, first_row):
+    def _read_job_tasks_df(self, job_tasks_df: pd.DataFrame, name: str, first_row: int) -> None:
         """
         Populates self.jobs by reading the job_tasks_df data frame.
 
-        :type job_tasks_df: DataFrame
         :param job_tasks_df: data frame that contains the job-task data
-
-        :type name: str
         :param name: name of the table for error messages
-
-        :type first_row: int
         :param first_row: number of the first row for error messages
-
-        :returns: None
         """
         if 'Processing_Times' not in job_tasks_df.columns:
             # The column is optional, so nobody would notice that it was skipped for its spelling and Pieces was used.
@@ -680,18 +640,14 @@ class SpreadsheetData(Data):
 
         self._check_sequences(name, first_row)
 
-    def _check_sequences(self, name, first_row):
+    def _check_sequences(self, name: str, first_row: int) -> None:
         """
         Checks that the sequence numbers of every job start at 0 and have no gaps. They may be in any order:
         nothing relies on a task with a higher task id having a higher sequence number.
 
-        :type name: str
         :param name: name of the table for error messages
-
-        :type first_row: int
         :param first_row: number of the first row for error messages
 
-        :returns: None
         :raise: ValueError if a sequence number is missing
         """
         row_number = first_row
@@ -709,20 +665,13 @@ class SpreadsheetData(Data):
                     )
                 row_number += 1
 
-    def _read_sequence_dependency_matrix_df(self, seq_dep_matrix_df, name, first_row):
+    def _read_sequence_dependency_matrix_df(self, seq_dep_matrix_df: pd.DataFrame, name: str, first_row: int) -> None:
         """
         Populates self.sequence_dependency_matrix by reading the seq_dep_matrix_df data frame.
 
-        :type seq_dep_matrix_df: DataFrame
         :param seq_dep_matrix_df: data frame that contains the sequence dependency matrix
-
-        :type name: str
         :param name: name of the table for error messages
-
-        :type first_row: int
         :param first_row: number of the first row for error messages
-
-        :returns: None
         """
         job_tasks = [(job.job_id, task.task_id) for job in self.jobs for task in job.tasks]
         num_rows, num_columns = len(seq_dep_matrix_df), len(seq_dep_matrix_df.columns) - 1
@@ -736,7 +685,7 @@ class SpreadsheetData(Data):
 
         rows_with_blanks = np.flatnonzero(seq_dep_matrix_df.iloc[:, 1:].isna().any(axis=1))
         if len(rows_with_blanks) > 0:
-            row_number = first_row + rows_with_blanks[0]
+            row_number = first_row + int(rows_with_blanks[0])
             raise ValueError(f'{name}, row {row_number}: a setup time is empty, expected minutes, or -1 if not allowed')
 
         seq_dep_matrix_df = seq_dep_matrix_df.drop(seq_dep_matrix_df.columns[0], axis=1)  # drop first column
@@ -757,22 +706,16 @@ class SpreadsheetData(Data):
         self.sequence_dependency_matrix = np.array(tmp, dtype=np.intc)
 
     @staticmethod
-    def _check_setup_time_labels(labels, job_tasks, where):
+    def _check_setup_time_labels(labels: Iterable[Any], job_tasks: list[tuple[int, int]], where: str) -> None:
         """
         Checks that the labels of the setup times are in the order of the job-tasks.
 
         The labels are optional. They are only checked if there is one in the form job_task, such as 0_1.
 
-        :type labels: iterable
         :param labels: labels of the rows or of the columns
-
-        :type job_tasks: [(int, int)]
         :param job_tasks: (job id, task id) of all job-tasks in the order of the job-task table
-
-        :type where: str
         :param where: where the labels are, for error messages
 
-        :returns: None
         :raise: ValueError if a label belongs to another job-task
         """
         labels = [str(label).strip() for label in labels]
@@ -787,20 +730,13 @@ class SpreadsheetData(Data):
                     'The setup times have to be in the order of the job-tasks'
                 )
 
-    def _read_machine_speeds_df(self, machine_speeds_df, name, first_row):
+    def _read_machine_speeds_df(self, machine_speeds_df: pd.DataFrame, name: str, first_row: int) -> None:
         """
         Populates self.machine_speeds by reading the machine_speeds_df data frame.
 
-        :type machine_speeds_df: DataFrame
         :param machine_speeds_df: data frame that contains the machine run speeds
-
-        :type name: str
         :param name: name of the table for error messages
-
-        :type first_row: int
         :param first_row: number of the first row for error messages
-
-        :returns: None
         """
         num_machines = len(machine_speeds_df)
         speeds = {}
@@ -825,20 +761,14 @@ class SpreadsheetData(Data):
         self.machine_speeds = np.array([speeds[machine] for machine in range(num_machines)], dtype=np.float64)
 
 
-def _read_fjs_job(numbers, num_machines, where):
+def _read_fjs_job(numbers: list[int], num_machines: int, where: str) -> list[_FjsOperation]:
     """
     Splits the numbers in a job line of a .fjs file into the operations of the job.
 
-    :type numbers: [int]
     :param numbers: numbers in the line
-
-    :type num_machines: int
     :param num_machines: number of machines in the instance
-
-    :type where: str
     :param where: name of the line for error messages
 
-    :rtype: [([int], [int])]
     :returns: for each operation its usable machines, zero indexed, and the processing times on them in the same order
     :raise: ValueError if the line does not describe a job
     """
@@ -898,19 +828,17 @@ def _read_fjs_job(numbers, num_machines, where):
     return operations
 
 
-def _read_fjs(path):
+def _read_fjs(path: StrPath) -> tuple[int, list[list[_FjsOperation]]]:
     """
     Reads and checks a .fjs file.
 
-    :type path: Path | str
     :param path: path to the file
 
-    :rtype: (int, [[([int], [int])]])
     :returns: the number of machines, and the operations of each job as _read_fjs_job returns them
     :raise: ValueError that names the file and the line if the file breaks one of the rules of the format
     """
 
-    def read_numbers(words, where):
+    def read_numbers(words: list[str], where: str) -> list[int]:
         numbers = []
         for word in words:
             try:
@@ -938,7 +866,7 @@ def _read_fjs(path):
             'expected at least 1 of each'
         )
 
-    jobs = []
+    jobs: list[list[_FjsOperation]] = []
     for where, words in lines[1:]:
         if len(jobs) == num_jobs:
             raise ValueError(f'{where}: found another line, but the number of jobs in the header is {num_jobs}')
@@ -962,22 +890,12 @@ class FJSData(Data):
     - every operation has at least one machine, from 1 to the number of machines, and none of them twice
     - processing times are integers that are not negative
 
-    :type input_file: Path | str
     :param input_file: path to the fjs file to read the data from
 
-    :returns: None
+    :raise: ValueError if the file breaks one of the rules
     """
 
-    def __init__(self, input_file):
-        """
-        Initializes all of the static data from a fjs file.
-
-        :type input_file: Path | str
-        :param input_file: path to the fjs file to read the data from
-
-        :returns: None
-        :raise: ValueError if the file breaks one of the rules
-        """
+    def __init__(self, input_file: StrPath) -> None:
         super().__init__()
         self.fjs_file_path = Path(input_file)
         self.total_number_of_machines, jobs = _read_fjs(self.fjs_file_path)

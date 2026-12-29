@@ -3,7 +3,7 @@ class InfeasibleSolutionException(Exception):
     Raised if a solution breaks a constraint of the instance, or if no solution was found that keeps all of them.
     """
 
-    def __str__(self):
+    def __str__(self) -> str:
         # The searches reject infeasible solutions all the time, so the message is not made when the exception is raised.
         return super().__str__() or (
             'The solution is infeasible: an operation comes before one of its job with a lower sequence number, '
