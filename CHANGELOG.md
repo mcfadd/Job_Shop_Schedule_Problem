@@ -23,6 +23,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   method of the worker processes. A seed is an int, a sequence of ints or a `numpy.random.SeedSequence`.
 - `Solver.seed` has the seed of the last search, also if it was drawn from the operating system, and `verbose=True`
   prints it.
+- `Task` and `Job` have properties instead of getters: `job_id`, `task_id`, `sequence`, `usable_machines`, `pieces`,
+  `processing_times` and `job_id`, `tasks`, `number_of_tasks`, `max_sequence`. `Job.max_sequence` can be assigned, the
+  others are read-only.
 
 ### Changed
 
@@ -73,6 +76,13 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - CI measures the coverage of the tests, including the Cython code and the code that runs in worker processes, and
   fails below 95%. The new `coverage` extra installs what is needed to measure it locally.
 - The `test` extra installs openpyxl, because reading `.xlsx` instances is tested now.
+
+### Deprecated
+
+- The getters of `Task` and `Job`, e.g. `get_job_id()`, and `Job.set_max_sequence()`. They still work and give a
+  `DeprecationWarning` that names the property. `Job.get_task(task_id)` and `Data.get_job(job_id)` are not deprecated.
+- Overriding one of these getters in a subclass. JSSP still uses the override, defining the class gives a
+  `DeprecationWarning`.
 
 ### Fixed
 
