@@ -52,6 +52,7 @@ src/JSSP/
   solution/factory.py        random, shortest- and longest-processing-time initial solutions
   solution/_schedule_creator.py   Excel schedule and plotly Gantt chart
   tabu_search/ts.py          TabuSearchAgent (one search); Solver runs several in worker processes
+  tabu_search/_workers.py    starts the worker processes and collects their results or failures
   tabu_search/_generate_neighbor.pyx   neighbor = move one operation, maybe change its machine
   genetic_algorithm/ga.py    GeneticAlgorithmAgent and the selection methods
   genetic_algorithm/_ga_helpers.pyx    crossover and mutation

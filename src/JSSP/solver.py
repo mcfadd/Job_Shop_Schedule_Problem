@@ -1,14 +1,12 @@
 import contextlib
 import datetime
-import multiprocessing as mp
-import pickle
-import queue
 from time import monotonic
 
 from progressbar import ETA, Bar, ProgressBar
 
 from . import benchmark_plotter, genetic_algorithm, tabu_search
 from .solution import SolutionFactory
+from .tabu_search._workers import collect_results, start_workers
 
 
 @contextlib.contextmanager
@@ -136,6 +134,8 @@ class Solver:
 
         :rtype: Solution
         :returns: best solution found
+
+        :raise: TabuSearchWorkerException if one of the processes failed
         """
         if isinstance(runtime, datetime.timedelta):
             runtime_seconds = runtime.total_seconds()
@@ -215,6 +215,8 @@ class Solver:
 
         :rtype: Solution
         :returns: best solution found
+
+        :raise: TabuSearchWorkerException if one of the processes failed
         """
         return self._tabu_search(
             iterations,
@@ -297,11 +299,13 @@ class Solver:
 
         :rtype: Solution
         :returns: best solution found
+
+        :raise: TabuSearchWorkerException if one of the processes failed
         """
         if initial_solutions is None:
             initial_solutions = [self.solution_factory.get_solution() for _ in range(num_processes)]
         else:
-            initial_solutions += [
+            initial_solutions = initial_solutions[:] + [
                 self.solution_factory.get_solution() for _ in range(max(0, num_processes - len(initial_solutions)))
             ]
 
@@ -341,29 +345,12 @@ class Solver:
             print([round(x.makespan) for x in initial_solutions])
             print()
 
-        # create child processes to run tabu search
-        child_results_queue = mp.Queue()
-        processes = [mp.Process(target=ts_agent.start, args=[child_results_queue]) for ts_agent in ts_agent_list]
-
-        # start child processes
-        for p in processes:
-            p.start()
-            if verbose:
-                print(f'child TS process started. pid = {p.pid}')
-
-        # collect results from Queue and wait for child processes to finish
-        with _progress_bar(stopping_condition if progress_bar and time_condition else None) as update:
-            self.ts_agent_list = []
-            for p in processes:
-                while True:
-                    try:
-                        self.ts_agent_list.append(pickle.loads(child_results_queue.get(timeout=0.1)))
-                        break
-                    except queue.Empty:
-                        update()
-
-                if verbose:
-                    print(f'child TS process finished. pid = {p.pid}')
+        # run tabu search in child processes
+        with (
+            start_workers(ts_agent_list, verbose) as workers,
+            _progress_bar(stopping_condition if progress_bar and time_condition else None) as update,
+        ):
+            self.ts_agent_list = collect_results(workers, update, verbose)
 
         self.solution = min([ts_agent.best_solution for ts_agent in self.ts_agent_list])
         return self.solution

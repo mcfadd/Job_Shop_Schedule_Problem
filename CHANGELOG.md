@@ -25,6 +25,7 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   used to load and are now refused.
 - The progress bar is drawn by the process that calls the solver instead of a child process, so in a notebook it
   appears in the output of the cell.
+- `Solver.ts_agent_list` is in the order of the initial solutions instead of the order in which the workers finished.
 
 ### Fixed
 
@@ -47,6 +48,10 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - The progress bar fills up again, follows the clock, and ends together with the search, also if the search raises.
 - The genetic algorithm no longer fails with an `UnboundLocalError` if the time is up before its first generation or
   its first feasible child.
+- A tabu search worker process that raises an exception or dies no longer blocks the caller forever. The call raises
+  the new `JSSP.exception.TabuSearchWorkerException` with the traceback or the exit code of the worker.
+- Tabu search leaves no worker processes behind, also after an error or Ctrl-C.
+- The list passed as `initial_solutions` is no longer modified.
 
 ## 2.2.0 (2026-12-28)
 
