@@ -10,7 +10,6 @@ cdef class Rng:
     It draws from a PCG64 bit generator of numpy that it owns, and leaves the global states of random and numpy.random
     alone. It is not safe to use from two threads at once.
 
-    :type seed: None | int | [int] | numpy.random.SeedSequence
     :param seed: seed of the bit generator, None takes entropy from the operating system. A SeedSequence is not changed.
         A numpy.random.BitGenerator is used as it is.
     """

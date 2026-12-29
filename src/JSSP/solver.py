@@ -27,10 +27,8 @@ def _progress_bar(seconds: AnyFloat | None) -> Iterator[Callable[[], None]]:
     draws the bar if it is time to do so. A process takes about as long to start as a short search runs, and a thread
     slows down the genetic algorithm, which has to hand over the interpreter lock every time the bar is drawn.
 
-    :type seconds: float
     :param seconds: time it takes the bar to fill up in seconds, None shows no bar
 
-    :rtype: function
     :returns: function without parameters that draws the bar if needed
     """
     if seconds is None:
@@ -81,7 +79,6 @@ class Solver:
 
     solution_factory is not part of a search. It has a generator of its own, which is seeded by the operating system.
 
-    :type data: Data
     :param data: JSSP instance data
     """
 
@@ -120,51 +117,25 @@ class Solver:
 
         The parent process waits for the child processes to finish, then collects their results and updates self.solution.
 
-        :type runtime: float | datetime.timedelta
         :param runtime: either the number of seconds or timedelta that tabu search should run for
-
-        :type num_solutions_per_process: int
         :param num_solutions_per_process: number of best solutions that one tabu search process should gather. They
             are different schedules, and fewer if a search has not seen that many, see TabuSearchAgent.
-
-        :type num_processes: int
         :param num_processes: number of processes to run tabu search in parallel
-
-        :type tabu_list_size: int
         :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a
             machine that it left, see TabuSearchAgent
-
-        :type neighborhood_size: int
         :param neighborhood_size: most evaluations of a move in an iteration, see TabuSearchAgent
-
-        :type neighborhood_wait: float
         :param neighborhood_wait: deprecated and without effect, it was the time limit for generating a neighborhood
-
-        :type probability_change_machine: float
         :param probability_change_machine: probability that another machine of an operation is looked at when the
             operation is moved, must be in range [0, 1]
-
-        :type reset_threshold: int
         :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows,
             see TabuSearchAgent
-
-        :type initial_solutions: [Solution]
         :param initial_solutions: initial solutions to start the tabu searches from
-
-        :type benchmark: bool
         :param benchmark: if true benchmark data is gathered (e.g. # of iterations, makespans, etc.)
-
-        :type verbose: bool
         :param verbose: if true runs in verbose mode
-
-        :type progress_bar: bool
         :param progress_bar: if true a progress bar is shown on stderr
-
-        :type seed: None | int | [int] | numpy.random.SeedSequence
         :param seed: seed of the random number generators, None takes entropy from the operating system. A search that
             runs for a certain time gets as far as the machine lets it, so the same seed does not give the same result.
 
-        :rtype: Solution
         :returns: best solution found
 
         :raise: TabuSearchWorkerException if one of the processes failed
@@ -216,48 +187,24 @@ class Solver:
 
         The parent process waits for the child processes to finish, then collects their results and updates self.solution.
 
-        :type iterations: int
         :param iterations: number of iterations for each tabu search to go through
-
-        :type num_solutions_per_process: int
         :param num_solutions_per_process: number of best solutions that one tabu search process should gather. They
             are different schedules, and fewer if a search has not seen that many, see TabuSearchAgent.
-
-        :type num_processes: int
         :param num_processes: number of processes to run tabu search in parallel
-
-        :type tabu_list_size: int
         :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a
             machine that it left, see TabuSearchAgent
-
-        :type neighborhood_size: int
         :param neighborhood_size: most evaluations of a move in an iteration, see TabuSearchAgent
-
-        :type neighborhood_wait: float
         :param neighborhood_wait: deprecated and without effect, it was the time limit for generating a neighborhood
-
-        :type probability_change_machine: float
         :param probability_change_machine: probability that another machine of an operation is looked at when the
             operation is moved, must be in range [0, 1]
-
-        :type reset_threshold: int
         :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows,
             see TabuSearchAgent
-
-        :type initial_solutions: [Solution]
         :param initial_solutions: initial solutions to start the tabu searches from
-
-        :type benchmark: bool
         :param benchmark: if true benchmark data is gathered (e.g. # of iterations, makespans, etc.)
-
-        :type verbose: bool
         :param verbose: if true runs in verbose mode
-
-        :type seed: None | int | [int] | numpy.random.SeedSequence
         :param seed: seed of the random number generators. The same seed and the same parameters give the same result,
             see the seed attribute of Solver. None takes entropy from the operating system.
 
-        :rtype: Solution
         :returns: best solution found
 
         :raise: TabuSearchWorkerException if one of the processes failed
@@ -304,51 +251,25 @@ class Solver:
 
         The parent process waits for the child processes to finish, then collects their results and updates self.solution.
 
-        :type stopping_condition: float
         :param stopping_condition: either the duration in seconds or the number of iterations to search
-
-        :type time_condition: bool
         :param time_condition: if true tabu search is ran for stopping_condition number of seconds else tabu search is ran for stopping_condition number of generations
-
-        :type num_solutions_per_process: int
         :param num_solutions_per_process: number of best solutions that one tabu search process should gather. They
             are different schedules, and fewer if a search has not seen that many, see TabuSearchAgent.
-
-        :type num_processes: int
         :param num_processes: number of processes to run tabu search in parallel
-
-        :type tabu_list_size: int
         :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a
             machine that it left, see TabuSearchAgent
-
-        :type neighborhood_size: int
         :param neighborhood_size: most evaluations of a move in an iteration, see TabuSearchAgent
-
-        :type probability_change_machine: float
         :param probability_change_machine: probability that another machine of an operation is looked at when the
             operation is moved, must be in range [0, 1]
-
-        :type reset_threshold: int
         :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows,
             see TabuSearchAgent
-
-        :type initial_solutions: [Solution]
         :param initial_solutions: initial solutions to start the tabu searches from
-
-        :type benchmark: bool
         :param benchmark: if true benchmark data is gathered (e.g. # of iterations, makespans, etc.)
-
-        :type verbose: bool
         :param verbose: if true runs in verbose mode
-
-        :type progress_bar: bool
         :param progress_bar: if true a progress bar is shown on stderr
-
-        :type seed: None | int | [int] | numpy.random.SeedSequence
         :param seed: seed of the random number generators. The same seed and the same parameters give the same result,
             see the seed attribute of Solver. None takes entropy from the operating system.
 
-        :rtype: Solution
         :returns: best solution found
 
         :raise: TabuSearchWorkerException if one of the processes failed
@@ -434,42 +355,22 @@ class Solver:
         First this function generates a random initial population if the population parameter is None,
         then it runs GA with the parameters specified and updates self.solution.
 
-        :type runtime: float | datetime.timedelta
         :param runtime: either the number of seconds or timedelta to run the GA for
-
-        :type population: [Solution]
         :param population: list of Solutions to start the GA from
-
-        :type population_size: int
         :param population_size: size of the initial population
-
-        :type selection_method_enum: GASelectionEnum
         :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default).
             Every solution is a parent once per generation, so the method decides who is paired with whom, not who survives.
-
-        :type mutation_probability: float
         :param mutation_probability: probability of each of the two mutations of a child: putting a random operation on
             one of its machines, and moving a random operation to another place in the order of the schedule. Must be in
             range [0, 1]
-
-        :type selection_size: int
         :param selection_size: size of the selection group for tournament style selection, the other selection methods
             of GASelectionEnum do not use it
-
-        :type benchmark: bool
         :param benchmark: if true benchmark data is gathered (i.e. # of iterations, makespans, min makespan iteration)
-
-        :type verbose: bool
         :param verbose: if true runs in verbose mode
-
-        :type progress_bar: bool
         :param progress_bar: if true a progress bar is shown on stderr
-
-        :type seed: None | int | [int] | numpy.random.SeedSequence
         :param seed: seed of the random number generator, None takes entropy from the operating system. A search that
             runs for a certain time gets as far as the machine lets it, so the same seed does not give the same result.
 
-        :rtype: Solution
         :returns: best solution found
         """
         runtime_seconds: AnyFloat
@@ -509,39 +410,21 @@ class Solver:
         First this function generates a random initial population if the population parameter is None,
         then it runs GA with the parameters specified and updates self.solution.
 
-        :type iterations: int
         :param iterations: number of generations to go through during the GA
-
-        :type population: [Solution]
         :param population: list of Solutions to start the GA from
-
-        :type population_size: int
         :param population_size: size of the initial population
-
-        :type selection_method_enum: GASelectionEnum
         :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default).
             Every solution is a parent once per generation, so the method decides who is paired with whom, not who survives.
-
-        :type mutation_probability: float
         :param mutation_probability: probability of each of the two mutations of a child: putting a random operation on
             one of its machines, and moving a random operation to another place in the order of the schedule. Must be in
             range [0, 1]
-
-        :type selection_size: int
         :param selection_size: size of the selection group for tournament style selection, the other selection methods
             of GASelectionEnum do not use it
-
-        :type benchmark: bool
         :param benchmark: if true benchmark data is gathered (i.e. # of iterations, makespans, min makespan iteration)
-
-        :type verbose: bool
         :param verbose: if true runs in verbose mode
-
-        :type seed: None | int | [int] | numpy.random.SeedSequence
         :param seed: seed of the random number generator. The same seed and the same parameters give the same result,
             see the seed attribute of Solver. None takes entropy from the operating system.
 
-        :rtype: Solution
         :returns: best solution found
         """
         return self._genetic_algorithm(
@@ -578,45 +461,23 @@ class Solver:
         First this function generates a random initial population if the population parameter is None,
         then it runs GA with the parameters specified and updates self.solution.
 
-        :type stopping_condition: float
         :param stopping_condition: either the duration in seconds or the number of generations to iterate through
-
-        :type time_condition: bool
         :param time_condition: if true GA is ran for stopping_condition number of seconds else GA is ran for stopping_condition number of iterations
-
-        :type population: [Solution]
         :param population: list of Solutions to start the GA from
-
-        :type population_size: int
         :param population_size: size of the initial population
-
-        :type selection_method_enum: GASelectionEnum
         :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default).
             Every solution is a parent once per generation, so the method decides who is paired with whom, not who survives.
-
-        :type mutation_probability: float
         :param mutation_probability: probability of each of the two mutations of a child: putting a random operation on
             one of its machines, and moving a random operation to another place in the order of the schedule. Must be in
             range [0, 1]
-
-        :type selection_size: int
         :param selection_size: size of the selection group for tournament style selection, the other selection methods
             of GASelectionEnum do not use it
-
-        :type benchmark: bool
         :param benchmark: if true benchmark data is gathered (i.e. # of iterations, makespans, min makespan iteration)
-
-        :type verbose: bool
         :param verbose: if true runs in verbose mode
-
-        :type progress_bar: bool
         :param progress_bar: if true a progress bar is shown on stderr
-
-        :type seed: None | int | [int] | numpy.random.SeedSequence
         :param seed: seed of the random number generator. The same seed and the same parameters give the same result,
             see the seed attribute of Solver. None takes entropy from the operating system.
 
-        :rtype: Solution
         :returns: best solution found
         """
         seed_sequence = get_seed_sequence(seed)
@@ -677,19 +538,10 @@ class Solver:
           without an internet connection. A plotly.min.js that is already there is kept, so delete it after an update of
           plotly.
 
-        :type output_dir: Path | str
         :param output_dir: path to the output directory to place the results into
-
-        :type title: str
         :param title: title of the benchmark run
-
-        :type auto_open: bool
         :param auto_open: if true index.html is automatically opened in a browser
-
-        :type include_plotlyjs: bool | str
         :param include_plotlyjs: True, 'cdn' or 'directory', see above
-
-        :returns: None
 
         :raise: NoBenchmarkResultsException if there is nothing to show, because neither tabu search nor the genetic
             algorithm ran with benchmark=True. If only one of them did, the report is about that one.
@@ -707,8 +559,6 @@ class Solver:
     def iplot_benchmark_results(self) -> None:
         """
         Plots the benchmark results in an ipython notebook.
-
-        :returns: None
 
         :raise: NoBenchmarkResultsException if there is nothing to show, because neither tabu search nor the genetic
             algorithm ran with benchmark=True. If only one of them did, the plots are about that one.

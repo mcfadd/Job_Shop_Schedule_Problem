@@ -28,16 +28,10 @@ def _tournament_selection(population: list[Solution], selection_size: AnyInt, rn
 
     See https://en.wikipedia.org/wiki/Tournament_selection for more info.
 
-    :type population: [Solution]
     :param population: population of solutions
-
-    :type selection_size: int
     :param selection_size: size of the selection group
-
-    :type rng: Rng
     :param rng: random number generator of the search, None uses one that belongs to this module
 
-    :rtype: Solution
     :returns: a Solution from the population
     """
     selection_indices = (_default_rng if rng is None else rng).sample(
@@ -60,16 +54,10 @@ def _fitness_proportionate_selection(
 
     See https://en.wikipedia.org/wiki/Fitness_proportionate_selection for more info.
 
-    :type population: [Solution]
     :param population: population of solutions
-
-    :type selection_size: int
     :param selection_size: not used
-
-    :type rng: Rng
     :param rng: random number generator of the search, None uses one that belongs to this module
 
-    :rtype: Solution
     :returns: a Solution from the population
     """
     makespans = [sol.makespan for sol in population]
@@ -97,16 +85,10 @@ def _random_selection(
 
     This function randomly removes a solution from the population and returns it.
 
-    :type population: [Solution]
     :param population: population of solutions
-
-    :type selection_size: int
     :param selection_size: not used
-
-    :type rng: Rng
     :param rng: random number generator of the search, None uses one that belongs to this module
 
-    :rtype: Solution
     :returns: a solution from the population
     """
     return population.pop((_default_rng if rng is None else rng).below(len(population)))
@@ -195,32 +177,17 @@ class GeneticAlgorithmAgent:
     starts slowly: give it 1000 generations or more. After 100 generations its best solution is usually worse than
     with the rule that this one replaced, which let the best two of parents and children go on.
 
-    :type stopping_condition: float
     :param stopping_condition: either the duration to run GA in seconds or the number of generations to iterate though
-
-    :type population: [Solution]
     :param population: list of Solutions to start the GA from, must not be empty
-
-    :type time_condition: bool
     :param time_condition: if true GA is ran for stopping_condition number of seconds else it is ran for stopping_condition generations
-
-    :type selection_method_enum: GASelectionEnum
     :param selection_method_enum: selection method to use for selecting parents from the population, which decides
         who is paired with whom (see GASelectionEnum for selection methods). The default is GASelectionEnum.RANDOM.
-
-    :type mutation_probability: float
     :param mutation_probability: probability of each of the two mutations of a child, in range [0, 1]: putting a random
         operation on one of its machines, and moving a random operation to another place in the order of the schedule
-
-    :type selection_size: int
     :param selection_size: size of the selection group for tournament style selection, the other members of
         GASelectionEnum do not use it. A callable that is not a member is called with it, and always with at
         least as many solutions. So some solutions are left over, which are not parents in that generation.
-
-    :type benchmark: bool
     :param benchmark: if true benchmark data is gathered
-
-    :type seed: None | int | [int] | numpy.random.SeedSequence
     :param seed: seed of the random number generator, None takes entropy from the operating system for every start.
         With the same seed, a search that is bounded by iterations finds the same solutions again.
     """
@@ -286,22 +253,12 @@ class GeneticAlgorithmAgent:
         Some parents have no such child, e.g. the two solutions of an instance that has no others. So the search for one
         ends after _MAX_BREEDING_ATTEMPTS crossovers, or when the time is up, and parent1 takes the place of the child.
 
-        :type parent1: Solution
         :param parent1: parent to pick a block of operations from
-
-        :type parent2: Solution
         :param parent2: parent to fill the remaining operations from
-
-        :type dependency_matrix_index_encoding: nparray
         :param dependency_matrix_index_encoding: dependency matrix index encoding from static Data
-
-        :type out_of_time: function
         :param out_of_time: function without parameters that returns True if the time of the search is up
-
-        :type rng: Rng
         :param rng: random number generator of the search
 
-        :rtype: (Solution, bool)
         :returns: the child or parent1, and True if the time ran out before there was a child
         """
         for _ in range(_MAX_BREEDING_ATTEMPTS):
@@ -329,10 +286,8 @@ class GeneticAlgorithmAgent:
         """
         Starts the genetic algorithm for this GeneticAlgorithmAgent.
 
-        :type callback: function
         :param callback: function without parameters that is called for every pair of parents, e.g. to show progress
 
-        :rtype: Solution
         :returns: best Solution found
         """
         population = self.initial_population[:]

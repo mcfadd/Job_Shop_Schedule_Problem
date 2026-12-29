@@ -30,13 +30,9 @@ cpdef int _check_placement(const int[::1] operation, const int[:, ::1] parent_op
 
     crossover does the same for all operations of a parent at once. This function is what it has to agree with.
     
-    :type operation: 1d nparray
     :param operation: operation to check placement for
-    
-    :type parent_operation_block: 2d nparray
     :param parent_operation_block: block of operations from the parent solution
     
-    :rtype: int
     :returns: negative int if operation belongs above, 0 if operation is in, or positive int if operation belongs below parent block of operations
     """
     cdef int result = -2
@@ -102,22 +98,12 @@ cpdef bint children_resemble_own_parents(parent1, parent2, child1, child2, const
     the number of tasks that they have on different machines plus the number of places in their lists of operations
     where they have different operations.
 
-    :type parent1: Solution
     :param parent1: first parent
-
-    :type parent2: Solution
     :param parent2: second parent
-
-    :type child1: Solution
     :param child1: first child
-
-    :type child2: Solution
     :param child2: second child
-
-    :type dependency_matrix_index_encoding: nparray
     :param dependency_matrix_index_encoding: dependency matrix index encoding from static Data
 
-    :rtype: bool
     :returns: True if child1 competes with parent1 and child2 with parent2, False if it is the other way round
     """
     cdef const int[:, ::1] p1 = parent1.operation_2d_array
@@ -150,19 +136,10 @@ cpdef void _change_machine(int[:, ::1] operations,
     Mutation of the machines: puts a random operation on one of the machines that can run it, each with the same
     probability. That may be the machine it is on.
 
-    :type operations: nparray
     :param operations: operations of a solution, which are changed in place
-
-    :type dependency_matrix_index_encoding: nparray
     :param dependency_matrix_index_encoding: dependency matrix index encoding from static Data
-
-    :type task_processing_times_matrix: nparray
     :param task_processing_times_matrix: task processing times matrix from static Data
-
-    :type rng: Rng
     :param rng: random number generator to draw from
-
-    :returns: None
     """
     cdef bitgen_t *bitgen = rng.bitgen
     cdef Py_ssize_t row = random_below(bitgen, operations.shape[0])
@@ -195,13 +172,8 @@ cpdef void _move_operation(int[:, ::1] operations, Rng rng) noexcept:
     So the operations of every job stay in the order of their sequence numbers. An operation that has no other place
     stays where it is.
 
-    :type operations: nparray
     :param operations: operations of a solution, which are changed in place
-
-    :type rng: Rng
     :param rng: random number generator to draw from
-
-    :returns: None
     """
     cdef bitgen_t *bitgen = rng.bitgen
     cdef Py_ssize_t num_operations = operations.shape[0]
@@ -264,22 +236,12 @@ cpdef crossover(parent1, parent2, double probability_mutate, const int[:, ::1] d
     See https://en.wikipedia.org/wiki/Crossover_(genetic_algorithm) for more info on crossover
     See https://en.wikipedia.org/wiki/Mutation_(genetic_algorithm) for more info on mutation
     
-    :type parent1: Solution
     :param parent1: parent to pick a block of operations from
-    
-    :type parent2: Solution
     :param parent2: parent to iterate over
-    
-    :type probability_mutate: float
     :param probability_mutate: probability of each of the two mutations
-    
-    :type dependency_matrix_index_encoding: nparray
     :param dependency_matrix_index_encoding: dependency matrix index encoding from static Data
-    
-    :type rng: Rng
     :param rng: random number generator of the search, None uses one that belongs to this module
 
-    :rtype: Solution
     :returns: child Solution
     :raise: InfeasibleSolutionException if the child is infeasible
     :raise: ValueError if the parents have no operations, or operations that are not of the same instance
