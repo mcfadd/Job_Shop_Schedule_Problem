@@ -36,7 +36,19 @@ When releasing a new version make sure to increment the versions in the followin
 - README.md
 - pyproject.toml
 - docs/conf.py
-- sonar-project.properties
 
-Releases happen automatically in the Continuous Delivery (CD) stage of the CircleCI pipeline. 
-To trigger a release create an annotated git tag with the name of the version (i.e. MAJOR.MINOR.PATCH).
+To prepare a release create an annotated git tag with the name of the version (i.e. MAJOR.MINOR.PATCH) and push it.
+The [Wheels workflow](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/wheels.yml) then builds
+and tests wheels for Linux, macOS and Windows plus a source distribution, and attaches them to a **draft** GitHub release.
+Nothing is public until a maintainer reviews that draft and publishes it from the
+[releases page](https://github.com/mcfadd/Job_Shop_Schedule_Problem/releases).
+
+### Continuous Integration
+
+Every pull request runs two GitHub Actions workflows:
+
+- [CI](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/ci.yml) runs the unit and functional tests on
+  Linux, macOS and Windows for every supported Python version, and once more with the oldest dependency versions that
+  `pyproject.toml` allows.
+- [Wheels](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/wheels.yml) builds a wheel for every
+  supported platform with [cibuildwheel](https://cibuildwheel.pypa.io/) and runs the unit tests against each installed wheel.
