@@ -107,6 +107,10 @@ class GASelectionEnum(Enum):
 GA agent class
 """
 
+# Number of crossovers of the same two parents after which the search for a child ends. In 56,400 children that were
+# bred on five instances the most that one of them took was 19.
+_MAX_BREEDING_ATTEMPTS = 100
+
 
 class GeneticAlgorithmAgent:
     """
@@ -177,6 +181,52 @@ class GeneticAlgorithmAgent:
             self.avg_population_makespan_v_iter = []
             self.min_makespan_coordinates = []
 
+    def _breed(self, parent1, parent2, dependency_matrix_index_encoding, usable_machines_matrix, out_of_time):
+        """
+        Breeds a child that is feasible and differs from both parents.
+
+        Some parents have no such child, e.g. the two solutions of an instance that has no others. So the search for one
+        ends after _MAX_BREEDING_ATTEMPTS crossovers, or when the time is up, and parent1 takes the place of the child.
+
+        :type parent1: Solution
+        :param parent1: parent to pick a block of operations from
+
+        :type parent2: Solution
+        :param parent2: parent to fill the remaining operations from
+
+        :type dependency_matrix_index_encoding: nparray
+        :param dependency_matrix_index_encoding: dependency matrix index encoding from static Data
+
+        :type usable_machines_matrix: nparray
+        :param usable_machines_matrix: usable machines matrix from static Data
+
+        :type out_of_time: function
+        :param out_of_time: function without parameters that returns True if the time of the search is up
+
+        :rtype: (Solution, bool)
+        :returns: the child or parent1, and True if the time ran out before there was a child
+        """
+        for _ in range(_MAX_BREEDING_ATTEMPTS):
+            # the try except block is because sometimes the crossover operation results in a setup of -1
+            # which then produces an infeasible solution. This is due to the sequence dependency setup times matrix not allowing for wait time.
+            try:
+                child = crossover(
+                    parent1,
+                    parent2,
+                    self.mutation_probability,
+                    dependency_matrix_index_encoding,
+                    usable_machines_matrix,
+                )
+                if child != parent1 and child != parent2:
+                    return child, False
+            except InfeasibleSolutionException:
+                pass
+
+            if out_of_time():
+                return parent1, True
+
+        return parent1, False
+
     def start(self, callback=None):
         """
         Starts the genetic algorithm for this GeneticAlgorithmAgent.
@@ -206,6 +256,10 @@ class GeneticAlgorithmAgent:
         # create stopping condition function
         stop_condition = get_stop_condition(self.time_condition, self.runtime, self.iterations)
 
+        # an iteration-bound search is never out of time within a generation
+        def out_of_time_condition():
+            return stop_condition(iterations)
+
         not_done = True
         while not stop_condition(iterations):
             if self.benchmark:
@@ -219,46 +273,19 @@ class GeneticAlgorithmAgent:
                 parent1 = self.selection_method(population, self.selection_size)
                 parent2 = self.selection_method(population, self.selection_size)
 
-                # breed the parents to produce child1 (parent1 cross parent2)
+                # breed the parents to produce child1 (parent1 cross parent2) and child2 (parent2 cross parent1)
                 # Note mutation happens in crossover function
-                feasible_child = False
-                while not feasible_child:
-                    # the try except block is because sometimes the crossover operation results in a setup of -1
-                    # which then produces an infeasible solution. This is due to the sequence dependency setup times matrix not allowing for wait time.
-                    try:
-                        child1 = crossover(
-                            parent1,
-                            parent2,
-                            self.mutation_probability,
-                            dependency_matrix_index_encoding,
-                            usable_machines_matrix,
-                        )
-                        if child1 != parent1 and child1 != parent2:
-                            feasible_child = True
-                    except InfeasibleSolutionException:
-                        if stop_condition(iterations):
-                            child1 = parent1  # there may be no child at all yet
-                            not_done = False
-                            break
+                child1, out_of_time = self._breed(
+                    parent1, parent2, dependency_matrix_index_encoding, usable_machines_matrix, out_of_time_condition
+                )
+                if out_of_time:
+                    not_done = False
 
-                # breed the parents to produce child2 (parent2 cross parent1)
-                feasible_child = False
-                while not feasible_child:
-                    try:
-                        child2 = crossover(
-                            parent2,
-                            parent1,
-                            self.mutation_probability,
-                            dependency_matrix_index_encoding,
-                            usable_machines_matrix,
-                        )
-                        if child2 != parent1 and child2 != parent2:
-                            feasible_child = True
-                    except InfeasibleSolutionException:
-                        if stop_condition(iterations):
-                            child2 = parent2
-                            not_done = False
-                            break
+                child2, out_of_time = self._breed(
+                    parent2, parent1, dependency_matrix_index_encoding, usable_machines_matrix, out_of_time_condition
+                )
+                if out_of_time:
+                    not_done = False
 
                 # add best 2 individuals to next generation if they are not already in the next generation (elitist strategy)
                 if not_done:
