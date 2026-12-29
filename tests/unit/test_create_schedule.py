@@ -15,6 +15,12 @@ output_formats = pytest.mark.parametrize(
 )
 
 
+@pytest.fixture
+def output_file(tmp_path):
+    # the folder does not exist yet, so the package has to create it
+    return tmp_path / 'schedules' / 'test_output'
+
+
 @output_formats
 @pytest.mark.parametrize(
     'path_type, with_suffix',
@@ -24,20 +30,20 @@ output_formats = pytest.mark.parametrize(
         pytest.param(str, True, id='string'),
     ],
 )
-def test_create_continuous_schedule(csv_data_solution_factory, tmp_path, create_file, suffix, path_type, with_suffix):
-    output_file = tmp_path / 'test_output'
+def test_create_continuous_schedule(
+    csv_data_solution_factory, output_file, create_file, suffix, path_type, with_suffix
+):
     expected_file = output_file.with_suffix(suffix)
 
     solution = csv_data_solution_factory.get_solution()
     create_file(solution, path_type(expected_file if with_suffix else output_file), continuous=True)
 
     assert expected_file.exists()
+    expected_file.unlink()  # fails on Windows if the package left the file open
 
 
 @output_formats
-def test_create_schedule_with_start_and_end_times(csv_data_solution_factory, tmp_path, create_file, suffix):
-    output_file = tmp_path / 'test_output'
-
+def test_create_schedule_with_start_and_end_times(csv_data_solution_factory, output_file, create_file, suffix):
     create_file(
         csv_data_solution_factory.get_solution(),
         output_file,
@@ -46,7 +52,9 @@ def test_create_schedule_with_start_and_end_times(csv_data_solution_factory, tmp
         end_time=datetime.time(21, 0),
     )
 
-    assert output_file.with_suffix(suffix).exists()
+    expected_file = output_file.with_suffix(suffix)
+    assert expected_file.exists()
+    expected_file.unlink()  # fails on Windows if the package left the file open
 
 
 def test_gantt_chart_figure_contents(csv_data, csv_data_solution_factory):

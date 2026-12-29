@@ -18,7 +18,7 @@ all_fjs_instances = [
 ]
 
 # For tests that take too long to run on every instance: 20 instances from all of the public sets, from the smallest
-# (36 tasks) to the largest (387 tasks), with 1 to 6.7 usable machines per task on average.
+# (36 tasks) to the largest (387 tasks), with 1 to 6.6 usable machines per task on average.
 sample_fjs_instances = [
     pytest.param(fjs_data / name.split('_')[0] / f'{name}.fjs', id=name)
     for name in (

@@ -1,3 +1,5 @@
+import shutil
+
 import pytest
 
 from JSSP import Solver
@@ -45,3 +47,4 @@ def test_output_benchmark_results(solver, tmp_path, ga_options, ts_options):
     solver.output_benchmark_results(output_dir, auto_open=False)
 
     assert output_dir.exists()
+    shutil.rmtree(output_dir)  # fails on Windows if the package left a file open

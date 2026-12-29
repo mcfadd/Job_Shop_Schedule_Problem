@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -84,3 +85,5 @@ def test_converting_fjs_instances(fjs_instance, tmp_path):
     assert fjs_data.total_number_of_tasks == csv_data.total_number_of_tasks
     assert fjs_data.total_number_of_machines == csv_data.total_number_of_machines
     assert fjs_data.max_tasks_for_a_job == csv_data.max_tasks_for_a_job
+
+    shutil.rmtree(tmp_path)  # fails on Windows if the package left a file open
