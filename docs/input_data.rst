@@ -9,6 +9,18 @@ To see the full example files, view them on `GitHub <https://github.com/mcfadd/J
 FJS Instances with Sequence Dependent Setup Times
 -------------------------------------------------
 
+**Important Note** |br|
+The three tables are matched by position, and JSSP does not sort them for you:
+if it sorted the job-tasks, they could end up with the setup times of other job-tasks.
+``SpreadsheetData`` checks these rules instead, and raises a ``ValueError`` that names the table and the row that breaks one:
+
+* The rows of `jobTasks.csv`_ are in ascending order according to (job_id, task_id), without duplicates.
+* Job IDs start at 0 and have no gaps. The same goes for the task IDs of a job.
+* The sequence numbers of a job start at 0 and have no gaps. Tasks with the same number can run at the same time. The numbers do not have to increase with the task ID.
+* Every task has at least one usable machine, and all of them are in `machineRunSpeed.csv`_.
+* Machine IDs start at 0 and have no gaps or duplicates. Their rows can be in any order. Run speeds are greater than 0.
+* `sequenceDependencyMatrix.csv`_ has a header row, a first column with labels, and one row and one column of setup times for each job-task, in the order of `jobTasks.csv`_. Labels in the form *j_t* have to match that order, other labels are not checked.
+
 jobTasks.csv
 ~~~~~~~~~~~~
 Contains a table of all job-tasks and their sequence numbers, usable machines, and pieces or processing times. |br|

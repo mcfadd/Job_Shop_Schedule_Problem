@@ -340,6 +340,16 @@ def _to_int(value):
     return int(float(value))
 
 
+def _read_int(row, column, where):
+    """
+    Returns the integer in a column of a row. Raises a ValueError that names the row if there is none.
+    """
+    try:
+        return _to_int(row[column])
+    except (TypeError, ValueError) as e:
+        raise ValueError(f'{where}: {column} is {row[column]}, expected an integer') from e
+
+
 def _parse_list(cell, convert):
     """
     Returns the numbers in a cell such as '[4 5]'. A cell of a DataFrame can also hold a list or a nparray.
@@ -365,9 +375,48 @@ def _parse_list(cell, convert):
     return [convert(element) for element in cell]
 
 
+def _load_table(source, parameter):
+    """
+    Returns a data frame, and what to call it and its first row in an error message.
+
+    :type source: Path | str | Dataframe
+    :param source: path to a csv or xlsx file, or a Dataframe
+
+    :type parameter: str
+    :param parameter: name of the parameter that the source was passed as
+
+    :rtype: (DataFrame, str, int)
+    :returns: the data frame, its name and the number of its first row
+    """
+    if isinstance(source, pd.DataFrame):
+        df, name, first_row = source, f'{parameter} DataFrame', 0  # rows are counted like DataFrame.iloc does
+    else:
+        path = Path(source)
+        if path.suffix == '.csv':
+            df = pd.read_csv(path)
+        elif path.suffix == '.xlsx':
+            df = pd.read_excel(path)
+        else:
+            raise UserWarning('File extension must either be .csv or .xlsx')
+        name, first_row = str(source), 2  # rows are counted like a spreadsheet program does, the header is row 1
+
+    if len(df) == 0:
+        raise ValueError(f'{name} has no rows')
+    return df, name, first_row
+
+
 class SpreadsheetData(Data):
     """
     JSSP instance data class for spreadsheet data.
+
+    The three tables are matched by position, so nothing is sorted on load. Input that breaks one of these rules
+    raises a ValueError that names the table and the row:
+
+    - the job-tasks are sorted by (job id, task id), and so are the rows and columns of the setup times
+    - job ids, the task ids of a job, the sequence numbers of a job and machine ids start at 0 and have no gaps
+    - every task has at least one usable machine, and the machine table contains it
+    - run speeds are positive
+    - there is one row and one column of setup times for each job-task
 
     :type seq_dep_matrix: Path | str | Dataframe
     :param seq_dep_matrix: path to the csv or xlsx file or a Dataframe containing the sequence dependency setup times
@@ -385,6 +434,8 @@ class SpreadsheetData(Data):
         """
         Initializes all of the static data from the csv files.
 
+        See help(SpreadsheetData) for the rules that the input has to follow.
+
         :type seq_dep_matrix: Path | str | Dataframe
         :param seq_dep_matrix: path to the csv or xlsx file or a Dataframe containing the sequence dependency setup times.
         If this param is None, then it is assumed that all setup times are 0 minutes.
@@ -396,51 +447,22 @@ class SpreadsheetData(Data):
         :param job_tasks: path to the csv or xlsx file or a Dataframe containing all of the job-tasks
 
         :returns: None
+        :raise: ValueError if the input breaks one of the rules
         """
         super().__init__()
 
-        def _convert_to_df(path):
-            """
-            Returns a data frame by reading a file.
+        # every table is checked against the ones before it
+        self.machine_speeds_df, name, first_row = _load_table(machine_speeds, 'machine_speeds')
+        self._read_machine_speeds_df(self.machine_speeds_df, name, first_row)
 
-            :type path: str | Path
-            :param path: file to read as a data frame
+        self.job_tasks_df, name, first_row = _load_table(job_tasks, 'job_tasks')
+        self._read_job_tasks_df(self.job_tasks_df, name, first_row)
 
-            :rtype: DataFrame
-            :return: data frame that was read
-            """
-            path = Path(path)
-            if path.suffix == '.csv':
-                return pd.read_csv(path)
-            elif path.suffix == '.xlsx':
-                return pd.read_excel(path)
-            else:
-                raise UserWarning('File extension must either be .csv or .xlsx')
-
-        if isinstance(job_tasks, pd.DataFrame):
-            self.job_tasks_df = job_tasks
+        if seq_dep_matrix is not None:
+            self.seq_dep_matrix_df, name, first_row = _load_table(seq_dep_matrix, 'seq_dep_matrix')
+            self._read_sequence_dependency_matrix_df(self.seq_dep_matrix_df, name, first_row)
         else:
-            self.job_tasks_df = _convert_to_df(job_tasks)
-
-        if seq_dep_matrix is None or isinstance(seq_dep_matrix, pd.DataFrame):
-            self.seq_dep_matrix_df = seq_dep_matrix
-        else:
-            self.seq_dep_matrix_df = _convert_to_df(seq_dep_matrix)
-
-        if isinstance(machine_speeds, pd.DataFrame):
-            self.machine_speeds_df = machine_speeds
-        else:
-            self.machine_speeds_df = _convert_to_df(machine_speeds)
-
-        if isinstance(job_tasks, pd.DataFrame):
-            self._read_job_tasks_df(self.job_tasks_df, 'job_tasks DataFrame', 0)
-        else:
-            # count rows like a spreadsheet program does, where the header is row 1
-            self._read_job_tasks_df(self.job_tasks_df, str(job_tasks), 2)
-        self._read_machine_speeds_df(self.machine_speeds_df)
-        if self.seq_dep_matrix_df is not None:
-            self._read_sequence_dependency_matrix_df(self.seq_dep_matrix_df)
-        else:
+            self.seq_dep_matrix_df = None
             num_tasks = self.job_tasks_df.shape[0]
             self.sequence_dependency_matrix = np.zeros((num_tasks, num_tasks), dtype=np.intc)
 
@@ -493,7 +515,7 @@ class SpreadsheetData(Data):
 
         :rtype: Task
         :returns: the Task
-        :raise: ValueError if the usable machines or the processing times cannot be read
+        :raise: ValueError if a value cannot be read
         """
         try:
             usable_machines = _parse_list(row['Usable_Machines'], _to_int)
@@ -530,16 +552,21 @@ class SpreadsheetData(Data):
                 )
 
         if not _is_blank(row.get('Pieces')):
-            pieces = int(row['Pieces'])
+            try:
+                pieces = int(row['Pieces'])
+            except (OverflowError, TypeError, ValueError) as e:
+                raise ValueError(f'{where}: Pieces is {row["Pieces"]}, expected a number') from e
         elif processing_times is not None:
             pieces = -1  # same as FJSData
         else:
             raise ValueError(f'{where}: Pieces and Processing_Times are both empty, expected a value in one of them')
+        if processing_times is None and pieces < 0:
+            raise ValueError(f'{where}: Pieces is {pieces}, expected a value that is not negative')
 
         return Task(
-            int(row['Job']),
-            int(row['Task']),
-            int(row['Sequence']),
+            _read_int(row, 'Job', where),
+            _read_int(row, 'Task', where),
+            _read_int(row, 'Sequence', where),
             np.array(usable_machines, dtype=np.intc),
             pieces,
             processing_times,
@@ -566,16 +593,36 @@ class SpreadsheetData(Data):
                 if re.sub(r'[\s_-]', '', str(column)).lower() == 'processingtimes':
                     raise ValueError(f'{name}: found the column {column!r}, expected Processing_Times')
 
-        seen_jobs_ids = set()
+        num_machines = len(self.machine_speeds)
         for row_number, (_, row) in enumerate(job_tasks_df.iterrows(), first_row):
-            # create task object
-            task = self._read_task(row, f'{name}, row {row_number} (Job {row["Job"]}, Task {row["Task"]})')
-            job_id = task.get_job_id()
+            where = f'{name}, row {row_number} (Job {row["Job"]}, Task {row["Task"]})'
+            task = self._read_task(row, where)
+            job_id, task_id = task.get_job_id(), task.get_task_id()
 
-            # create & append new job if we encounter job_id that has not been seen
-            if job_id not in seen_jobs_ids:
+            # Jobs and tasks are looked up by position, and so are their setup times. Sorting the rows here would
+            # not help: nothing tells whether the setup times are in the order of the rows or in sorted order.
+            if self.jobs:
+                last_job_id, next_task_id = len(self.jobs) - 1, self.jobs[-1].get_number_of_tasks()
+                expected = [(last_job_id, next_task_id), (last_job_id + 1, 0)]
+            else:
+                expected = [(0, 0)]
+            if (job_id, task_id) not in expected:
+                expected_ids = ' or '.join(f'Job {job}, Task {task}' for job, task in expected)
+                raise ValueError(
+                    f'{where}: expected {expected_ids}. The rows have to be sorted by (Job, Task), job ids and '
+                    'task ids start at 0 without gaps or duplicates, and the setup times have to be in the same order'
+                )
+
+            # create & append new job if this is its first task
+            if task_id == 0:
                 self.jobs.append(Job(job_id))
-                seen_jobs_ids.add(job_id)
+
+            for machine in task.get_usable_machines():
+                if not 0 <= machine < num_machines:
+                    raise ValueError(
+                        f'{where}: Usable_Machines contains machine {machine}, '
+                        f'expected machines from the machine table, which has 0 to {num_machines - 1}'
+                    )
 
             # update job's max sequence number
             if task.get_sequence() > self.get_job(job_id).get_max_sequence():
@@ -584,15 +631,67 @@ class SpreadsheetData(Data):
             # append task to associated job.tasks list
             self.get_job(job_id).get_tasks().append(task)
 
-    def _read_sequence_dependency_matrix_df(self, seq_dep_matrix_df):
+        self._check_sequences(name, first_row)
+
+    def _check_sequences(self, name, first_row):
+        """
+        Checks that the sequence numbers of every job start at 0 and have no gaps. They may be in any order:
+        nothing relies on a task with a higher task id having a higher sequence number.
+
+        :type name: str
+        :param name: name of the table for error messages
+
+        :type first_row: int
+        :param first_row: number of the first row for error messages
+
+        :returns: None
+        :raise: ValueError if a sequence number is missing
+        """
+        row_number = first_row
+        for job in self.jobs:
+            sequences = {task.get_sequence() for task in job.get_tasks()}
+            for task in job.get_tasks():
+                sequence = task.get_sequence()
+                where = f'{name}, row {row_number} (Job {job.get_job_id()}, Task {task.get_task_id()})'
+                if sequence < 0:
+                    raise ValueError(f'{where}: Sequence is {sequence}, expected 0 or higher')
+                if sequence > 0 and sequence - 1 not in sequences:
+                    raise ValueError(
+                        f'{where}: Sequence is {sequence}, but no task of the job has Sequence {sequence - 1}. '
+                        'The sequence numbers of a job have to start at 0 and have no gaps'
+                    )
+                row_number += 1
+
+    def _read_sequence_dependency_matrix_df(self, seq_dep_matrix_df, name, first_row):
         """
         Populates self.sequence_dependency_matrix by reading the seq_dep_matrix_df data frame.
 
         :type seq_dep_matrix_df: DataFrame
         :param seq_dep_matrix_df: data frame that contains the sequence dependency matrix
 
+        :type name: str
+        :param name: name of the table for error messages
+
+        :type first_row: int
+        :param first_row: number of the first row for error messages
+
         :returns: None
         """
+        job_tasks = [(job.get_job_id(), task.get_task_id()) for job in self.jobs for task in job.get_tasks()]
+        num_rows, num_columns = len(seq_dep_matrix_df), len(seq_dep_matrix_df.columns) - 1
+        if (num_rows, num_columns) != (len(job_tasks), len(job_tasks)):
+            raise ValueError(
+                f'{name}: found {num_rows} rows and {num_columns} columns of setup times after the label column, '
+                f'expected {len(job_tasks)} of each, one for each job-task'
+            )
+        self._check_setup_time_labels(seq_dep_matrix_df.iloc[:, 0], job_tasks, f'{name}, first column')
+        self._check_setup_time_labels(seq_dep_matrix_df.columns[1:], job_tasks, f'{name}, header')
+
+        rows_with_blanks = np.flatnonzero(seq_dep_matrix_df.iloc[:, 1:].isna().any(axis=1))
+        if len(rows_with_blanks) > 0:
+            row_number = first_row + rows_with_blanks[0]
+            raise ValueError(f'{name}, row {row_number}: a setup time is empty, expected minutes, or -1 if not allowed')
+
         seq_dep_matrix_df = seq_dep_matrix_df.drop(seq_dep_matrix_df.columns[0], axis=1)  # drop first column
         tmp = []
         for _, row in seq_dep_matrix_df.iterrows():
@@ -603,17 +702,73 @@ class SpreadsheetData(Data):
 
         self.sequence_dependency_matrix = np.array(tmp, dtype=np.intc)
 
-    def _read_machine_speeds_df(self, machine_speeds_df):
+    @staticmethod
+    def _check_setup_time_labels(labels, job_tasks, where):
+        """
+        Checks that the labels of the setup times are in the order of the job-tasks.
+
+        The labels are optional. They are only checked if there is one in the form job_task, such as 0_1.
+
+        :type labels: iterable
+        :param labels: labels of the rows or of the columns
+
+        :type job_tasks: [(int, int)]
+        :param job_tasks: (job id, task id) of all job-tasks in the order of the job-task table
+
+        :type where: str
+        :param where: where the labels are, for error messages
+
+        :returns: None
+        :raise: ValueError if a label belongs to another job-task
+        """
+        labels = [str(label).strip() for label in labels]
+        matches = [re.fullmatch(r'(\d+)_(\d+)', label) for label in labels]
+        if not any(matches):
+            return
+
+        for label, match, (job_id, task_id) in zip(labels, matches, job_tasks, strict=True):
+            if match is None or (int(match[1]), int(match[2])) != (job_id, task_id):
+                raise ValueError(
+                    f'{where}: found the label {label}, expected {job_id}_{task_id}. '
+                    'The setup times have to be in the order of the job-tasks'
+                )
+
+    def _read_machine_speeds_df(self, machine_speeds_df, name, first_row):
         """
         Populates self.machine_speeds by reading the machine_speeds_df data frame.
 
         :type machine_speeds_df: DataFrame
         :param machine_speeds_df: data frame that contains the machine run speeds
 
+        :type name: str
+        :param name: name of the table for error messages
+
+        :type first_row: int
+        :param first_row: number of the first row for error messages
+
         :returns: None
         """
-        machine_speeds_df = machine_speeds_df.sort_values('Machine')
-        self.machine_speeds = np.array([row['RunSpeed'] for i, row in machine_speeds_df.iterrows()], dtype=np.float64)
+        num_machines = len(machine_speeds_df)
+        speeds = {}
+        for row_number, (_, row) in enumerate(machine_speeds_df.iterrows(), first_row):
+            where = f'{name}, row {row_number}'
+            machine = _read_int(row, 'Machine', where)
+            if not 0 <= machine < num_machines:
+                raise ValueError(
+                    f'{where}: Machine is {machine}, expected the ids of the {num_machines} machines '
+                    f'to be 0 to {num_machines - 1}'
+                )
+            if machine in speeds:
+                raise ValueError(f'{where}: Machine {machine} is listed twice, expected every machine once')
+
+            try:
+                speeds[machine] = float(row['RunSpeed'])
+            except (TypeError, ValueError) as e:
+                raise ValueError(f'{where}: RunSpeed is {row["RunSpeed"]}, expected a number') from e
+            if not 0 < speeds[machine] < np.inf:
+                raise ValueError(f'{where}: RunSpeed is {row["RunSpeed"]}, expected a finite number above 0')
+
+        self.machine_speeds = np.array([speeds[machine] for machine in range(num_machines)], dtype=np.float64)
 
 
 class FJSData(Data):
