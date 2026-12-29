@@ -148,18 +148,17 @@ def output_benchmark_results(
         ts_initial_makespans_stats=ts_initial_makespans_stats,
         ts_result_makespans_stats=ts_result_makespans_stats,
         iterations_per_ts_agent_stats=ts_iterations_stats,
-        output_directory=output_dir.resolve(),
         ga_agent=ga_agent,
         ga_initial_makespans_stats=ga_initial_makespans_stats,
         ga_result_makespans_stats=ga_result_makespans_stats,
     )
 
-    # create index.html
-    with open(output_dir / 'index.html', 'w') as output_file:
+    # create index.html in the encoding that the template declares
+    with open(output_dir / 'index.html', 'w', encoding='utf-8') as output_file:
         output_file.write(rendered_template)
 
     if auto_open:
-        webbrowser.open(f'file://{output_dir.resolve()}/index.html')
+        webbrowser.open((output_dir.resolve() / 'index.html').as_uri())
 
 
 def _create_ts_plots(ts_agent_list, output_directory, include_plotlyjs):
