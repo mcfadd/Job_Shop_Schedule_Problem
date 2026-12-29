@@ -118,7 +118,7 @@ class Solution:
     'largest of the machine makespans, in minutes'
 
     machine_makespans: Sequence[float] | FloatArray
-    'end of the last operation on each machine in minutes, a memory view until the Solution is pickled'
+    'end of the last operation on each machine in minutes, a 1d nparray or a memory view of one'
 
     _operation_2d_array: IntcArray
     _hash: int | None

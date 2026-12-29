@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any, TypeAlias, TypeVar
 
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 
 from ._deprecation import HasDeprecatedGetters, deprecated_getter
@@ -37,7 +38,7 @@ class Task(HasDeprecatedGetters):
         job_id: int,
         task_id: int,
         sequence: int,
-        usable_machines: Sequence[int] | IntcArray,
+        usable_machines: Sequence[int] | npt.NDArray[np.integer],
         pieces: int,
         processing_times: Sequence[float] | None = None,
     ) -> None:
@@ -64,7 +65,7 @@ class Task(HasDeprecatedGetters):
         return self._sequence
 
     @property
-    def usable_machines(self) -> Sequence[int] | IntcArray:
+    def usable_machines(self) -> Sequence[int] | npt.NDArray[np.integer]:
         """IDs of the machines that this Task can be processed on."""
         return self._usable_machines
 
@@ -470,6 +471,7 @@ class SpreadsheetData(Data):
         super().__init__()
         # Not None here. In the body of the class Sphinx would take this for the type of the parameter.
         self.machine_speeds: FloatArray
+        'run speeds of the machines'
 
         # every table is checked against the ones before it
         self.machine_speeds_df, name, first_row = _load_table(machine_speeds, 'machine_speeds', ['Machine', 'RunSpeed'])

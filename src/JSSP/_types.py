@@ -21,7 +21,9 @@ IntcArray: TypeAlias = npt.NDArray[np.intc]
 FloatArray: TypeAlias = npt.NDArray[np.float64]
 
 # what numpy makes a SeedSequence from, or a SeedSequence. None takes entropy from the operating system.
-Seed: TypeAlias = AnyInt | Sequence[int] | npt.NDArray[np.integer] | np.random.SeedSequence | None
+Seed: TypeAlias = (
+    AnyInt | Sequence[int] | Sequence[np.integer] | npt.NDArray[np.integer] | np.random.SeedSequence | None
+)
 
 # where a html file gets plotly.js from, see util.check_include_plotlyjs
 IncludePlotlyjs: TypeAlias = Literal[True, 'cdn', 'directory']
