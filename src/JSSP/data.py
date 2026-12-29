@@ -23,10 +23,14 @@ class Task:
     :param usable_machines: usable machines that this Task can be processed on
 
     :type pieces: int
-    :param pieces: number of pieces this Task has
+    :param pieces: number of pieces this Task has, -1 if the instance gives processing times instead
+
+    :type processing_times: [float]
+    :param processing_times: minutes on each of the usable machines, in the same order,
+        or None if they follow from the number of pieces and the machine speeds
     """
 
-    def __init__(self, job_id, task_id, sequence, usable_machines, pieces):
+    def __init__(self, job_id, task_id, sequence, usable_machines, pieces, processing_times=None):
         """
         Initializes an instance of Task.
 
@@ -37,6 +41,7 @@ class Task:
         self._sequence = sequence
         self._usable_machines = usable_machines
         self._pieces = pieces
+        self._processing_times = processing_times
 
     def get_job_id(self):
         return self._job_id
@@ -53,13 +58,16 @@ class Task:
     def get_pieces(self):
         return self._pieces
 
+    def get_processing_times(self):
+        return self._processing_times
+
     def __eq__(self, other):
         return (
             self._job_id == other.get_job_id()
             and self._task_id == other.get_task_id()
             and self._sequence == other.get_sequence()
             and np.array_equal(self._usable_machines, other.get_usable_machines())
-        )  # note pieces are omitted
+        )  # note pieces and processing times are omitted
 
     def __str__(self):
         return f'[{self._job_id}, {self._task_id}, {self._sequence}, {self._usable_machines}, {self._pieces}]'
@@ -249,6 +257,9 @@ class Data(ABC):
         Converts a fjs file into three csv files, jobTasks.csv, machineRunSpeed.csv, and sequenceDependencyMatrix.csv,
         then it puts them in the output directory.
 
+        The processing times go into the Processing_Times column of jobTasks.csv and the Pieces column is left empty,
+        so SpreadsheetData reads the same problem instance from the csv files that FJSData reads from the fjs file.
+
         :type fjs_file: Path | str
         :param fjs_file: path to the fjs file containing a flexible job shop schedule problem instance
 
@@ -268,7 +279,7 @@ class Data(ABC):
         # read .fjs input file and create jobTasks.csv
         with open(fjs_file) as fin:
             with open(output_dir / 'jobTasks.csv', 'w') as fout:
-                fout.write('Job,Task,Sequence,Usable_Machines,Pieces\n')
+                fout.write('Job,Task,Sequence,Usable_Machines,Pieces,Processing_Times\n')
 
                 lines = [line for line in [raw_line.strip() for raw_line in fin] if line]
                 line = [int(s) for s in re.sub(r'\s+', ' ', lines[0].strip()).split(' ')[:-1]]
@@ -286,18 +297,17 @@ class Data(ABC):
                     # iterate over tasks
                     i = 1
                     while i < len(task_data):
-                        usable_machines = '['
-                        output_line = f'{job_id},{task_id},{sequence},'
                         num_usable_machines = task_data[i]
+                        next_i = i + num_usable_machines * 2 + 1
 
-                        for j in range(i + 1, i + num_usable_machines * 2 + 1, 2):
-                            usable_machines += f'{task_data[j] - 1} '
+                        # machines and processing times alternate, machines are zero indexed in the csv files
+                        usable_machines = ' '.join(str(machine - 1) for machine in task_data[i + 1 : next_i : 2])
+                        processing_times = ' '.join(str(minutes) for minutes in task_data[i + 2 : next_i : 2])
 
-                        output_line += usable_machines[:-1] + '],' + str(task_data[i + 2])
-                        i += num_usable_machines * 2 + 1
+                        fout.write(f'{job_id},{task_id},{sequence},[{usable_machines}],,[{processing_times}]\n')
+                        i = next_i
                         task_id += 1
                         sequence += 1
-                        fout.write(output_line + '\n')
 
         # create machineRunSpeed.csv
         with open(output_dir / 'machineRunSpeed.csv', 'w') as fout:
@@ -310,6 +320,49 @@ class Data(ABC):
             line = '0,' * total_num_tasks + '0\n'
             for _ in range(total_num_tasks + 1):
                 fout.write(line)
+
+
+def _is_blank(cell):
+    """
+    Returns whether a cell of a data frame is empty, which includes a string of nothing but whitespace.
+    """
+    if isinstance(cell, str):
+        return not cell.strip()
+    return pd.api.types.is_scalar(cell) and pd.isna(cell)
+
+
+def _to_int(value):
+    """
+    Converts a number or a string to an int. Raises a ValueError instead of rounding.
+    """
+    if not float(value).is_integer():
+        raise ValueError(f'{value} is not an integer')
+    return int(float(value))
+
+
+def _parse_list(cell, convert):
+    """
+    Returns the numbers in a cell such as '[4 5]'. A cell of a DataFrame can also hold a list or a nparray.
+
+    :type cell: str | list | nparray
+    :param cell: cell to parse
+
+    :type convert: function
+    :param convert: function that converts an element of the list to a number
+
+    :rtype: list
+    :returns: list of numbers
+    :raise: ValueError if the cell does not hold a list of numbers
+    """
+    if isinstance(cell, str):
+        text = cell.strip()
+        if not (text.startswith('[') and text.endswith(']')):
+            raise ValueError('the list is not in square brackets')
+        cell = text[1:-1].split()
+    elif pd.api.types.is_scalar(cell):
+        raise ValueError('not a list')
+
+    return [convert(element) for element in cell]
 
 
 class SpreadsheetData(Data):
@@ -379,7 +432,11 @@ class SpreadsheetData(Data):
         else:
             self.machine_speeds_df = _convert_to_df(machine_speeds)
 
-        self._read_job_tasks_df(self.job_tasks_df)
+        if isinstance(job_tasks, pd.DataFrame):
+            self._read_job_tasks_df(self.job_tasks_df, 'job_tasks DataFrame', 0)
+        else:
+            # count rows like a spreadsheet program does, where the header is row 1
+            self._read_job_tasks_df(self.job_tasks_df, str(job_tasks), 2)
         self._read_machine_speeds_df(self.machine_speeds_df)
         if self.seq_dep_matrix_df is not None:
             self._read_sequence_dependency_matrix_df(self.seq_dep_matrix_df)
@@ -413,32 +470,106 @@ class SpreadsheetData(Data):
                 )
 
                 # create row in task_processing_times
-                for machine in task.get_usable_machines():
-                    self.task_processing_times_matrix[task_index, machine] = (
-                        task.get_pieces() / self.machine_speeds[machine]
+                machines = task.get_usable_machines()
+                if task.get_processing_times() is None:
+                    self.task_processing_times_matrix[task_index, machines] = (
+                        task.get_pieces() / self.machine_speeds[machines]
                     )
+                else:
+                    self.task_processing_times_matrix[task_index, machines] = task.get_processing_times()
 
                 task_index += 1
 
-    def _read_job_tasks_df(self, job_tasks_df):
+    @staticmethod
+    def _read_task(row, where):
+        """
+        Creates a Task from a row of the job-task data frame.
+
+        :type row: Series
+        :param row: row to read
+
+        :type where: str
+        :param where: name of the row for error messages
+
+        :rtype: Task
+        :returns: the Task
+        :raise: ValueError if the usable machines or the processing times cannot be read
+        """
+        try:
+            usable_machines = _parse_list(row['Usable_Machines'], _to_int)
+        except (TypeError, ValueError) as e:
+            raise ValueError(
+                f'{where}: Usable_Machines is {row["Usable_Machines"]}, expected a list of machine ids like [4 5]'
+            ) from e
+        if not usable_machines:
+            raise ValueError(f'{where}: Usable_Machines is empty, expected at least one machine')
+
+        # the column is optional, and so is a value in it
+        cell = row.get('Processing_Times')
+        if _is_blank(cell):
+            processing_times = None
+        else:
+            try:
+                processing_times = _parse_list(cell, float)
+            except (TypeError, ValueError) as e:
+                raise ValueError(
+                    f'{where}: Processing_Times is {cell}, expected a list of minutes like [12 7.5]'
+                ) from e
+
+            if len(processing_times) != len(usable_machines):
+                raise ValueError(
+                    f'{where}: Processing_Times has {len(processing_times)} values for '
+                    f'{len(usable_machines)} Usable_Machines, expected one value per machine in the same order'
+                )
+            if not all(0 <= minutes < np.inf for minutes in processing_times):
+                raise ValueError(f'{where}: Processing_Times is {cell}, expected finite values that are not negative')
+            if len(set(usable_machines)) != len(usable_machines):
+                raise ValueError(
+                    f'{where}: Usable_Machines is {row["Usable_Machines"]}, '
+                    'expected every machine once when there are Processing_Times'
+                )
+
+        if not _is_blank(row.get('Pieces')):
+            pieces = int(row['Pieces'])
+        elif processing_times is not None:
+            pieces = -1  # same as FJSData
+        else:
+            raise ValueError(f'{where}: Pieces and Processing_Times are both empty, expected a value in one of them')
+
+        return Task(
+            int(row['Job']),
+            int(row['Task']),
+            int(row['Sequence']),
+            np.array(usable_machines, dtype=np.intc),
+            pieces,
+            processing_times,
+        )
+
+    def _read_job_tasks_df(self, job_tasks_df, name, first_row):
         """
         Populates self.jobs by reading the job_tasks_df data frame.
 
         :type job_tasks_df: DataFrame
         :param job_tasks_df: data frame that contains the job-task data
 
+        :type name: str
+        :param name: name of the table for error messages
+
+        :type first_row: int
+        :param first_row: number of the first row for error messages
+
         :returns: None
         """
+        if 'Processing_Times' not in job_tasks_df.columns:
+            # The column is optional, so nobody would notice that it was skipped for its spelling and Pieces was used.
+            for column in job_tasks_df.columns:
+                if re.sub(r'[\s_-]', '', str(column)).lower() == 'processingtimes':
+                    raise ValueError(f'{name}: found the column {column!r}, expected Processing_Times')
+
         seen_jobs_ids = set()
-        for _, row in job_tasks_df.iterrows():
+        for row_number, (_, row) in enumerate(job_tasks_df.iterrows(), first_row):
             # create task object
-            task = Task(
-                int(row['Job']),
-                int(row['Task']),
-                int(row['Sequence']),
-                np.array([int(x) for x in row['Usable_Machines'][1:-1].strip().split(' ')], dtype=np.intc),
-                int(row['Pieces']),
-            )
+            task = self._read_task(row, f'{name}, row {row_number} (Job {row["Job"]}, Task {row["Task"]})')
             job_id = task.get_job_id()
 
             # create & append new job if we encounter job_id that has not been seen
@@ -553,6 +684,7 @@ class FJSData(Data):
                 while i < len(task_data):  # iterate over tasks
                     num_usable_machines = task_data[i]
                     usable_machines = []
+                    processing_times = []
 
                     for j in range(
                         i + 1, i + num_usable_machines * 2 + 1, 2
@@ -561,9 +693,12 @@ class FJSData(Data):
                         runtime = task_data[j + 1]
 
                         usable_machines.append(machine)
+                        processing_times.append(runtime)
                         self.task_processing_times_matrix[task_index, machine] = runtime
 
-                    self.jobs[job_id].get_tasks().append(Task(job_id, task_id, sequence, usable_machines, -1))
+                    self.jobs[job_id].get_tasks().append(
+                        Task(job_id, task_id, sequence, usable_machines, -1, processing_times)
+                    )
                     self.usable_machines_matrix[task_index] = np.resize(
                         np.array(usable_machines, dtype=np.intc), self.total_number_of_machines
                     )
