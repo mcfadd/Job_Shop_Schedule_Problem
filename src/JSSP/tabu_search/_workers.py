@@ -45,7 +45,7 @@ def start_workers(ts_agents, verbose=False):
     """
     Context manager which starts a worker process for each agent.
 
-    No worker outlives the body of the with statement. If the body raises an exception the workers are terminated.
+    No worker outlives the body of the with statement. If the body raises an exception the workers are killed.
 
     :type ts_agents: [TabuSearchAgent]
     :param ts_agents: agents to run
@@ -73,13 +73,15 @@ def start_workers(ts_agents, verbose=False):
         yield workers
     except BaseException:
         for process, _ in workers:
-            process.terminate()
+            # Not terminate, because a forked worker inherits the SIGTERM handler of the application, which may do
+            # something else than to exit. Nothing is lost: a worker shares nothing but its pipe.
+            process.kill()
         raise
     finally:
         for process, receiver in workers:
             process.join(_EXIT_TIMEOUT)
             if process.is_alive():
-                # it hangs after it sent its result, or it ignores the request to terminate
+                # it hangs after it sent its result
                 process.kill()
                 process.join()
             receiver.close()

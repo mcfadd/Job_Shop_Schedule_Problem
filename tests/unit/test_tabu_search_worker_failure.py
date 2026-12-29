@@ -1,6 +1,7 @@
 import multiprocessing
 import os
 import pickle
+import signal
 import subprocess
 import sys
 import threading
@@ -300,6 +301,28 @@ def test_worker_that_exits_between_two_looks(looks, monkeypatch):
 
     with pytest.raises(TabuSearchWorkerException, match='exit code 0 '):
         collect_from(ScriptedWorker(looks, message=None))
+
+
+def ignore_sigterm(path):
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    path.touch()
+    LONG_SEARCH()
+
+
+def test_worker_that_ignores_sigterm(start_method, monkeypatch, tmp_path):
+    # a forked worker inherits the signal handlers of the application
+    monkeypatch.setattr(_workers, '_EXIT_TIMEOUT', 5 * TIME_LIMIT)
+    path = tmp_path / 'the worker is ready'
+
+    def run():
+        with _workers.start_workers([SmallAgent(partial(ignore_sigterm, path))]):
+            while not path.exists():
+                time.sleep(0.01)
+            raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        with_time_limit(run)
+    assert multiprocessing.active_children() == []
 
 
 def keep_process_alive():
