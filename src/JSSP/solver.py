@@ -301,7 +301,7 @@ class Solver:
         if initial_solutions is None:
             initial_solutions = [self.solution_factory.get_solution() for _ in range(num_processes)]
         else:
-            initial_solutions += [
+            initial_solutions = initial_solutions[:] + [
                 self.solution_factory.get_solution() for _ in range(max(0, num_processes - len(initial_solutions)))
             ]
 
