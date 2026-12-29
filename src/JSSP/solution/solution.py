@@ -208,7 +208,7 @@ class Solution:
         :param output_path: path to the excel file to create
 
         :type start_date: datetime.date
-        :param start_time: start date of the schedule
+        :param start_date: date to start the schedule from, defaults to today
 
         :type start_time: datetime.time
         :param start_time: start time of the work day
