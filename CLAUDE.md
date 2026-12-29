@@ -138,9 +138,11 @@ tools/check_examples.py      runs the scripts, `jssp` commands and notebooks of 
   re-run it; CI fails if they drift from `benchmarks/results/brandimarte.json`.
 - **Users see the annotations.** mypy checks `src/JSSP` in strict mode, and because of `py.typed` the type checkers of
   other projects use the annotations too. They say what the code really takes and returns: ids that come from a matrix
-  are numpy integers, for which `_types.py` has `AnyInt`. mypy does not find a parameter whose type is too narrow, only
-  the caller does. So every way to call the public API that has to work is also in `tests/unit/test_typed_calls.py`,
-  which mypy checks and pytest runs; add a new parameter there.
+  are numpy integers, for which `_types.py` has `AnyInt`. Use `int()` or `float()` before you calculate with such a
+  parameter, because the result has the type of numpy too: a time plus a `np.float32` is wrong by up to a minute.
+  mypy does not find a parameter whose type is too narrow, only the caller does. So every way to call the public API
+  that has to work is also in `tests/unit/test_typed_calls.py`, which mypy checks and pytest runs; add a new parameter
+  there.
   The signature has the types, so the docstring does not repeat them in `:type:` lines; Sphinx shows both together.
   Annotate an attribute in `__init__` if a parameter has the same name: from the body of the class Sphinx would take its
   type for the parameter. After a change of a `.pyx` signature change the `.pyi` file next to it.
