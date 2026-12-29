@@ -107,6 +107,14 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - `genetic_algorithm_time` and `genetic_algorithm_iter` no longer run forever if two parents have no child that
   differs from both, e.g. on an instance with only two solutions. The search for a child ends after 100 crossovers or
   when the time is up.
+- The maximum in the iteration statistics of tabu search in the benchmark report was the minimum.
+- `index.html` of the benchmark report is always UTF-8 and says so. On Windows a title with characters outside the
+  code page raised a `UnicodeEncodeError`.
+- The benchmark report links to its Excel schedules with relative paths, so the folder can be moved or sent to
+  somebody.
+- The benchmark report has no empty tabu search section any more if only the genetic algorithm ran with
+  `benchmark=True`.
+- The benchmark report did not open in the browser if the name of its folder has a `#` or a `%`.
 
 ## 2.2.0 (2026-12-28)
 
