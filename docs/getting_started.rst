@@ -80,14 +80,43 @@ Next, run the optimization algorithm:
     # runs 4 parallel tabu search processes for 500 iterations each
     solution = solver.tabu_search_iter(iterations=500,
                                        num_processes=4,
-                                       tabu_list_size=15,
+                                       tabu_list_size=20,
                                        neighborhood_size=250,
-                                       neighborhood_wait=0.1,
                                        probability_change_machine=0.8,
                                        reset_threshold=100,
                                        )
 
 **Note:** See the :mod:`JSSP.solver` module for more optimization functions and parameter options.
+
+Every iteration of tabu search takes the operations of one critical path, a longest chain of operations that wait for each
+other, out of the schedule one at a time, and puts one of them where it shortens that chain most: on the same machine or
+on another one that it can use. The parameters:
+
+``tabu_list_size``
+    The tabu tenure: the number of iterations for which an operation may not be put back on a machine that it left.
+    This is what keeps the search from undoing its moves. The default is 20. Much longer tenures leave small instances
+    without moves that are allowed.
+
+``neighborhood_size``
+    The most evaluations in an iteration. Taking an operation out of the schedule is one evaluation, every position that
+    is tried for it is another one. If the limit is reached, the rest of the critical path is not looked at in that
+    iteration.
+
+``probability_change_machine``
+    The probability that another machine of an operation is looked at when the operation is taken out. Its own machine
+    always is. With 0 no operation ever changes its machine.
+
+``reset_threshold``
+    The number of iterations without a new best solution after which the tabu tenure grows to twice, and after as many
+    again to three times ``tabu_list_size``. Then it starts again with ``tabu_list_size``, as it does when a new best
+    solution is found.
+
+``num_solutions_per_process``
+    Every process keeps this many of the best schedules it has seen, in ``ts_agent.all_solutions`` of the agents in
+    ``solver.ts_agent_list``, the best first. They are different schedules. There are fewer if a search has not seen
+    that many.
+
+``neighborhood_wait`` has no effect any more and is deprecated; passing it raises a ``DeprecationWarning``.
 
 Reproducible Runs
 ~~~~~~~~~~~~~~~~~
@@ -114,10 +143,8 @@ What to know about seeds:
   finishes first. Every worker has a seed of its own that is derived from the seed of the search.
 - A search that runs for a certain time (``tabu_search_time``, ``genetic_algorithm_time``) does not repeat, because how far it
   gets depends on the speed and the load of the machine. The seed still decides its random initial solutions.
-- With a seed, ``tabu_search_iter`` does not use ``neighborhood_wait``. A time limit would make the result depend on the
-  machine, so it makes at most four attempts per solution of a neighborhood instead (``4 * neighborhood_size``).
-  Without a seed it limits the time as before. For that reason ``solver.seed`` repeats a ``tabu_search_iter`` that was run
-  without a seed only if no neighborhood ran into either limit; pass a seed from the start to be sure.
+- A search that is bounded by iterations never looks at the clock. So ``solver.seed`` repeats a ``tabu_search_iter`` or
+  ``genetic_algorithm_iter`` exactly, also one that was started without a seed.
 - Initial solutions or a population that you pass in have to be the same, and so do the choices of your own selection method.
   A function that calls a member of ``GASelectionEnum`` does not repeat: only the genetic algorithm itself gives the member
   the random number generator of the search.

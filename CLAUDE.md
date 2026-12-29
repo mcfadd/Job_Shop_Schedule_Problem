@@ -60,18 +60,19 @@ src/JSSP/
   _rng.pyx, _rng.pxd         Rng, the random number generator of a search; the .pxd has the C helpers for the other .pyx files
   solver.py                  Solver, the public entry point: tabu_search_*, genetic_algorithm_*, benchmark output
   solution/solution.py       Solution: an operation list plus its makespan; schedule and Gantt chart methods
-  solution/_makespan.pyx     makespan evaluation and feasibility check; the hot path of both algorithms
+  solution/_makespan.pyx     makespan evaluation and feasibility check; the hot path of the genetic algorithm
   solution/factory.py        random, shortest- and longest-processing-time initial solutions
   solution/_schedule_creator.py   Excel schedule and plotly Gantt chart
-  tabu_search/ts.py          TabuSearchAgent (one search); Solver runs several in worker processes
+  tabu_search/ts.py          TabuSearchAgent (one search): parameters, stopping, results; Solver runs several in worker processes
   tabu_search/_workers.py    starts the worker processes and collects their results or failures
-  tabu_search/_generate_neighbor.pyx   neighbor = move one operation, maybe change its machine
+  tabu_search/_critical_path.pyx   the search itself: moves operations of a critical path, runs without the GIL
   genetic_algorithm/ga.py    GeneticAlgorithmAgent and the selection methods
   genetic_algorithm/_ga_helpers.pyx    crossover and mutation
   benchmark_plotter.py, templates/     html report for runs made with benchmark=True
 tests/conftest.py            fixtures that all tests share: the csv instance and a solution factory for it
 tests/util.py                paths and the lists of .fjs instances to parametrize with
 tests/schedule_checker.py    independent checker for solutions, excel schedules and gantt charts, does not use JSSP
+tests/made_up_instances.py   writes small csv instances for tests of unusual cases, also random ones with forbidden pairs
 tests/unit, tests/functional
 data/setup_times_example     the csv instance with setup times that most tests use
 data/fjs_data                public flexible job shop instances (Brandimarte, Hurink, Barnes, Dauzere)
@@ -99,10 +100,20 @@ tools/check_examples.py      runs the scripts, `jssp` commands and notebooks of 
   give the same solution on every platform, start method and numpy version, tabu search included: each worker gets a
   child seed of its own. `tests/unit/test_seed.py` pins such results. If you change which random numbers are drawn or
   in which order, the pinned values change; say so in the pull request, and never draw from anything else "just here".
-  What does not repeat: a search that stops after a time, and `tabu_search_iter` without a seed, which limits the time
-  per neighborhood (`neighborhood_wait`) where a seeded one limits the number of attempts.
+  What does not repeat: a search that stops after a time. A search that is bounded by iterations must never look at
+  the clock, with or without a seed.
   A test must not assert on an outcome that is only *likely*: pass a seed, or build the case deterministically
   (see the `infeasible_operations` fixture; the test that uses it used to fail about once in 200 runs).
+- **Tabu search has a model of its own.** `_critical_path.pyx` keeps a solution as machine sequences with heads and
+  tails and never calls `_makespan.pyx`, but every solution it returns becomes a `Solution`, whose makespan
+  `_makespan.pyx` computes. The two must stay the same model: setup times, `-1`, tasks that share a sequence number.
+  `forward()` adds up the end of an operation in the order of `compute_machine_makespans` on purpose, so that both
+  get the same double; `tests/unit/test_critical_path_search.py` compares them after every move, and the neighborhood
+  with brute force. A change to one of the two files needs the other one looked at.
+- **The search loop holds no GIL and cannot be interrupted from inside.** `TabuSearchAgent` calls it for a few
+  milliseconds of iterations at a time; the result must not depend on how the iterations are split. A loop that
+  does not end hangs the process, so a test of a new edge case belongs in
+  `tests/unit/test_tabu_search_special_instances.py`, where the search runs in another process with a time limit.
 - **Tests must not depend on each other.** They run in random order and in parallel. Write files only below
   `tmp_path` (pytest deletes it unless the test fails), do not modify the shared `csv_data` fixture (it is compared
   with the files at the end of the session), and never choose parameters at random: all pytest-xdist workers have to

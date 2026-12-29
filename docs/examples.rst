@@ -39,7 +39,6 @@ Lastly, an excel file of the production schedule (i.e. solution) is created in t
                                 num_solutions_per_process=5,
                                 tabu_list_size=15,
                                 neighborhood_size=250,
-                                neighborhood_wait=0.1,
                                 probability_change_machine=0.8,
                                 reset_threshold=80
                                 )
@@ -200,7 +199,6 @@ The example below demonstrates how to run a benchmark (i.e. create plots & stati
         num_processes = 5
         tabu_list_size = 15
         neighborhood_size = 300
-        neighborhood_wait = 0.15
         probability_change_machine = 0.8
 
         # ga parameters
@@ -219,7 +217,6 @@ The example below demonstrates how to run a benchmark (i.e. create plots & stati
                                 num_processes=num_processes,
                                 tabu_list_size=tabu_list_size,
                                 neighborhood_size=neighborhood_size,
-                                neighborhood_wait=neighborhood_wait,
                                 probability_change_machine=probability_change_machine,
                                 verbose=True,
                                 benchmark=True
@@ -274,7 +271,6 @@ The example below demonstrates how to run a benchmark (i.e. create plots & stati
     num_processes = 5
     tabu_list_size = 15
     neighborhood_size = 300
-    neighborhood_wait = 0.15
     probability_change_machine = 0.8
     reset_threshold = 100
 
