@@ -4,8 +4,20 @@ Getting Started
 How to Install
 --------------
 
-JSSP requires Python 3.11 or newer. It is not on PyPI, so it is installed from the
-`GitHub repository <https://github.com/mcfadd/Job_Shop_Schedule_Problem>`_:
+JSSP requires Python 3.11 or newer. It is not on PyPI; it is installed from the
+`GitHub repository <https://github.com/mcfadd/Job_Shop_Schedule_Problem>`_ in one of two ways.
+
+**From a prebuilt wheel (no compiler needed).** Download the wheel that matches your Python version and platform from the
+`latest release <https://github.com/mcfadd/Job_Shop_Schedule_Problem/releases/latest>`_ and install that file:
+
+.. code-block:: bash
+
+    pip install path/to/the-wheel-you-downloaded.whl
+
+Wheels are published for CPython 3.11 to 3.15 on Linux (x86_64, aarch64), macOS (x86_64, arm64) and Windows (amd64).
+In a file name, ``cp313`` means Python 3.13.
+
+**From source.** This compiles the Cython extensions during the installation, so it needs a C compiler:
 
 .. code-block:: bash
 
@@ -13,7 +25,6 @@ JSSP requires Python 3.11 or newer. It is not on PyPI, so it is installed from t
 
 or, from a clone of the repository, ``cd`` to the directory where ``pyproject.toml`` is and run ``pip install .``
 
-Either way the Cython extensions are compiled during the installation, which needs a C compiler.
 If you get an error about ``Python.h`` not being found try installing `python3-dev <https://stackoverflow.com/questions/31002091/what-is-python-dev-package-used-for>`_.
 On Windows the compiler comes with the `Microsoft C++ Build Tools <https://visualstudio.microsoft.com/visual-cpp-build-tools/>`_.
 
