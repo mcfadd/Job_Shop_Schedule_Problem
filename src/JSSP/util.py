@@ -59,14 +59,15 @@ def get_stop_condition(
     :returns: function which takes the number of iterations so far and returns True if the stopping condition is met
     """
     if time_condition:
-        stop_time = time.time() + cast(float, runtime)
+        # float() because a float plus a np.float32 is a np.float32, which has only every 128th second
+        stop_time = time.time() + float(cast(AnyFloat, runtime))
 
-        # bool() because a runtime or a number of iterations of numpy makes the comparison a numpy.bool
         def stop_condition(iterations: int) -> bool:
-            return bool(time.time() >= stop_time)
+            return time.time() >= stop_time
     else:
         limit = cast(float, max_iterations)
 
+        # bool() because a limit of numpy makes the comparison a numpy.bool
         def stop_condition(iterations: int) -> bool:
             return bool(iterations >= limit)
 

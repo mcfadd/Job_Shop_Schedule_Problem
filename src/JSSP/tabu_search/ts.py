@@ -198,7 +198,8 @@ class TabuSearchAgent:
         :returns: best Solution found
         """
         # a search that is bounded by iterations does not look at the clock at all
-        stop_time = time.perf_counter() + cast(float, self.runtime) if self.time_condition else None
+        # float() because a float plus a np.float32 is a np.float32, which is not exact enough for a time
+        stop_time = time.perf_counter() + float(cast(AnyFloat, self.runtime)) if self.time_condition else None
         data = self.initial_solution.data
 
         # Made here and not kept, so that the search is made in the worker process and the agent can be sent back from
@@ -237,7 +238,8 @@ class TabuSearchAgent:
                 iterations = max(1, min(int(seconds / seconds_per_iteration), 2 * iterations))
         else:
             remaining = max(0, math.ceil(cast(float, self.iterations)))
-            per_call = max(1, _OPERATIONS_PER_CALL // (search.n * max(self.neighborhood_size, 2)))
+            # int() because an int times a np.int16 is a np.int16, for which the product is too large
+            per_call = max(1, _OPERATIONS_PER_CALL // (search.n * max(int(self.neighborhood_size), 2)))
             while remaining > 0:
                 run(min(remaining, per_call))
                 remaining -= min(remaining, per_call)

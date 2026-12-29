@@ -517,7 +517,10 @@ class Solver:
 
         population_factory = SolutionFactory(self.data, seed=population_seed)
         population = [] if population is None else population[:]
-        population += [population_factory.get_solution() for _ in range(max(0, population_size - len(population)))]
+        # no difference of the two sizes, because an unsigned integer of numpy cannot be negative
+        population += [
+            population_factory.get_solution() for _ in range(len(population), max(len(population), population_size))
+        ]
 
         self.ga_agent = genetic_algorithm.GeneticAlgorithmAgent(
             stopping_condition,
