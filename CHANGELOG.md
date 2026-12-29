@@ -126,6 +126,18 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   shows them. A search has the same color in every plot.
 - The API documentation takes the types from the type hints. It now also shows them for properties and for the
   attributes `data`, `makespan` and `machine_makespans` of `Solution`, and says what makes a `Solution` infeasible.
+- The genetic algorithm keeps its population diverse and finds shorter schedules in searches of about 1000 generations
+  or more: on the Brandimarte instances they are about 7 % shorter on average after 1000 generations. A child now
+  competes with the parent it is more similar to and takes its place if it is at least as good (deterministic
+  crowding), instead of the best two of parents and children going on. Short searches got worse: after 100 generations
+  the best schedule is about 10 % longer than before, after 300 about as long. Run it for 1000 generations or more,
+  which takes a few seconds.
+- The default selection method of `Solver.genetic_algorithm_time`, `Solver.genetic_algorithm_iter` and
+  `GeneticAlgorithmAgent` is `GASelectionEnum.RANDOM` instead of `TOURNAMENT`. Every solution is now a parent once per
+  generation, so the selection method decides who is paired with whom, not who survives. Pass
+  `selection_method_enum=GASelectionEnum.TOURNAMENT` for the old pairing.
+- `mutation_probability` of the genetic algorithm is the probability of each of two mutations: putting an operation on
+  one of the machines that can run it, and (new) moving an operation to another place in the schedule.
 
 ### Deprecated
 
@@ -201,6 +213,11 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - Comparing a `Task` or a `Job` with something else, e.g. `task == None`, raised an `AttributeError`. They are not
   equal now.
 - `Heap[i]` in `JSSP.util` raised an `AttributeError` for a min heap.
+- `GASelectionEnum.FITNESS_PROPORTIONATE` preferred the solutions with the longer makespan.
+- With `TOURNAMENT`, the `selection_size` worst solutions of a population were never parents and stayed in it to the
+  end.
+- The machine mutation of the genetic algorithm chose some machines of a task more often than others if the number of
+  its machines does not divide the number of all machines.
 
 ## 2.2.0 (2026-12-28)
 
