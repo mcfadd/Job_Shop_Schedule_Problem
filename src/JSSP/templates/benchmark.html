@@ -82,7 +82,10 @@
     <br>
     population size = {{ ga_agent.population_size }}<br>
     selection method = {{ ga_agent.selection_method.__name__ | default(ga_agent.selection_method) }}<br>
-    selection size = {{ ga_agent.selection_size }}<br>
+    {# these two do not use it #}
+    {% if ga_agent.selection_method.__name__ not in ('RANDOM', 'FITNESS_PROPORTIONATE') %}
+        selection size = {{ ga_agent.selection_size }}<br>
+    {% endif %}
     mutation probability = {{ ga_agent.mutation_probability }}<br>
     <br>
     <strong>Initial Makespan Statistics</strong>
