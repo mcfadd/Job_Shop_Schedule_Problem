@@ -8,6 +8,7 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 
 - `jobTasks.csv` can have an optional column `Processing_Times` with the minutes on each usable machine, for
   processing times that do not follow from pieces and run speeds. `Task.get_processing_times()` returns them.
+- `GeneticAlgorithmAgent.start` takes an optional `callback` that is called once per pair of parents.
 
 ### Changed
 
@@ -22,6 +23,8 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   Before, unsorted rows, gaps in the ids, run speeds of 0 or a setup-time matrix of the wrong size, missing columns or
   unreadable values ended in an `IndexError`, in wrong data or in a crash. Rows of different jobs that are interleaved
   used to load and are now refused.
+- The progress bar is drawn by the process that calls the solver instead of a child process, so in a notebook it
+  appears in the output of the cell.
 
 ### Fixed
 
@@ -39,6 +42,11 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   `ValueError`.
 - `.fjs` files whose first line has only the number of jobs and machines can be read and converted. The third number
   is optional.
+- `progress_bar=True` works with runtimes given as floats, as `timedelta`, as numpy numbers, below one second and
+  zero. The bar used to crash with a traceback on stderr.
+- The progress bar fills up again, follows the clock, and ends together with the search, also if the search raises.
+- The genetic algorithm no longer fails with an `UnboundLocalError` if the time is up before its first generation or
+  its first feasible child.
 
 ## 2.2.0 (2026-12-28)
 

@@ -177,9 +177,12 @@ class GeneticAlgorithmAgent:
             self.avg_population_makespan_v_iter = []
             self.min_makespan_coordinates = []
 
-    def start(self):
+    def start(self, callback=None):
         """
         Starts the genetic algorithm for this GeneticAlgorithmAgent.
+
+        :type callback: function
+        :param callback: function without parameters that is called for every pair of parents, e.g. to show progress
 
         :rtype: Solution
         :returns: best Solution found
@@ -210,6 +213,9 @@ class GeneticAlgorithmAgent:
 
             next_population = []
             while len(population) > self.selection_size and not_done:
+                if callback is not None:
+                    callback()
+
                 parent1 = self.selection_method(population, self.selection_size)
                 parent2 = self.selection_method(population, self.selection_size)
 
@@ -231,6 +237,7 @@ class GeneticAlgorithmAgent:
                             feasible_child = True
                     except InfeasibleSolutionException:
                         if stop_condition(iterations):
+                            child1 = parent1  # there may be no child at all yet
                             not_done = False
                             break
 
@@ -249,6 +256,7 @@ class GeneticAlgorithmAgent:
                             feasible_child = True
                     except InfeasibleSolutionException:
                         if stop_condition(iterations):
+                            child2 = parent2
                             not_done = False
                             break
 
@@ -287,7 +295,7 @@ class GeneticAlgorithmAgent:
             population = next_population
 
         self.best_solution = best_solution
-        self.result_population = next_population
+        self.result_population = population
 
         if self.benchmark:
             self.benchmark_iterations = iterations
