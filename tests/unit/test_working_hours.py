@@ -14,8 +14,7 @@ import pandas as pd
 import pytest
 
 from JSSP.data import FJSData, SpreadsheetData
-from JSSP.solution import Solution, SolutionFactory
-from JSSP.solution._schedule_creator import make_gantt_chart_figure
+from JSSP.solution import Solution, SolutionFactory, _schedule_creator
 
 DATA_DIR = Path(__file__).parents[2] / 'data'
 START_DATE = datetime.date(2026, 12, 30)  # the schedules run into the next month and year
@@ -235,11 +234,19 @@ EXPECTED_CONTINUOUS = {
     (3, 0): ('2026-12-31 10:00:00', '2026-12-31 10:30:00', '2026-12-31 11:30:00'),
     (3, 1): ('2026-12-31 11:30:00', '2026-12-31 12:00:00', '2026-12-31 23:30:00'),
 }
-both_variants = pytest.mark.parametrize(
-    'continuous, expected',
+# The same schedule for a shift from 22:00 to 10:00, which is as long as the default working day but starts 14 hours later.
+EXPECTED_IN_NIGHT_SHIFT = {
+    operation: tuple(str(datetime.datetime.fromisoformat(time) + datetime.timedelta(hours=14)) for time in times)
+    for operation, times in EXPECTED_WITHIN_WORKING_HOURS.items()
+}
+all_variants = pytest.mark.parametrize(
+    'hours, expected',
     [
-        pytest.param(False, EXPECTED_WITHIN_WORKING_HOURS, id='working-hours'),
-        pytest.param(True, EXPECTED_CONTINUOUS, id='continuous'),
+        pytest.param({}, EXPECTED_WITHIN_WORKING_HOURS, id='default-hours'),
+        pytest.param(
+            {'start_time': datetime.time(22), 'end_time': datetime.time(10)}, EXPECTED_IN_NIGHT_SHIFT, id='night-shift'
+        ),
+        pytest.param({'continuous': True}, EXPECTED_CONTINUOUS, id='continuous'),
     ],
 )
 
@@ -256,9 +263,9 @@ def small_solution(tmp_path):
     return Solution(data, np.array(operations, dtype=np.intc))
 
 
-@both_variants
-def test_operation_list_of_small_case(small_solution, continuous, expected):
-    operations = small_solution.get_operation_list_for_machine(START_DATE, continuous=continuous)
+@all_variants
+def test_operation_list_of_small_case(small_solution, hours, expected):
+    operations = small_solution.get_operation_list_for_machine(START_DATE, **hours)
 
     assert {
         (op.job_id, op.task_id): tuple(str(time) for time in times)
@@ -277,10 +284,10 @@ def read_first_sheet(xlsx_file):
         }
 
 
-@both_variants
-def test_excel_file_of_small_case(small_solution, tmp_path, continuous, expected):
+@all_variants
+def test_excel_file_of_small_case(small_solution, tmp_path, hours, expected):
     output_file = tmp_path / 'schedule.xlsx'
-    small_solution.create_schedule_xlsx_file(output_file, start_date=START_DATE, continuous=continuous)
+    small_solution.create_schedule_xlsx_file(output_file, start_date=START_DATE, **hours)
 
     expected_cells = {}
     for machine, columns in enumerate(['ABC', 'EFG']):
@@ -303,9 +310,19 @@ def test_excel_file_of_small_case(small_solution, tmp_path, continuous, expected
     assert read_first_sheet(output_file) == expected_cells
 
 
-@both_variants
-def test_gantt_chart_of_small_case(small_solution, continuous, expected):
-    fig = make_gantt_chart_figure(small_solution, start_date=START_DATE, continuous=continuous)
+@pytest.mark.parametrize('in_notebook', [False, True])
+@all_variants
+def test_gantt_chart_of_small_case(small_solution, tmp_path, monkeypatch, hours, expected, in_notebook):
+    # the figure is taken from the call that would write or show it, so that the public methods are tested
+    figures = []
+    monkeypatch.setattr(
+        _schedule_creator, 'iplot' if in_notebook else 'plot', lambda fig, **kwargs: figures.append(fig)
+    )
+    if in_notebook:
+        small_solution.iplot_gantt_chart(start_date=START_DATE, **hours)
+    else:
+        small_solution.create_gantt_chart_html_file(tmp_path / 'chart.html', start_date=START_DATE, **hours)
+    (fig,) = figures
 
     bars = []
     for trace in fig.data:
