@@ -49,11 +49,6 @@ whole arrays.
 
 ## 3. Interface and output
 
-### 3.1 Return figures, not only files
-`Solution.create_gantt_chart_html_file` writes a file and `iplot_gantt_chart` shows one. A public method that
-returns the plotly figure (the private `make_gantt_chart_figure` already builds it) lets users restyle or export it.
-- Done when: the method exists, is documented and tested, and the benchmark report uses it instead of the private one.
-
 ### 3.2 Gantt chart readability
 Job colors are evenly spaced hues, which stops being readable beyond roughly a dozen jobs, and bars are not
 labeled. Options: label bars with job and task where they are wide enough, show details on hover, optionally
