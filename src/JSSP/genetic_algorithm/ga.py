@@ -140,9 +140,10 @@ class GASelectionEnum(Enum):
         return self.name
 
 
-# A selection method of the user, which gets the population and selection_size as it was passed in. With AnyInt for the
-# second one, a function with the parameter `selection_size: int` would be a type error.
+# The second parameter gets selection_size as it was passed in, which may be a numpy integer. It is an int here all the
+# same: with AnyInt, a function with the parameter `selection_size: int` would be a type error.
 SelectionFunction: TypeAlias = Callable[[list[Solution], int], Solution]
+'A selection method of your own, see GASelectionEnum. It is called with the population and selection_size.'
 
 """
 GA agent class
@@ -177,11 +178,13 @@ class GeneticAlgorithmAgent:
     starts slowly: give it 1000 generations or more. After 100 generations its best solution is usually worse than
     with the rule that this one replaced, which let the best two of parents and children go on.
 
-    :param stopping_condition: either the duration to run GA in seconds or the number of generations to iterate though
+    :param stopping_condition: either the duration to run GA in seconds or the number of generations to iterate through,
+        of which a fraction is rounded up
     :param population: list of Solutions to start the GA from, must not be empty
-    :param time_condition: if true GA is ran for stopping_condition number of seconds else it is ran for stopping_condition generations
+    :param time_condition: if true GA runs for stopping_condition seconds, else for stopping_condition generations
     :param selection_method_enum: selection method to use for selecting parents from the population, which decides
-        who is paired with whom (see GASelectionEnum for selection methods). The default is GASelectionEnum.RANDOM.
+        who is paired with whom. It is a member of GASelectionEnum, by default RANDOM, or a function of your own, see
+        there.
     :param mutation_probability: probability of each of the two mutations of a child, in range [0, 1]: putting a random
         operation on one of its machines, and moving a random operation to another place in the order of the schedule
     :param selection_size: size of the selection group for tournament style selection, the other members of
@@ -190,6 +193,8 @@ class GeneticAlgorithmAgent:
     :param benchmark: if true benchmark data is gathered
     :param seed: seed of the random number generator, None takes entropy from the operating system for every start.
         With the same seed, a search that is bounded by iterations finds the same solutions again.
+
+    :raise: ValueError if selection_size is less than 2
     """
 
     def __init__(
@@ -213,7 +218,10 @@ class GeneticAlgorithmAgent:
 
         # parameters
         self.runtime: AnyFloat | None = None
+        'seconds to search, None if the search is bounded by iterations'
+
         self.iterations: AnyFloat | None = None
+        'generations to iterate through, None if the search is bounded by time'
         self.time_condition = time_condition
         if time_condition:
             self.runtime = stopping_condition
@@ -230,14 +238,24 @@ class GeneticAlgorithmAgent:
 
         # results
         self.result_population: list[Solution] = []
+        'population after the last generation, empty before start()'
+
         self.best_solution: Solution | None = None
+        'best solution found, None before start()'
 
         if benchmark:
-            self.benchmark_iterations = 0
+            self.benchmark_iterations: int = 0
+            'number of generations made, only with benchmark=True'
+
             self.best_solution_makespan_v_iter: list[float] = []
+            'makespan of the best solution so far after every generation, only with benchmark=True'
+
             self.avg_population_makespan_v_iter: list[float] = []
-            # start() replaces the empty list with a tuple
-            self.min_makespan_coordinates = cast(tuple[int, float], [])
+            'mean makespan of the population before every generation, only with benchmark=True'
+
+            # an empty list before start()
+            self.min_makespan_coordinates: tuple[int, float] = cast(Any, [])
+            'generation that found the best solution, or 0 for an initial one, and its makespan, only with benchmark=True'
 
     def _breed(
         self,

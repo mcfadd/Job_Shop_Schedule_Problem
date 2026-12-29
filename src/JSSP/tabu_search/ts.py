@@ -109,8 +109,9 @@ class TabuSearchAgent:
 
     The three series are numpy arrays with one entry per iteration, 16 bytes per iteration together.
 
-    :param stopping_condition: either the duration in seconds or the number of iterations to search
-    :param time_condition: if true TS is ran for stopping_condition number of seconds else it is ran for stopping_condition number of iterations
+    :param stopping_condition: either the duration in seconds or the number of iterations to search, of which a fraction
+        is rounded up
+    :param time_condition: if true TS runs for stopping_condition seconds, else for stopping_condition iterations
     :param initial_solution: initial solution to start the tabu search from
     :param num_solutions_to_find: number of best solutions to find
     :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a machine
@@ -189,9 +190,10 @@ class TabuSearchAgent:
         """
         Starts the search for this TabuSearchAgent.
 
-        If the multi_process_queue parameter is not None, this function attempts to push this TabuSearchAgent to the multi processing queue.
+        If the multi_process_queue parameter is not None, this function also puts this TabuSearchAgent with its results into
+        the queue. It is pickled, so whoever takes it out has to call pickle.loads.
 
-        :param multi_process_queue: queue to put this TabuSearchAgent into
+        :param multi_process_queue: queue to put this TabuSearchAgent into, e.g. a multiprocessing.Queue
 
         :returns: best Solution found
         """

@@ -87,10 +87,19 @@ class Solver:
         Initializes an instance of Solver.
         """
         self.data = data
+
         self.solution: Solution | None = None
+        'best solution of the last search, None before the first one'
+
         self.ts_agent_list: list[tabu_search.TabuSearchAgent] | None = None
+        'agents of the last parallel tabu search with their results, one for each process, None before the first one'
+
         self.ga_agent: genetic_algorithm.GeneticAlgorithmAgent | None = None
+        'agent of the last genetic algorithm with its results, None before the first one'
+
         self.seed: Seed = None
+        'seed of the last search, None before the first one'
+
         self.solution_factory = SolutionFactory(data)
 
     def tabu_search_time(
@@ -112,15 +121,16 @@ class Solver:
         """
         Performs parallel tabu search for a certain number of seconds.
 
-        First the function generates random initial solutions if the initial_solutions parameter is None,
-        then it forks/spawns num_processes of child processes to run tabu search in parallel.
+        First the function generates random initial solutions if initial_solutions has fewer than num_processes,
+        then it starts one child process for each initial solution to run tabu search in parallel.
 
         The parent process waits for the child processes to finish, then collects their results and updates self.solution.
 
         :param runtime: either the number of seconds or timedelta that tabu search should run for
         :param num_solutions_per_process: number of best solutions that one tabu search process should gather. They
             are different schedules, and fewer if a search has not seen that many, see TabuSearchAgent.
-        :param num_processes: number of processes to run tabu search in parallel
+        :param num_processes: number of processes to run tabu search in parallel. There are more if initial_solutions
+            has more solutions.
         :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a
             machine that it left, see TabuSearchAgent
         :param neighborhood_size: most evaluations of a move in an iteration, see TabuSearchAgent
@@ -129,7 +139,8 @@ class Solver:
             operation is moved, must be in range [0, 1]
         :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows,
             see TabuSearchAgent
-        :param initial_solutions: initial solutions to start the tabu searches from
+        :param initial_solutions: initial solutions to start the tabu searches from, one for each process. The processes
+            that are left start from random solutions.
         :param benchmark: if true benchmark data is gathered (e.g. # of iterations, makespans, etc.)
         :param verbose: if true runs in verbose mode
         :param progress_bar: if true a progress bar is shown on stderr
@@ -139,6 +150,7 @@ class Solver:
         :returns: best solution found
 
         :raise: TabuSearchWorkerException if one of the processes failed
+        :raise: InfeasibleSolutionException if no random initial solution was found, see SolutionFactory
         :raise: ValueError if a parameter of the search is out of range
         """
         tabu_search.ts._warn_neighborhood_wait(neighborhood_wait, stacklevel=2)
@@ -182,15 +194,16 @@ class Solver:
         """
         Performs parallel tabu search for a certain number of iterations.
 
-        First the function generates random initial solutions if the initial_solutions parameter is None,
-        then it forks a number of child processes to run tabu search.
+        First the function generates random initial solutions if initial_solutions has fewer than num_processes,
+        then it starts one child process for each initial solution to run tabu search in parallel.
 
         The parent process waits for the child processes to finish, then collects their results and updates self.solution.
 
-        :param iterations: number of iterations for each tabu search to go through
+        :param iterations: number of iterations for each tabu search to go through, a fraction is rounded up
         :param num_solutions_per_process: number of best solutions that one tabu search process should gather. They
             are different schedules, and fewer if a search has not seen that many, see TabuSearchAgent.
-        :param num_processes: number of processes to run tabu search in parallel
+        :param num_processes: number of processes to run tabu search in parallel. There are more if initial_solutions
+            has more solutions.
         :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a
             machine that it left, see TabuSearchAgent
         :param neighborhood_size: most evaluations of a move in an iteration, see TabuSearchAgent
@@ -199,7 +212,8 @@ class Solver:
             operation is moved, must be in range [0, 1]
         :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows,
             see TabuSearchAgent
-        :param initial_solutions: initial solutions to start the tabu searches from
+        :param initial_solutions: initial solutions to start the tabu searches from, one for each process. The processes
+            that are left start from random solutions.
         :param benchmark: if true benchmark data is gathered (e.g. # of iterations, makespans, etc.)
         :param verbose: if true runs in verbose mode
         :param seed: seed of the random number generators. The same seed and the same parameters give the same result,
@@ -208,6 +222,7 @@ class Solver:
         :returns: best solution found
 
         :raise: TabuSearchWorkerException if one of the processes failed
+        :raise: InfeasibleSolutionException if no random initial solution was found, see SolutionFactory
         :raise: ValueError if a parameter of the search is out of range
         """
         tabu_search.ts._warn_neighborhood_wait(neighborhood_wait, stacklevel=2)
@@ -246,16 +261,18 @@ class Solver:
         """
         Performs parallel tabu search until the stopping condition is met.
 
-        First the function generates random initial solutions if the initial_solutions parameter is None,
-        then it forks a number of child processes to run tabu search.
+        First the function generates random initial solutions if initial_solutions has fewer than num_processes,
+        then it starts one child process for each initial solution to run tabu search in parallel.
 
         The parent process waits for the child processes to finish, then collects their results and updates self.solution.
 
         :param stopping_condition: either the duration in seconds or the number of iterations to search
-        :param time_condition: if true tabu search is ran for stopping_condition number of seconds else tabu search is ran for stopping_condition number of generations
+        :param time_condition: if true tabu search runs for stopping_condition seconds, else for stopping_condition
+            iterations
         :param num_solutions_per_process: number of best solutions that one tabu search process should gather. They
             are different schedules, and fewer if a search has not seen that many, see TabuSearchAgent.
-        :param num_processes: number of processes to run tabu search in parallel
+        :param num_processes: number of processes to run tabu search in parallel. There are more if initial_solutions
+            has more solutions.
         :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a
             machine that it left, see TabuSearchAgent
         :param neighborhood_size: most evaluations of a move in an iteration, see TabuSearchAgent
@@ -263,7 +280,8 @@ class Solver:
             operation is moved, must be in range [0, 1]
         :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows,
             see TabuSearchAgent
-        :param initial_solutions: initial solutions to start the tabu searches from
+        :param initial_solutions: initial solutions to start the tabu searches from, one for each process. The processes
+            that are left start from random solutions.
         :param benchmark: if true benchmark data is gathered (e.g. # of iterations, makespans, etc.)
         :param verbose: if true runs in verbose mode
         :param progress_bar: if true a progress bar is shown on stderr
@@ -273,6 +291,7 @@ class Solver:
         :returns: best solution found
 
         :raise: TabuSearchWorkerException if one of the processes failed
+        :raise: InfeasibleSolutionException if no random initial solution was found, see SolutionFactory
         :raise: ValueError if a parameter of the search is out of range
         """
         seed_sequence = get_seed_sequence(seed)
@@ -352,13 +371,14 @@ class Solver:
         """
         Performs the genetic algorithm for a certain number of seconds.
 
-        First this function generates a random initial population if the population parameter is None,
+        First this function generates random solutions if the population parameter has fewer than population_size,
         then it runs GA with the parameters specified and updates self.solution.
 
         :param runtime: either the number of seconds or timedelta to run the GA for
-        :param population: list of Solutions to start the GA from
-        :param population_size: size of the initial population
-        :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default).
+        :param population: list of Solutions to start the GA from. If there are fewer than population_size, random ones are
+            added, but not to this list.
+        :param population_size: size of the initial population, unless the population parameter has more solutions
+        :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default), or a function of your own, see GASelectionEnum.
             Every solution is a parent once per generation, so the method decides who is paired with whom, not who survives.
         :param mutation_probability: probability of each of the two mutations of a child: putting a random operation on
             one of its machines, and moving a random operation to another place in the order of the schedule. Must be in
@@ -372,6 +392,9 @@ class Solver:
             runs for a certain time gets as far as the machine lets it, so the same seed does not give the same result.
 
         :returns: best solution found
+
+        :raise: InfeasibleSolutionException if no random solution was found, see SolutionFactory
+        :raise: ValueError if selection_size is less than 2
         """
         runtime_seconds: AnyFloat
         if isinstance(runtime, datetime.timedelta):
@@ -407,13 +430,14 @@ class Solver:
         """
         Performs the genetic algorithm for a certain number of generations.
 
-        First this function generates a random initial population if the population parameter is None,
+        First this function generates random solutions if the population parameter has fewer than population_size,
         then it runs GA with the parameters specified and updates self.solution.
 
-        :param iterations: number of generations to go through during the GA
-        :param population: list of Solutions to start the GA from
-        :param population_size: size of the initial population
-        :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default).
+        :param iterations: number of generations to go through during the GA, a fraction is rounded up
+        :param population: list of Solutions to start the GA from. If there are fewer than population_size, random ones are
+            added, but not to this list.
+        :param population_size: size of the initial population, unless the population parameter has more solutions
+        :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default), or a function of your own, see GASelectionEnum.
             Every solution is a parent once per generation, so the method decides who is paired with whom, not who survives.
         :param mutation_probability: probability of each of the two mutations of a child: putting a random operation on
             one of its machines, and moving a random operation to another place in the order of the schedule. Must be in
@@ -426,6 +450,9 @@ class Solver:
             see the seed attribute of Solver. None takes entropy from the operating system.
 
         :returns: best solution found
+
+        :raise: InfeasibleSolutionException if no random solution was found, see SolutionFactory
+        :raise: ValueError if selection_size is less than 2
         """
         return self._genetic_algorithm(
             iterations,
@@ -458,14 +485,15 @@ class Solver:
         """
         Performs the genetic algorithm until the stopping condition is met.
 
-        First this function generates a random initial population if the population parameter is None,
+        First this function generates random solutions if the population parameter has fewer than population_size,
         then it runs GA with the parameters specified and updates self.solution.
 
         :param stopping_condition: either the duration in seconds or the number of generations to iterate through
-        :param time_condition: if true GA is ran for stopping_condition number of seconds else GA is ran for stopping_condition number of iterations
-        :param population: list of Solutions to start the GA from
-        :param population_size: size of the initial population
-        :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default).
+        :param time_condition: if true GA runs for stopping_condition seconds, else for stopping_condition generations
+        :param population: list of Solutions to start the GA from. If there are fewer than population_size, random ones are
+            added, but not to this list.
+        :param population_size: size of the initial population, unless the population parameter has more solutions
+        :param selection_method_enum: selection method to use for selecting parents from the population. Options are GASelectionEnum.TOURNAMENT, GASelectionEnum.FITNESS_PROPORTIONATE, GASelectionEnum.RANDOM (the default), or a function of your own, see GASelectionEnum.
             Every solution is a parent once per generation, so the method decides who is paired with whom, not who survives.
         :param mutation_probability: probability of each of the two mutations of a child: putting a random operation on
             one of its machines, and moving a random operation to another place in the order of the schedule. Must be in
@@ -479,6 +507,9 @@ class Solver:
             see the seed attribute of Solver. None takes entropy from the operating system.
 
         :returns: best solution found
+
+        :raise: InfeasibleSolutionException if no random solution was found, see SolutionFactory
+        :raise: ValueError if selection_size is less than 2
         """
         seed_sequence = get_seed_sequence(seed)
         self.seed = get_seed_to_repeat(seed_sequence)
@@ -539,7 +570,7 @@ class Solver:
           plotly.
 
         :param output_dir: path to the output directory to place the results into
-        :param title: title of the benchmark run
+        :param title: title of the benchmark run, defaults to "Benchmark Run" and the current date and time
         :param auto_open: if true index.html is automatically opened in a browser
         :param include_plotlyjs: True, 'cdn' or 'directory', see above
 
