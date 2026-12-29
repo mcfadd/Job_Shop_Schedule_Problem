@@ -4,7 +4,6 @@ gantt chart.
 """
 
 import datetime
-import random
 from pathlib import Path
 
 import numpy as np
@@ -36,9 +35,7 @@ def instances():
 
 
 def get_random_solution(data, seed):
-    random.seed(seed)
-    np.random.seed(seed)
-    return SolutionFactory(data).get_solution()
+    return SolutionFactory(data, seed=seed).get_solution()
 
 
 def minutes(value):

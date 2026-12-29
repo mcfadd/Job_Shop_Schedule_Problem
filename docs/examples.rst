@@ -72,6 +72,39 @@ The operations are within the default working hours, 08:00 to 20:00. See :doc:`g
 
 Alternatively you can run either the genetic algorithm or parallel tabu search for a certain number of iterations instead of time - just use ``solver.tabu_search_iter()`` and/or ``solver.genetic_algorithm_iter()``.
 
+Reproducible Runs Example
+-------------------------
+
+The example below runs tabu search twice with the same seed and gets the same solution, then repeats a genetic algorithm
+run from the seed that the solver drew for it. See :doc:`getting_started` for what a seed does and does not guarantee.
+
+.. code-block:: python
+
+    from JSSP import Solver
+    from JSSP.data import FJSData
+
+
+    def main():
+        data = FJSData('data/fjs_data/Brandimarte/Brandimarte_Mk01.fjs')
+
+        # the same seed and the same number of iterations give the same solution
+        first = Solver(data).tabu_search_iter(iterations=50, num_processes=2, seed=2026)
+        second = Solver(data).tabu_search_iter(iterations=50, num_processes=2, seed=2026)
+        assert first == second
+
+        # without a seed the solver draws one from the operating system, and keeps it
+        solver = Solver(data)
+        solution = solver.genetic_algorithm_iter(iterations=20, population_size=50, verbose=True)
+        print(f'makespan = {solution.makespan:.0f}, seed = {solver.seed}')
+
+        # passing that seed repeats the run
+        again = Solver(data).genetic_algorithm_iter(iterations=20, population_size=50, seed=solver.seed)
+        assert again == solution
+
+
+    if __name__ == '__main__':
+        main()
+
 Gantt Chart Example
 -------------------
 

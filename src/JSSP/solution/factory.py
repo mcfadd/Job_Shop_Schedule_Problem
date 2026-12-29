@@ -1,7 +1,6 @@
-import random
-
 import numpy as np
 
+from .._rng import Rng
 from ..exception import InfeasibleSolutionException
 from ..util import Heap
 from .solution import Solution
@@ -26,12 +25,21 @@ class SolutionFactory:
     processing time rule fail more easily: only the machines are random there, so they cannot avoid a dead end that
     the rule itself leads to. Use get_solution for such an instance.
 
+    The random choices come from a generator that belongs to the factory. Two factories with the same seed return the
+    same solutions in the same order. A copy of a factory, e.g. in another process, goes on with the same solutions as
+    the original.
+
     :type data: Data
     :param data: JSSP instance data
+
+    :type seed: None | int | [int] | numpy.random.SeedSequence
+    :param seed: seed of the random number generator, None takes entropy from the operating system
     """
 
-    def __init__(self, data):
+    def __init__(self, data, seed=None):
         self.jssp_instance_data = data
+        # a search hands over its own generator instead of a seed for the solutions that it needs on its way
+        self._rng = seed if isinstance(seed, Rng) else Rng(seed)
 
     def get_n_solutions(self, n):
         """
@@ -147,6 +155,7 @@ class SolutionFactory:
         :rtype: [[int]]
         :returns: operations in the form [job_id, task_id, sequence, machine], or None if the attempt got stuck
         """
+        rng = self._rng
         operation_list = []
         last_task_scheduled_on_machine = [None] * self.jssp_instance_data.total_number_of_machines
         available = {
@@ -156,17 +165,17 @@ class SolutionFactory:
 
         while 0 < len(available):
             get_unstuck = 0
-            rand_job_id = random.choice(list(available.keys()))
-            rand_task = random.choice(available[rand_job_id])
-            rand_machine = np.random.choice(rand_task.get_usable_machines())
+            rand_job_id = rng.choice(list(available.keys()))
+            rand_task = rng.choice(available[rand_job_id])
+            rand_machine = rng.choice(rand_task.get_usable_machines())
 
             # A setup time of -1 says that the task must not follow the last one on the machine, so draw again.
             # It may be that no task which is left can go anywhere. That is not looked for, the attempt is given up
             # after a number of draws instead.
             while not self._is_allowed_on_machine(rand_task, rand_machine, last_task_scheduled_on_machine):
-                rand_job_id = random.choice(list(available.keys()))
-                rand_task = random.choice(available[rand_job_id])
-                rand_machine = np.random.choice(rand_task.get_usable_machines())
+                rand_job_id = rng.choice(list(available.keys()))
+                rand_task = rng.choice(available[rand_job_id])
+                rand_machine = rng.choice(rand_task.get_usable_machines())
                 get_unstuck += 1
                 if get_unstuck > 50:
                     return None
@@ -247,7 +256,7 @@ class SolutionFactory:
                 ]
 
             rand_job_id = rand_task.get_job_id()
-            rand_machine = np.random.choice(allowed_machines)
+            rand_machine = self._rng.choice(allowed_machines)
 
             # add the tasks that were removed but could not be scheduled back
             for task in tmp_task_list[:-1]:

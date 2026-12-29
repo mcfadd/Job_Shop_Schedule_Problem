@@ -1,5 +1,48 @@
+import copy
 import heapq
 import time
+
+import numpy as np
+
+
+def get_seed_sequence(seed):
+    """
+    Gets a SeedSequence for a seed parameter.
+
+    The caller may spawn children from the result. A SeedSequence that is passed in is copied for that reason: spawning
+    changes a SeedSequence, and the same seed has to give the same result when it is used again.
+
+    :type seed: None | int | [int] | numpy.random.SeedSequence
+    :param seed: seed of a search, None takes entropy from the operating system
+
+    :rtype: numpy.random.SeedSequence
+    :returns: a SeedSequence that nobody else has
+    """
+    if isinstance(seed, np.random.SeedSequence):
+        return np.random.SeedSequence(
+            seed.entropy,
+            spawn_key=seed.spawn_key,
+            pool_size=seed.pool_size,
+            # its children are not handed out a second time, the caller may have given them to something else
+            n_children_spawned=seed.n_children_spawned,
+        )
+    # A SeedSequence keeps the list it is made from, and the caller may go on to change that list.
+    return np.random.SeedSequence(copy.deepcopy(seed))
+
+
+def get_seed_to_repeat(seed_sequence):
+    """
+    Gets a value for a seed parameter that stands for a SeedSequence as it is now.
+
+    :type seed_sequence: numpy.random.SeedSequence
+    :param seed_sequence: SeedSequence to describe
+
+    :rtype: int | [int] | numpy.random.SeedSequence
+    :returns: the entropy if that is all there is to the SeedSequence, which is easier to write down, else a copy
+    """
+    if seed_sequence.spawn_key == () and seed_sequence.n_children_spawned == 0 and seed_sequence.pool_size == 4:
+        return seed_sequence.entropy
+    return get_seed_sequence(seed_sequence)
 
 
 def get_stop_condition(time_condition, runtime, max_iterations):

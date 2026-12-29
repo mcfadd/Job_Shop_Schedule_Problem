@@ -13,14 +13,6 @@ Finished items are removed. The numbers of the others stay the same, because ite
 
 The benchmark in the README is the baseline. Follow "Changing the algorithms" in `CLAUDE.md` for every item here.
 
-### 2.1 Reproducible runs
-There is no way to seed a run. Both algorithms use the global `random` and `numpy.random` state, and tabu search
-workers seed themselves. Results cannot be reproduced and tests cannot pin behavior.
-- Add a `seed` parameter to the `Solver` methods and thread explicit generators through the agents, the factory
-  and the Cython helpers; give each tabu search worker its own child seed.
-- Done when: two runs with the same seed and the same iteration budget return the same solution, on spawn and on
-  forkserver start methods, and a test asserts it. This unblocks most other algorithm work.
-
 ### 2.2 Neighborhood quality
 Tabu search samples random "move one operation, maybe change its machine" neighbors and evaluates the full
 makespan of each. Methods from the literature restrict moves to operations on a critical path, because moving

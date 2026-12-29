@@ -154,6 +154,39 @@ The gantt chart looks like this one of another schedule for the same instance:
 The numbers in a bar are the job and, below it, the task. Zoom in on the html file to see the labels of narrow bars too, and move the mouse over a bar for its details.
 `highlight_jobs=[3, 18]` shows these two jobs in color and the others in gray.
 
+**Reproducible runs**
+
+The algorithms are randomized. Every search method of `Solver` takes a `seed`, and so do `SolutionFactory` and the agents. The same seed, the same parameters and the same number of iterations return the same solution, for tabu search and for the genetic algorithm:
+
+```python
+from JSSP import FJSData, Solver
+
+
+def main():
+    data = FJSData('data/fjs_data/Brandimarte/Brandimarte_Mk01.fjs')
+
+    first = Solver(data).tabu_search_iter(iterations=50, num_processes=2, seed=2026)
+    second = Solver(data).tabu_search_iter(iterations=50, num_processes=2, seed=2026)
+    assert first == second
+
+    # without a seed the solver draws one from the operating system, and keeps it
+    solver = Solver(data)
+    solution = solver.genetic_algorithm_iter(iterations=20, population_size=50)
+    print(f'makespan = {solution.makespan:.0f}, seed = {solver.seed}')
+    assert Solver(data).genetic_algorithm_iter(iterations=20, population_size=50, seed=solver.seed) == solution
+
+
+if __name__ == '__main__':
+    main()
+```
+
+- A seed is an int, a sequence of ints or a `numpy.random.SeedSequence`. `verbose=True` prints the seed of a run.
+- The result does not depend on the platform, on how the worker processes are started, or on which of them finishes first.
+- A search that runs for a certain time (`tabu_search_time`, `genetic_algorithm_time`) does not repeat: how far it gets depends on the machine. The seed still decides its random initial solutions.
+- With a seed, `tabu_search_iter` does not use `neighborhood_wait`. A time limit would make the result depend on the machine, so it makes at most four attempts per solution of a neighborhood instead. Without a seed it limits the time as before, so the seed that the solver kept repeats such a run only if no neighborhood ran into either limit.
+- Another version of JSSP may return another solution for the same seed.
+- JSSP has random number generators of its own. `random.seed()` and `numpy.random.seed()` have no influence on it, and it does not change their state.
+
 **Flexible Job Shop**
 
 To read in a flexible job shop problem instance from a .fjs file (see [data/fjs_data](https://github.com/mcfadd/Job_Shop_Schedule_Problem/tree/master/data/fjs_data)) do the following:

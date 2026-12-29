@@ -7,6 +7,7 @@ from progressbar import ETA, Bar, ProgressBar
 from . import benchmark_plotter, genetic_algorithm, tabu_search
 from .solution import SolutionFactory
 from .tabu_search._workers import collect_results, start_workers
+from .util import get_seed_sequence, get_seed_to_repeat
 
 
 @contextlib.contextmanager
@@ -59,6 +60,25 @@ class Solver:
     """
     The main solver class which calls tabu search and/or the genetic algorithm.
 
+    **Random numbers.** Every search draws from random number generators of its own, which it makes from its seed
+    parameter. The global states of random and numpy.random are neither used nor changed.
+
+    The attribute seed has the seed of the last search, also if that was drawn from the operating system because none
+    was given. Passing it to the same method with the same parameters repeats a search that is bounded by iterations:
+    it returns the same solution, on every platform and for every way of starting the worker processes. These are the
+    limits:
+
+    - A search that runs for a certain time (tabu_search_time, genetic_algorithm_time) cannot be repeated. How far it
+      gets depends on the speed and the load of the machine.
+    - tabu_search_iter without a seed limits the time for generating a neighborhood (neighborhood_wait), as the searches
+      that are bounded by time do. With a seed it limits the number of attempts instead, see TabuSearchAgent. So the seed
+      attribute repeats an unseeded tabu_search_iter only if neither limit was reached.
+    - Initial solutions or a population that are passed in have to be the same, and a selection method of your own has
+      to make the same choices.
+    - Another version of JSSP may give another result for the same seed.
+
+    solution_factory is not part of a search. It has a generator of its own, which is seeded by the operating system.
+
     :type data: Data
     :param data: JSSP instance data
     """
@@ -71,6 +91,7 @@ class Solver:
         self.solution = None
         self.ts_agent_list = None
         self.ga_agent = None
+        self.seed = None
         self.solution_factory = SolutionFactory(data)
 
     def tabu_search_time(
@@ -87,6 +108,7 @@ class Solver:
         benchmark=False,
         verbose=False,
         progress_bar=False,
+        seed=None,
     ):
         """
         Performs parallel tabu search for a certain number of seconds.
@@ -132,6 +154,10 @@ class Solver:
         :type progress_bar: bool
         :param progress_bar: if true a progress bar is shown on stderr
 
+        :type seed: None | int | [int] | numpy.random.SeedSequence
+        :param seed: seed of the random number generators, None takes entropy from the operating system. A search that
+            runs for a certain time gets as far as the machine lets it, so the same seed does not give the same result.
+
         :rtype: Solution
         :returns: best solution found
 
@@ -156,6 +182,7 @@ class Solver:
             benchmark=benchmark,
             verbose=verbose,
             progress_bar=progress_bar,
+            seed=seed,
         )
 
     def tabu_search_iter(
@@ -171,6 +198,7 @@ class Solver:
         initial_solutions=None,
         benchmark=False,
         verbose=False,
+        seed=None,
     ):
         """
         Performs parallel tabu search for a certain number of iterations.
@@ -196,7 +224,8 @@ class Solver:
         :param neighborhood_size: size of neighborhoods to generate during tabu search
 
         :type neighborhood_wait: float
-        :param neighborhood_wait: maximum time to wait while generating a neighborhood in seconds
+        :param neighborhood_wait: maximum time to wait while generating a neighborhood in seconds. Not used
+            by a search that is bounded by iterations and has a seed, see TabuSearchAgent.
 
         :type probability_change_machine: float
         :param probability_change_machine: probability of changing a chosen operations machine, must be in range [0, 1]
@@ -212,6 +241,10 @@ class Solver:
 
         :type verbose: bool
         :param verbose: if true runs in verbose mode
+
+        :type seed: None | int | [int] | numpy.random.SeedSequence
+        :param seed: seed of the random number generators. The same seed and the same parameters give the same result,
+            see the seed attribute of Solver. None takes entropy from the operating system.
 
         :rtype: Solution
         :returns: best solution found
@@ -232,6 +265,7 @@ class Solver:
             benchmark=benchmark,
             verbose=verbose,
             progress_bar=False,
+            seed=seed,
         )
 
     def _tabu_search(
@@ -249,6 +283,7 @@ class Solver:
         benchmark,
         verbose,
         progress_bar,
+        seed,
     ):
         """
         Performs parallel tabu search until the stopping condition is met.
@@ -277,7 +312,8 @@ class Solver:
         :param neighborhood_size: size of neighborhoods to generate during tabu search
 
         :type neighborhood_wait: float
-        :param neighborhood_wait: maximum time to wait while generating a neighborhood in seconds
+        :param neighborhood_wait: maximum time to wait while generating a neighborhood in seconds. Not used
+            by a search that is bounded by iterations and has a seed, see TabuSearchAgent.
 
         :type probability_change_machine: float
         :param probability_change_machine: probability of changing a chosen operations machine, must be in range [0, 1]
@@ -297,17 +333,29 @@ class Solver:
         :type progress_bar: bool
         :param progress_bar: if true a progress bar is shown on stderr
 
+        :type seed: None | int | [int] | numpy.random.SeedSequence
+        :param seed: seed of the random number generators. The same seed and the same parameters give the same result,
+            see the seed attribute of Solver. None takes entropy from the operating system.
+
         :rtype: Solution
         :returns: best solution found
 
         :raise: TabuSearchWorkerException if one of the processes failed
         """
-        if initial_solutions is None:
-            initial_solutions = [self.solution_factory.get_solution() for _ in range(num_processes)]
-        else:
-            initial_solutions = initial_solutions[:] + [
-                self.solution_factory.get_solution() for _ in range(max(0, num_processes - len(initial_solutions)))
-            ]
+        has_seed = seed is not None
+        seed_sequence = get_seed_sequence(seed)
+        self.seed = get_seed_to_repeat(seed_sequence)
+
+        # Every process has a seed for its initial solution and one for its search. They depend only on the seed of
+        # the search and the position of the process, not on how many processes there are or which finishes first.
+        initial_solutions = [] if initial_solutions is None else initial_solutions[:]
+        number_of_agents = max(num_processes, len(initial_solutions))
+        initial_solution_seed, search_seed = seed_sequence.spawn(2)
+        initial_solution_seeds = initial_solution_seed.spawn(number_of_agents)
+        initial_solutions += [
+            SolutionFactory(self.data, seed=initial_solution_seeds[index]).get_solution()
+            for index in range(len(initial_solutions), number_of_agents)
+        ]
 
         ts_agent_list = [
             tabu_search.TabuSearchAgent(
@@ -321,9 +369,14 @@ class Solver:
                 probability_change_machine,
                 reset_threshold,
                 benchmark,
+                agent_seed,
             )
-            for initial_solution in initial_solutions
+            for initial_solution, agent_seed in zip(initial_solutions, search_seed.spawn(number_of_agents), strict=True)
         ]
+        if not has_seed:
+            # the agents have a seed in any case, but a search that was not asked to be repeatable keeps to the clock
+            for ts_agent in ts_agent_list:
+                ts_agent.neighborhood_attempts = None
 
         if verbose:
             if benchmark:
@@ -340,6 +393,7 @@ class Solver:
             print('neighborhood_wait =', neighborhood_wait)
             print('probability_change_machine =', probability_change_machine)
             print('reset_threshold =', reset_threshold)
+            print('seed =', self.seed)
             print()
             print("Initial Solution's makespans:")
             print([round(x.makespan) for x in initial_solutions])
@@ -366,6 +420,7 @@ class Solver:
         benchmark=False,
         verbose=False,
         progress_bar=False,
+        seed=None,
     ):
         """
         Performs the genetic algorithm for a certain number of seconds.
@@ -400,6 +455,10 @@ class Solver:
         :type progress_bar: bool
         :param progress_bar: if true a progress bar is shown on stderr
 
+        :type seed: None | int | [int] | numpy.random.SeedSequence
+        :param seed: seed of the random number generator, None takes entropy from the operating system. A search that
+            runs for a certain time gets as far as the machine lets it, so the same seed does not give the same result.
+
         :rtype: Solution
         :returns: best solution found
         """
@@ -418,6 +477,7 @@ class Solver:
             benchmark=benchmark,
             verbose=verbose,
             progress_bar=progress_bar,
+            seed=seed,
         )
 
     def genetic_algorithm_iter(
@@ -430,6 +490,7 @@ class Solver:
         selection_size=10,
         benchmark=False,
         verbose=False,
+        seed=None,
     ):
         """
         Performs the genetic algorithm for a certain number of generations.
@@ -461,6 +522,10 @@ class Solver:
         :type verbose: bool
         :param verbose: if true runs in verbose mode
 
+        :type seed: None | int | [int] | numpy.random.SeedSequence
+        :param seed: seed of the random number generator. The same seed and the same parameters give the same result,
+            see the seed attribute of Solver. None takes entropy from the operating system.
+
         :rtype: Solution
         :returns: best solution found
         """
@@ -475,6 +540,7 @@ class Solver:
             benchmark=benchmark,
             verbose=verbose,
             progress_bar=False,
+            seed=seed,
         )
 
     def _genetic_algorithm(
@@ -489,6 +555,7 @@ class Solver:
         benchmark=False,
         verbose=False,
         progress_bar=False,
+        seed=None,
     ):
         """
         Performs the genetic algorithm until the stopping condition is met.
@@ -526,15 +593,20 @@ class Solver:
         :type progress_bar: bool
         :param progress_bar: if true a progress bar is shown on stderr
 
+        :type seed: None | int | [int] | numpy.random.SeedSequence
+        :param seed: seed of the random number generator. The same seed and the same parameters give the same result,
+            see the seed attribute of Solver. None takes entropy from the operating system.
+
         :rtype: Solution
         :returns: best solution found
         """
-        if population is None:
-            population = [self.solution_factory.get_solution() for _ in range(population_size)]
-        else:
-            population = population[:] + [
-                self.solution_factory.get_solution() for _ in range(max(0, population_size - len(population)))
-            ]
+        seed_sequence = get_seed_sequence(seed)
+        self.seed = get_seed_to_repeat(seed_sequence)
+        population_seed, search_seed = seed_sequence.spawn(2)
+
+        population_factory = SolutionFactory(self.data, seed=population_seed)
+        population = [] if population is None else population[:]
+        population += [population_factory.get_solution() for _ in range(max(0, population_size - len(population)))]
 
         self.ga_agent = genetic_algorithm.GeneticAlgorithmAgent(
             stopping_condition,
@@ -544,6 +616,7 @@ class Solver:
             mutation_probability,
             selection_size,
             benchmark,
+            search_seed,
         )
 
         if verbose:
@@ -560,6 +633,7 @@ class Solver:
             print('mutation_probability =', mutation_probability)
             if selection_method_enum is genetic_algorithm.GASelectionEnum.TOURNAMENT:
                 print('selection_size =', selection_size)
+            print('seed =', self.seed)
 
         with _progress_bar(stopping_condition if progress_bar and time_condition else None) as update:
             self.solution = self.ga_agent.start(callback=update)

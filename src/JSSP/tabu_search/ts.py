@@ -1,18 +1,28 @@
 import pickle
-import random
 import time
 from queue import Queue
 
 import numpy as np
 
+from .._rng import Rng
 from ..exception import InfeasibleSolutionException
 from ..util import Heap, get_stop_condition
 from ._generate_neighbor import generate_neighbor
+
+# An iteration-bound search with a seed makes at most this many attempts per solution of a neighborhood, see TabuSearchAgent.
+_ATTEMPTS_PER_NEIGHBOR = 4
 
 
 class TabuSearchAgent:
     """
     Tabu search optimization agent.
+
+    The search draws its random numbers from a generator of its own, which is made from the seed when the search
+    starts. With the same seed, a search that is bounded by iterations finds the same solutions again. For that, such a
+    search does not look at the clock: instead of generating a neighborhood for at most neighborhood_wait seconds, it makes
+    at most 4 * neighborhood_size attempts, each of which is one neighbor that may be in the neighborhood already.
+    The attribute neighborhood_attempts has that number. It is None for a search that is bounded by time or has no seed,
+    which uses neighborhood_wait.
 
     :type stopping_condition: float
     :param stopping_condition: either the duration in seconds or the number of iterations to search
@@ -33,7 +43,8 @@ class TabuSearchAgent:
     :param neighborhood_size: size of neighborhoods to generate during each iteration
 
     :type neighborhood_wait: float
-    :param neighborhood_wait: maximum time (in seconds) to wait while generating a neighborhood
+    :param neighborhood_wait: maximum time (in seconds) to wait while generating a neighborhood. Not used by a search
+        that is bounded by iterations and has a seed.
 
     :type probability_change_machine: float
     :param probability_change_machine: probability of changing a chosen operations machine, must be in range [0, 1]
@@ -43,6 +54,9 @@ class TabuSearchAgent:
 
     :type benchmark: bool
     :param benchmark: if true benchmark data is gathered
+
+    :type seed: None | int | [int] | numpy.random.SeedSequence
+    :param seed: seed of the random number generator, None takes entropy from the operating system for every start
     """
 
     def __init__(
@@ -57,6 +71,7 @@ class TabuSearchAgent:
         probability_change_machine=0.8,
         reset_threshold=100,
         benchmark=False,
+        seed=None,
     ):
         """
         Initializes an instance of TabuSearchAgent.
@@ -79,6 +94,11 @@ class TabuSearchAgent:
         self.probability_change_machine = probability_change_machine
         self.reset_threshold = reset_threshold
         self.benchmark = benchmark
+        self.seed = seed
+        if time_condition or seed is None:
+            self.neighborhood_attempts = None
+        else:
+            self.neighborhood_attempts = _ATTEMPTS_PER_NEIGHBOR * neighborhood_size
 
         # uninitialized ts results
         self.all_solutions = []
@@ -92,7 +112,7 @@ class TabuSearchAgent:
             self.tabu_size_v_iter = []
             self.min_makespan_coordinates = (0, 0)
 
-    def _generate_neighborhood(self, seed_solution, dependency_matrix_index_encoding, usable_machines_matrix):
+    def _generate_neighborhood(self, seed_solution, dependency_matrix_index_encoding, usable_machines_matrix, rng=None):
         """
         Generates a neighborhood of Solutions instances that are neighbors of the seed_solution parameter.
 
@@ -105,18 +125,33 @@ class TabuSearchAgent:
         :type usable_machines_matrix: nparray
         :param usable_machines_matrix: Usable machines matrix from static Data
 
+        :type rng: Rng
+        :param rng: random number generator of the search
+
         :rtype: SolutionSet
         :returns: Neighboring Solutions
         """
+        # Either the clock or the number of attempts ends the loop if there are not enough different neighbors. A small
+        # instance has fewer than neighborhood_size of them.
+        use_clock = self.neighborhood_attempts is None
         stop_time = time.time() + self.neighborhood_wait
+        attempts = 0
         neighborhood = _SolutionSet()
-        while neighborhood.size < self.neighborhood_size and time.time() < stop_time:
+        while neighborhood.size < self.neighborhood_size:
+            if use_clock:
+                if time.time() >= stop_time:
+                    break
+            elif attempts >= self.neighborhood_attempts:
+                break
+            attempts += 1
+
             try:
                 neighbor = generate_neighbor(
                     seed_solution,
                     self.probability_change_machine,
                     dependency_matrix_index_encoding,
                     usable_machines_matrix,
+                    rng,
                 )
 
                 if neighbor not in neighborhood:
@@ -145,6 +180,9 @@ class TabuSearchAgent:
         dependency_matrix_index_encoding = self.initial_solution.data.job_task_index_matrix
         usable_machines_matrix = self.initial_solution.data.usable_machines_matrix
 
+        # Made here and not kept, so that it is made in the worker process and the agent can be sent back from there.
+        rng = Rng(self.seed)
+
         # ts variables
         tabu_list = _TabuList()
         seed_solution = self.initial_solution
@@ -170,7 +208,7 @@ class TabuSearchAgent:
 
         while not stop_condition(iterations):
             neighborhood = self._generate_neighborhood(
-                seed_solution, dependency_matrix_index_encoding, usable_machines_matrix
+                seed_solution, dependency_matrix_index_encoding, usable_machines_matrix, rng
             )
 
             sorted_neighborhood = sorted(neighborhood.solutions.items())
@@ -208,7 +246,7 @@ class TabuSearchAgent:
                     if len(tabu_list) > self.tabu_list_size:
                         tabu_list.get()
                     # choose a worse solution from the neighborhood
-                    seed_solution = sorted_neighborhood[random.randint(1, int(0.2 * len(sorted_neighborhood)))][1][0]
+                    seed_solution = sorted_neighborhood[1 + rng.below(int(0.2 * len(sorted_neighborhood)))][1][0]
 
                 counter = 0
                 lacking_solution = seed_solution

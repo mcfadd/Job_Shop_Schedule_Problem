@@ -21,7 +21,6 @@ import datetime
 import json
 import os
 import platform
-import random
 import statistics
 import subprocess
 import time
@@ -37,15 +36,17 @@ BEST_KNOWN_FILE = Path(__file__).resolve().parent / 'best_known.json'
 DEFAULT_OUTPUT = Path(__file__).resolve().parent / 'results' / 'brandimarte.json'
 
 # Both algorithms stop after a fixed number of iterations rather than a fixed time, so the
-# amount of search does not depend on how fast or how busy the machine is.
+# amount of search does not depend on how fast or how busy the machine is. Every run passes its
+# seed to the solver, so the same version of JSSP repeats it exactly.
 TABU_SEARCH_PARAMETERS = {
     'iterations': 1000,
     'num_processes': 4,
     'num_solutions_per_process': 1,
     'tabu_list_size': 20,
     'neighborhood_size': 200,
-    # upper limit on the time spent generating one neighborhood; high enough to never be the
-    # limiting factor here, so every iteration evaluates the full neighborhood
+    # Upper limit on the time spent generating one neighborhood. A search with a seed that is
+    # bounded by iterations does not use it: it limits the number of attempts instead (four per
+    # solution of the neighborhood), so that the same seed gives the same result.
     'neighborhood_wait': 5.0,
     'probability_change_machine': 0.8,
     'reset_threshold': 100,
@@ -171,20 +172,12 @@ def check_result(instance_name, reference, jobs, operation_list, reported_makesp
     return verified
 
 
-def seed_random_generators(seed):
-    import numpy as np
-
-    random.seed(seed)
-    np.random.seed(seed)
-
-
 def run_tabu_search(data, seed):
     from JSSP import Solver
 
-    seed_random_generators(seed)
     solver = Solver(data)
     start = time.perf_counter()
-    solution = solver.tabu_search_iter(**TABU_SEARCH_PARAMETERS)
+    solution = solver.tabu_search_iter(**TABU_SEARCH_PARAMETERS, seed=seed)
     return solution, time.perf_counter() - start
 
 
@@ -192,12 +185,11 @@ def run_genetic_algorithm(data, seed):
     from JSSP import Solver
     from JSSP.genetic_algorithm import GASelectionEnum
 
-    seed_random_generators(seed)
     parameters = dict(GENETIC_ALGORITHM_PARAMETERS)
     parameters['selection_method_enum'] = getattr(GASelectionEnum, parameters['selection_method_enum'])
     solver = Solver(data)
     start = time.perf_counter()
-    solution = solver.genetic_algorithm_iter(**parameters)
+    solution = solver.genetic_algorithm_iter(**parameters, seed=seed)
     return solution, time.perf_counter() - start
 
 

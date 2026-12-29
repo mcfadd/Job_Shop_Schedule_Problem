@@ -2,6 +2,12 @@ from ..solution import Solution
 cimport cython
 import numpy as np
 
+from .._rng cimport Rng, bitgen_t, random_below, random_double
+from .._rng import Rng as _Rng
+
+# for callers that do not hand over a generator, seeded by the operating system
+cdef Rng _default_rng = _Rng()
+
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
@@ -37,7 +43,7 @@ cpdef int _check_placement(int[::1] operation, int[:, ::1] parent_operation_bloc
 @cython.boundscheck(False)
 @cython.wraparound(False)
 @cython.nonecheck(False)
-cpdef crossover(parent1, parent2, double probability_mutate, int[:, ::1] dependency_matrix_index_encoding, int[:, ::1] usable_machines_matrix):
+cpdef crossover(parent1, parent2, double probability_mutate, int[:, ::1] dependency_matrix_index_encoding, int[:, ::1] usable_machines_matrix, Rng rng=None):
     """
     Crossover operation for GA.
     
@@ -62,15 +68,23 @@ cpdef crossover(parent1, parent2, double probability_mutate, int[:, ::1] depende
     
     :type usable_machines_matrix: nparray
     :param usable_machines_matrix: usable machines matrix from static Data
-    
+
+    :type rng: Rng
+    :param rng: random number generator of the search, None uses one that belongs to this module
+
     :rtype: Solution
     :returns: child Solution
     """
     cdef int[:, ::1] p1_operation_array = np.copy(parent1.operation_2d_array)
     cdef int[:, ::1] p2_operation_array = np.copy(parent2.operation_2d_array)
 
-    cdef Py_ssize_t random_x = np.random.randint(0, p1_operation_array.shape[0] - 1)
-    cdef Py_ssize_t random_y = np.random.randint(random_x, p1_operation_array.shape[0])
+    cdef bitgen_t *bitgen = _default_rng.bitgen if rng is None else rng.bitgen
+
+    if p1_operation_array.shape[0] < 2:
+        raise ValueError('crossover needs solutions with at least two operations')
+
+    cdef Py_ssize_t random_x = random_below(bitgen, p1_operation_array.shape[0] - 1)
+    cdef Py_ssize_t random_y = random_x + <Py_ssize_t> random_below(bitgen, p1_operation_array.shape[0] - random_x)
     cdef int placement
     cdef Py_ssize_t end_toplist_index = 0
     cdef Py_ssize_t end_bottomlist_index = 0
@@ -100,10 +114,11 @@ cpdef crossover(parent1, parent2, double probability_mutate, int[:, ::1] depende
 
     # mutation
     # randomly change operation's machine if probability condition is met
-    if np.random.random_sample() < probability_mutate:
-        random_operation_index = np.random.randint(0, result.shape[0])
+    if random_double(bitgen) < probability_mutate:
+        random_operation_index = random_below(bitgen, result.shape[0])
         i = dependency_matrix_index_encoding[result[random_operation_index, 0],
                                              result[random_operation_index, 1]]
-        result[random_operation_index, 3] = np.random.choice(usable_machines_matrix[i])
+        # a row has the usable machines of the task over and over, up to the number of machines
+        result[random_operation_index, 3] = usable_machines_matrix[i, random_below(bitgen, usable_machines_matrix.shape[1])]
 
     return Solution(parent1.data, np.array(result))
