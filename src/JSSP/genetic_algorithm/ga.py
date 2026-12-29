@@ -237,7 +237,7 @@ class GeneticAlgorithmAgent:
                             feasible_child = True
                     except InfeasibleSolutionException:
                         if stop_condition(iterations):
-                            child1 = parent1  # there may be no child at all yet, and a parent never beats best_solution
+                            child1 = parent1  # there may be no child at all yet
                             not_done = False
                             break
 
