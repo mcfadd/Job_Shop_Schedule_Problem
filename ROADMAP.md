@@ -9,11 +9,6 @@ Finished items are removed. The numbers of the others stay the same, because ite
 
 ## 1. Bugs
 
-### 1.5 Progress bar and time limits given as floats
-`_run_progress_bar` does `range(seconds)`, so `tabu_search_time(1.5, progress_bar=True)` and a `timedelta` runtime
-crash the progress bar process. That process is also never joined.
-- Done when: float and `timedelta` runtimes work with `progress_bar=True`, covered by a test.
-
 ### 1.6 A crashed tabu search worker hangs the caller
 `Solver._tabu_search` waits on `child_results_queue.get()` with no timeout and never joins its processes. If a
 worker dies, the call blocks forever.
