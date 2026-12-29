@@ -28,6 +28,9 @@ jobs:
         with:
           version-file: pyproject.toml
 
+      - name: Formatting
+        run: ruff format --check .
+
   test:
     name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}

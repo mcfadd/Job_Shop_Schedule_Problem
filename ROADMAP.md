@@ -144,11 +144,6 @@ Coverage is not measured, and the Cython code would not be counted by default.
 - Done when: CI reports coverage including the `.pyx` files (Cython line tracing in a dedicated job), and the
   number is in the README.
 
-### 4.5 Formatting and line length
-`ruff` checks correctness rules only. Line length (E501) is off and no formatter runs.
-- One pull request that applies `ruff format` and nothing else, so the diff is reviewable as "formatting only".
-  Add the commit to a `.git-blame-ignore-revs` file.
-
 ## 5. Documentation
 
 ### 5.1 Explain the method

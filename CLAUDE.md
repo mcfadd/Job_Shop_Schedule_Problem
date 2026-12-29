@@ -29,6 +29,7 @@ after editing a `.pyx` file run `pip install -e .` again, otherwise you are test
 | What | Command | Time |
 |---|---|---|
 | Lint | `ruff check .` | seconds |
+| Format | `ruff format .` (CI runs it with `--check`) | seconds |
 | Unit tests | `pytest tests/unit_tests` | under a minute |
 | Functional tests | `pytest tests/functional_tests` | 1 to 3 minutes |
 | README and docs examples | `python tools/check_examples.py --readme --docs` | about 3 minutes |
@@ -107,7 +108,7 @@ An improvement to solution quality or speed is a claim, and it needs evidence a 
 
 ## Definition of done
 
-- `ruff check .` and both test folders pass locally.
+- `ruff check .`, `ruff format --check .` and both test folders pass locally.
 - If you touched `README.md`, `docs/`, `examples/` or a public signature: `tools/check_examples.py` and the
   docs build pass.
 - New behavior comes with a test that fails without the change. A bug fix comes with a test that reproduces

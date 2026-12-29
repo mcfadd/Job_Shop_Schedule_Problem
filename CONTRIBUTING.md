@@ -54,7 +54,7 @@ Nothing is public until a maintainer reviews that draft and publishes it from th
 Every pull request runs two GitHub Actions workflows:
 
 - [CI](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/ci.yml) lints the code with
-  [ruff](https://docs.astral.sh/ruff/) and runs the unit and functional tests on
+  [ruff](https://docs.astral.sh/ruff/), checks that it is formatted with `ruff format`, and runs the unit and functional tests on
   Linux, macOS and Windows for every supported Python version, and once more with the oldest dependency versions that
   `pyproject.toml` allows. It also installs JSSP the way a user would and runs the python blocks in `README.md` and
   every notebook in `examples/` (`python tools/check_examples.py`), so a change that breaks an example fails the build.
@@ -67,5 +67,6 @@ To run the checks locally, install everything they need and see the command tabl
 ```bash
 pip install -e ".[dev]"
 ruff check .
+ruff format .
 pytest
 ```
