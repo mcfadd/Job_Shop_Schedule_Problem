@@ -114,6 +114,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   raises `ValueError`; copy it and make a new `Solution` instead. Assigning another array to the attribute still
   works, it has to have an integer type.
 - Comparing a `Solution` with something that is not one returns `False` instead of raising `AttributeError`.
+- The genetic algorithm runs about 15 times as many generations per second (11 to 18 times, depending on instance and
+  selection method). Results for a seed are the same.
+- Comparing two `Solution` objects is faster.
 
 ### Deprecated
 
@@ -179,6 +182,8 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   raises `InfeasibleSolutionException`, with the operation and the row in the message.
 - `Solution` accepted a list with one operation twice in place of another, and a job, task or machine that does not
   exist (a negative job id could end the interpreter). These raise `InfeasibleSolutionException` now.
+- `crossover` of two solutions of different instances raises a `ValueError`. It did not return, or ended the
+  interpreter.
 
 ## 2.2.0 (2026-12-28)
 
