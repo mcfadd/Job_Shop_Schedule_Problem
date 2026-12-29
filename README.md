@@ -4,7 +4,7 @@
 [![Wheels](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/wheels.yml/badge.svg?branch=master)](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/wheels.yml)
 [![Documentation Status](https://readthedocs.org/projects/job-shop-schedule-problem/badge/?version=latest)](https://job-shop-schedule-problem.readthedocs.io/en/latest/?badge=latest)
 
-#### Version 2.2.0 
+#### Version 2.3.0
 
 JSSP is an optimization package for the Job Shop Schedule Problem.  
 JSSP has two different optimization algorithms:  
