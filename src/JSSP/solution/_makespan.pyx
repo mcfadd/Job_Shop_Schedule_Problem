@@ -19,7 +19,15 @@ cdef double compute_makespans(const int[:, ::1] operation_2d_array,
     largest of them. See compute_machine_makespans for the parameters and for what makes a solution infeasible.
 
     :raise: InfeasibleSolutionException if the solution is infeasible
+    :raise: ValueError if operation_2d_array has fewer than 4 columns
     """
+    # more columns do no harm, with fewer the loop below would read outside of the array
+    if operation_2d_array.shape[1] < 4:
+        raise ValueError(
+            f'an operation has {operation_2d_array.shape[1]} numbers, expected the 4 numbers '
+            '[job_id, task_id, sequence, machine]'
+        )
+
     cdef Py_ssize_t num_jobs = job_task_index_matrix.shape[0]
     cdef Py_ssize_t num_machines = task_processing_times_matrix.shape[1]
     cdef Py_ssize_t num_tasks = task_processing_times_matrix.shape[0]

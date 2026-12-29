@@ -1,6 +1,7 @@
 """
 Solution rejects an operation list that is not a schedule of the instance: an operation on a machine that cannot run
-it, an operation that is there twice in place of another one, and a job, task or machine that does not exist.
+it, an operation that is there twice in place of another one, a job, task or machine that does not exist, and a sequence
+number that is not the one of the task.
 """
 
 import numpy as np
@@ -121,3 +122,51 @@ def test_every_wrong_machine_is_found_with_setup_times():
     for rows in ([[0, 0, 0, 1], [1, 0, 0, 1]], [[1, 0, 0, 1], [0, 0, 0, 1]]):
         with pytest.raises(InfeasibleSolutionException, match='Job 0 task 0 cannot run on machine 1'):
             Solution(data, operations(rows))
+
+
+@pytest.mark.parametrize(
+    'rows, problem',
+    [
+        # Without the sequence number of task 1 it does not wait for task 0. The makespan would be 6 and not 9.
+        (
+            [[0, 0, 0, 0], [0, 1, 0, 1], [1, 0, 0, 1]],
+            r'Job 0 task 1 has the sequence number 0 .*, but 1 in .* \(row 1\)',
+        ),
+        (
+            [[0, 0, 0, 0], [0, 1, 1, 1], [1, 0, 7, 1]],
+            r'Job 1 task 0 has the sequence number 7 .*, but 0 in .* \(row 2\)',
+        ),
+        # in this order every task of job 0 seems to come after the one before
+        (
+            [[0, 1, 0, 1], [0, 0, 1, 0], [1, 0, 0, 1]],
+            r'Job 0 task 1 has the sequence number 0 .*, but 1 in .* \(row 0\)',
+        ),
+    ],
+    ids=['too low', 'too high', 'swapped'],
+)
+def test_wrong_sequence_number(three_tasks, rows, problem):
+    with pytest.raises(InfeasibleSolutionException, match=problem):
+        Solution(three_tasks, operations(rows))
+
+
+def test_sequence_numbers_with_setup_times(csv_data):
+    """In this instance tasks share a sequence number, and it is not the task id."""
+    solution = SolutionFactory(csv_data, seed=0).get_solution()
+    rows = solution.operation_2d_array.copy()
+    assert any(rows[:, 1] != rows[:, 2])
+
+    assert Solution(csv_data, rows) == solution
+
+    row = np.flatnonzero(rows[:, 2] > 0)[-1]
+    rows[row, 2] += 1
+    with pytest.raises(InfeasibleSolutionException):
+        Solution(csv_data, rows)
+
+
+@pytest.mark.parametrize('columns', [0, 3])
+def test_operations_with_too_few_numbers(three_tasks, columns):
+    """With fewer columns the compiled code read outside of the array."""
+    rows = np.zeros((3, columns), dtype=np.intc)
+
+    with pytest.raises(ValueError, match=f'an operation has {columns} numbers, expected the 4 numbers'):
+        Solution(three_tasks, rows)
