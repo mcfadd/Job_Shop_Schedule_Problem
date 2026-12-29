@@ -18,6 +18,8 @@ cdef object _intc = np.intc
 # sequence number that stands for "the job has no operation in the block"
 cdef int NOT_IN_BLOCK = -1
 
+cdef str _NOT_THE_SAME_INSTANCE = 'crossover needs two solutions of the same instance'
+
 
 @cython.boundscheck(False)
 @cython.wraparound(False)
@@ -50,6 +52,23 @@ cpdef int _check_placement(const int[::1] operation, const int[:, ::1] parent_op
                 result = 1
 
     return result
+
+
+@cython.boundscheck(False)
+@cython.wraparound(False)
+cdef inline Py_ssize_t _task_index(const int[:, ::1] dependency_matrix_index_encoding,
+                                   int job_id, int task_id, Py_ssize_t num_tasks) except -1:
+    """
+    Looks up the index of a task. It is checked, because a solution of another instance can have as many operations,
+    and its tasks would be read and written outside of the arrays.
+    """
+    cdef Py_ssize_t index = -1
+    if 0 <= job_id < dependency_matrix_index_encoding.shape[0] \
+            and 0 <= task_id < dependency_matrix_index_encoding.shape[1]:
+        index = dependency_matrix_index_encoding[job_id, task_id]
+    if index < 0 or index >= num_tasks:
+        raise ValueError(_NOT_THE_SAME_INSTANCE)
+    return index
 
 
 @cython.boundscheck(False)
@@ -91,6 +110,7 @@ cpdef crossover(parent1, parent2, double probability_mutate, const int[:, ::1] d
     :rtype: Solution
     :returns: child Solution
     :raise: InfeasibleSolutionException if the child is infeasible
+    :raise: ValueError if the parents have fewer than two operations, or operations that are not of the same instance
     """
     cdef const int[:, ::1] p1 = parent1.operation_2d_array
     cdef const int[:, ::1] p2 = parent2.operation_2d_array
@@ -106,14 +126,14 @@ cpdef crossover(parent1, parent2, double probability_mutate, const int[:, ::1] d
     cdef Py_ssize_t block_end = block_start + <Py_ssize_t> random_below(bitgen, num_operations - block_start)
 
     if p2.shape[0] != num_operations or p1.shape[1] != 4 or p2.shape[1] != 4:
-        raise ValueError('crossover needs two solutions of the same instance')
+        raise ValueError(_NOT_THE_SAME_INSTANCE)
 
     data = parent1.data
     cdef const double[:, ::1] task_processing_times_matrix = data.task_processing_times_matrix
     cdef Py_ssize_t num_jobs = dependency_matrix_index_encoding.shape[0]
     # a solution has every task once
     cdef Py_ssize_t num_tasks = num_operations
-    cdef Py_ssize_t row, top_index, bottom_index, random_operation_index, i
+    cdef Py_ssize_t row, top_index, bottom_index, random_operation_index, i, num_in_block = 0
     cdef int job_id
 
     # The child is written into the array that its Solution keeps, without a copy on the way.
@@ -141,7 +161,7 @@ cpdef crossover(parent1, parent2, double probability_mutate, const int[:, ::1] d
 
         for row in range(block_start, block_end):
             job_id = p1[row, 0]
-            in_block[dependency_matrix_index_encoding[job_id, p1[row, 1]]] = 1
+            in_block[_task_index(dependency_matrix_index_encoding, job_id, p1[row, 1], num_tasks)] = 1
             if first_sequence_in_block[job_id] == NOT_IN_BLOCK:
                 first_sequence_in_block[job_id] = p1[row, 2]
 
@@ -149,13 +169,19 @@ cpdef crossover(parent1, parent2, double probability_mutate, const int[:, ::1] d
         top_index = 0
         for row in range(num_operations):
             job_id = p2[row, 0]
-            if in_block[dependency_matrix_index_encoding[job_id, p2[row, 1]]]:
+            if in_block[_task_index(dependency_matrix_index_encoding, job_id, p2[row, 1], num_tasks)]:
                 placement[row] = 0
+                num_in_block += 1
             elif first_sequence_in_block[job_id] == NOT_IN_BLOCK or p2[row, 2] <= first_sequence_in_block[job_id]:
                 placement[row] = -1
                 top_index += 1
             else:
                 placement[row] = 1
+
+        # A parent whose operations were assigned can have a task twice and another one not at all. The child would
+        # get more operations than there is room for.
+        if num_in_block != block_end - block_start:
+            raise ValueError(_NOT_THE_SAME_INSTANCE)
 
         bottom_index = top_index
         for row in range(block_start, block_end):

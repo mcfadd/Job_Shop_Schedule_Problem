@@ -157,6 +157,42 @@ def test_crossover_of_solutions_of_two_instances(tmp_path):
             crossover(*parents, 0.8, mk01.job_task_index_matrix, mk01.usable_machines_matrix, Rng(1))
 
 
+def test_crossover_of_solutions_of_two_instances_with_as_many_operations(tmp_path):
+    """The tasks of one instance are outside of the matrices of the other. That ended the interpreter."""
+    files = tmp_path / 'two_jobs.fjs', tmp_path / 'six_jobs.fjs'
+    files[0].write_text('2 2\n' + '3 2 1 3 2 5 2 1 3 2 5 2 1 3 2 5\n' * 2)
+    files[1].write_text('6 2\n' + '1 2 1 3 2 5\n' * 6)
+    two_jobs, six_jobs = map(FJSData, files)
+    parent1 = SolutionFactory(two_jobs, seed=1).get_solution()
+    parent2 = SolutionFactory(six_jobs, seed=1).get_solution()
+    assert parent1.operation_2d_array.shape == parent2.operation_2d_array.shape
+
+    for parents, data in (((parent1, parent2), two_jobs), ((parent2, parent1), six_jobs)):
+        for seed in range(20):
+            with pytest.raises(ValueError, match='two solutions of the same instance'):
+                crossover(*parents, 0.8, data.job_task_index_matrix, data.usable_machines_matrix, Rng(seed))
+
+    with pytest.raises(ValueError, match='two solutions of the same instance'):
+        GeneticAlgorithmAgent(1, [parent1, parent2, parent1, parent2], selection_size=2, seed=1).start()
+
+
+def test_crossover_with_a_parent_that_has_a_task_twice(tmp_path):
+    """Solution does not check operations that are assigned. The child had more operations than its array has rows."""
+    file = tmp_path / 'three_tasks.fjs'
+    file.write_text(THREE_TASKS)
+    data = FJSData(file)
+    parent, broken = SolutionFactory(data, seed=1).get_n_solutions(2)
+    broken.operation_2d_array = np.array([[0, 0, 0, 0]] * 3, dtype=np.intc)
+
+    for seed in range(20):
+        # the crossover draws the start and then the length of the block
+        rng = Rng(seed)
+        block_is_empty = rng.below(3 - rng.below(2)) == 0
+        # an empty block has nothing to compare, the makespan evaluation finds the second [0, 0, 0, 0] then
+        with pytest.raises(InfeasibleSolutionException if block_is_empty else ValueError):
+            crossover(parent, broken, 0.0, data.job_task_index_matrix, data.usable_machines_matrix, Rng(seed))
+
+
 def test_makespan_comes_with_the_machine_makespans(instance):
     matrices = (
         instance.task_processing_times_matrix,
