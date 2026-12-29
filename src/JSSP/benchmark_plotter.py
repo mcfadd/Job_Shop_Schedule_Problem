@@ -3,6 +3,7 @@ import statistics
 import webbrowser
 from pathlib import Path
 
+import numpy as np
 import plotly.graph_objs as go
 from jinja2 import Environment, PackageLoader
 from plotly.offline import iplot, plot
@@ -13,6 +14,10 @@ from .util import check_include_plotlyjs
 template_env = Environment(loader=PackageLoader('JSSP', 'templates'), autoescape=True)
 
 benchmark_template = 'benchmark.html'
+
+# Most points of the trace of a tabu search in a plot. A search makes tens of thousands of iterations per second, and a
+# plot with millions of points takes a browser minutes to open, if it opens.
+MAX_POINTS_PER_TRACE = 2000
 
 
 def _select_agents(ts_agent_list, ga_agent):
@@ -184,6 +189,7 @@ def output_benchmark_results(
         ts_initial_makespans_stats=ts_initial_makespans_stats,
         ts_result_makespans_stats=ts_result_makespans_stats,
         iterations_per_ts_agent_stats=ts_iterations_stats,
+        max_points_per_ts_trace=MAX_POINTS_PER_TRACE,
         ga_agent=ga_agent,
         ga_initial_makespans_stats=ga_initial_makespans_stats,
         ga_result_makespans_stats=ga_result_makespans_stats,
@@ -310,27 +316,72 @@ def _make_ts_traces(ts_agent_list):
 
     nh_sizes_traces = []
     tl_sizes_traces = []
+    thinned_out = False
 
     for i, ts_agent in enumerate(ts_agent_list):
-        x_axis = list(range(ts_agent.benchmark_iterations))
-        makespans_traces.append(go.Scatter(x=x_axis, y=ts_agent.seed_solution_makespan_v_iter, name=f'TS trace {i}'))
-        nh_sizes_traces.append(go.Scatter(x=x_axis, y=ts_agent.neighborhood_size_v_iter, name=f'TS trace {i}'))
-        tl_sizes_traces.append(go.Scatter(x=x_axis, y=ts_agent.tabu_size_v_iter, name=f'TS trace {i}'))
+        for traces, series in (
+            (makespans_traces, ts_agent.seed_solution_makespan_v_iter),
+            (nh_sizes_traces, ts_agent.neighborhood_size_v_iter),
+            (tl_sizes_traces, ts_agent.tabu_size_v_iter),
+        ):
+            iterations, values = _thin_out(series)
+            thinned_out = thinned_out or len(iterations) < len(series)
+            traces.append(go.Scatter(x=iterations, y=values, name=f'TS trace {i}'))
 
     # create layouts for plots
+    note = (
+        f'<br><sub>a trace has at most {MAX_POINTS_PER_TRACE} points: of every stretch of iterations '
+        'its lowest and its highest value</sub>'
+        if thinned_out
+        else ''
+    )
     makespans_layout = dict(
-        title='Seed Solution Makespan vs Iteration',
+        title='Makespan of the current solution vs Iteration' + note,
         xaxis=dict(title='Iteration'),
         yaxis=dict(title='Makespans (minutes)'),
     )
     nh_sizes_layout = dict(
-        title='Neighborhood size vs Iteration', xaxis=dict(title='Iteration'), yaxis=dict(title='Size of Neighborhood')
+        title='Evaluations vs Iteration' + note,
+        xaxis=dict(title='Iteration'),
+        yaxis=dict(title='Evaluations in the iteration (at most neighborhood size)'),
     )
     tl_sizes_layout = dict(
-        title='Tabu list size vs Iteration', xaxis=dict(title='Iteration'), yaxis=dict(title='Size of Tabu list')
+        title='Tabu moves vs Iteration' + note,
+        xaxis=dict(title='Iteration'),
+        yaxis=dict(title='Moves that are tabu after the iteration'),
     )
 
     return makespans_traces, makespans_layout, nh_sizes_traces, nh_sizes_layout, tl_sizes_traces, tl_sizes_layout
+
+
+def _thin_out(series, max_points=MAX_POINTS_PER_TRACE):
+    """
+    Picks the points of a series to plot, if it has more than max_points.
+
+    The series is cut into stretches of the same length. Of every stretch the first lowest and the first highest value
+    are kept, so that the plot shows every minimum and how far the values spread, and so are the first and the last
+    value of the series.
+
+    :type series: sequence
+    :param series: one value per iteration
+
+    :type max_points: int
+    :param max_points: most points to keep
+
+    :rtype: (nparray, nparray)
+    :returns: the iterations that are kept, counted from 0, and their values
+    """
+    values = np.asarray(series)
+    if len(values) <= max_points:
+        return np.arange(len(values)), values
+
+    kept = {0, len(values) - 1}
+    edges = np.linspace(0, len(values), max(1, (max_points - 2) // 2) + 1).astype(np.int64)
+    for start, end in zip(edges[:-1], edges[1:], strict=True):
+        kept.add(start + int(np.argmin(values[start:end])))
+        kept.add(start + int(np.argmax(values[start:end])))
+    iterations = np.array(sorted(kept))
+    return iterations, values[iterations]
 
 
 def _make_ga_traces(ga_agent):

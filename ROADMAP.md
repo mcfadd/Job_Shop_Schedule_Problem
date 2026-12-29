@@ -13,13 +13,6 @@ Finished items are removed. The numbers of the others stay the same, because ite
 
 The benchmark in the README is the baseline. Follow "Changing the algorithms" in `CLAUDE.md` for every item here.
 
-### 2.2 Neighborhood quality
-Tabu search samples random "move one operation, maybe change its machine" neighbors and evaluates the full
-makespan of each. Methods from the literature restrict moves to operations on a critical path, because moving
-anything else cannot shorten the schedule.
-- Done when: the benchmark shows a lower average gap at the same iteration budget, across all ten instances, with
-  before and after results in the pull request.
-
 ### 2.3 Speed of the hot path
 "Cython for speed" is only partly true. Each neighbor allocates through `np.copy`, `np.delete` and `np.insert`,
 draws from `np.random` through the Python API, and constructs a Python `Solution`. `_makespan.pyx` is typed, but
@@ -42,8 +35,7 @@ whole arrays.
 ## 3. Interface and output
 
 ### 3.5 API conventions
-`Solution` defines `__eq__` but not `__hash__` (so it cannot be put in a set, hence the hand-written `_SolutionSet`),
-and no type hints anywhere.
+`Solution` defines `__eq__` but not `__hash__`, so it cannot be put in a set, and there are no type hints anywhere.
 - Changing public names is a breaking change: add the new spelling, keep the old one working with a
   `DeprecationWarning`, and bump the major version only when the maintainer decides to remove the old names.
 - Done when (per pull request): one convention fixed, old spelling still works, tests for both.
@@ -80,7 +72,7 @@ These need the maintainer's decision; do not start them unasked.
   exists there as of December 2026, but it is not a conventional lowercase package name).
 - **`Development Status :: 5 - Production/Stable`** in `pyproject.toml` overstates things while section 1 is open.
 - **Wheels for free-threaded Python** are skipped because the extensions have not been reviewed for it.
-- **The `develop` branch** holds one unmerged commit from March 2021 (moving `_SolutionSet` to `util.py`).
-  Merge it, redo it, or delete the branch.
+- **The `develop` branch** holds one unmerged commit from March 2021. It moves a class to `util.py` that does not exist
+  any more, so the branch can be deleted.
 - **CI cost.** Every pull request runs about 45 jobs. The notebook job and the wheel matrix could run only on
   `master` if that becomes a nuisance.

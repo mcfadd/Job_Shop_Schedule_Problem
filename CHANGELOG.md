@@ -74,8 +74,6 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   influence JSSP, and JSSP no longer changes the global random state.
 - The searches make their random initial solutions with a factory of their own and do not use
   `Solver.solution_factory` any more.
-- With a seed, `tabu_search_iter` does not use `neighborhood_wait`; it makes at most `4 * neighborhood_size` attempts
-  per neighborhood instead, so that the result does not depend on the speed of the machine.
 - The members of `GASelectionEnum` accept the random number generator of the search as an optional third argument.
 - A seed means other random choices than in an earlier version, where a script seeded the global generators. Searches
   that run for a certain time (`tabu_search_time`, `genetic_algorithm_time`) are not repeatable, by design.
@@ -85,6 +83,32 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - A `selection_size` below 2 raises a `ValueError` instead of an `AssertionError`.
 - An `InfeasibleSolutionException` always has a message that says what makes a solution infeasible.
 - `import JSSP` imports pandas, plotly and the modules of the package when they are used for the first time.
+- Tabu search is a new algorithm. It moves operations of a critical path and values a move from the longest paths
+  before and after it, instead of building the schedule of random neighbors. In a measurement of both versions on one
+  machine (4 searches x 1000 iterations, best of 5 runs) the average gap to the best known makespans of Mk01 to Mk10
+  went from 7.9% to 2.5%, and an iteration takes well below a millisecond on the instances in `data/fjs_data`. A seed
+  leads to other results than in earlier versions.
+- `tabu_list_size` is the tabu tenure, the number of iterations for which an operation may not be put back on a
+  machine that it left. Its default is 20 instead of 50.
+- `neighborhood_size` is the most evaluations per iteration: taking an operation out of the schedule is one, every
+  position valued for it is one.
+- `reset_threshold` is the number of iterations without a new best solution after which the tabu tenure grows to twice
+  and three times `tabu_list_size`; 0 keeps it fixed. `probability_change_machine` is the probability that another
+  machine of an operation is looked at when it is moved.
+- `TabuSearchAgent.all_solutions` has the best different schedules that the search has seen, the best first, and no
+  schedule twice. It was sorted worst first and filled up with copies of the initial solution. It has fewer than
+  `num_solutions_to_find` entries if the search has not seen that many.
+- A tabu search that is bounded by iterations never looks at the clock, so `Solver.seed` repeats every
+  `tabu_search_iter`, also one that was started without a seed.
+- The searches of `tabu_search_time` stop within a few milliseconds of the runtime, and Ctrl-C stops a search on every
+  instance size.
+- With `benchmark=True`, `neighborhood_size_v_iter` is the number of evaluations per iteration and `tabu_size_v_iter`
+  the number of moves that are tabu; these and `seed_solution_makespan_v_iter` are numpy arrays instead of lists. The
+  plots of the benchmark report show at most 2000 points per tabu search, the lowest and highest value of every
+  stretch of iterations, and have new titles.
+- `tabu_list_size`, `neighborhood_size`, `reset_threshold`, `num_solutions_per_process` and `num_solutions_to_find`
+  raise a `ValueError` if they are too small or not whole numbers, and so do a `probability_change_machine` outside
+  [0, 1] and an initial solution that does not have every operation exactly once.
 
 ### Deprecated
 
@@ -92,6 +116,8 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   `DeprecationWarning` that names the property. `Job.get_task(task_id)` and `Data.get_job(job_id)` are not deprecated.
 - Overriding one of these getters in a subclass. JSSP still uses the override, defining the class gives a
   `DeprecationWarning`.
+- `neighborhood_wait` of `Solver.tabu_search_time`, `Solver.tabu_search_iter` and `TabuSearchAgent` has no effect.
+  Passing a value gives a `DeprecationWarning`.
 
 ### Fixed
 
@@ -141,6 +167,8 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   process.
 - On Linux a forked worker process of tabu search stayed behind if the main process ended while it started the
   workers.
+- Tabu search never returned for an instance in which no operation can move, such as a single operation or a single
+  job on fixed machines.
 
 ## 2.2.0 (2026-12-28)
 

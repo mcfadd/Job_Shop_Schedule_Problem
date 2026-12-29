@@ -1,28 +1,106 @@
+import math
 import pickle
 import time
-from queue import Queue
+import warnings
 
 import numpy as np
 
 from .._rng import Rng
-from ..exception import InfeasibleSolutionException
-from ..util import Heap, get_stop_condition
-from ._generate_neighbor import generate_neighbor
+from ..solution import Solution
+from ._critical_path import CriticalPathSearch
 
-# An iteration-bound search with a seed makes at most this many attempts per solution of a neighborhood, see TabuSearchAgent.
-_ATTEMPTS_PER_NEIGHBOR = 4
+# A search that is bounded by time makes this many seconds worth of iterations between two looks at the clock.
+_SECONDS_PER_LOOK = 0.005
+
+# A search that is bounded by iterations hands over to the interpreter after about this many operations have been
+# scheduled, a few milliseconds, so that it can be interrupted. It does not use the clock for that.
+_OPERATIONS_PER_CALL = 2_000_000
+
+
+def _warn_neighborhood_wait(neighborhood_wait, stacklevel):
+    """
+    Warns if the neighborhood_wait parameter is used.
+
+    :type neighborhood_wait: float
+    :param neighborhood_wait: value of the parameter, None if it was not passed
+
+    :type stacklevel: int
+    :param stacklevel: number of calls between the caller of the public function and this one
+
+    :returns: None
+    """
+    if neighborhood_wait is not None:
+        warnings.warn(
+            'neighborhood_wait has no effect and will be removed: an iteration of the tabu search evaluates at most '
+            'neighborhood_size moves, however long that takes',
+            DeprecationWarning,
+            stacklevel=stacklevel + 1,
+        )
+
+
+def _check_parameters(
+    num_solutions_to_find, tabu_list_size, neighborhood_size, probability_change_machine, reset_threshold
+):
+    """
+    Checks the parameters of a tabu search that the search itself cannot handle.
+
+    :returns: None
+
+    :raise: ValueError if a size is not a whole number or too small, or the probability is not in [0, 1]
+    """
+    for name, value, minimum in (
+        ('num_solutions_to_find (num_solutions_per_process of Solver)', num_solutions_to_find, 1),
+        ('tabu_list_size', tabu_list_size, 0),
+        ('neighborhood_size', neighborhood_size, 1),
+        ('reset_threshold', reset_threshold, 0),
+    ):
+        # a bool is an int, but True solutions or a tabu list of size False is a mistake
+        if isinstance(value, bool) or not isinstance(value, (int, np.integer)):
+            raise ValueError(f'{name} must be a whole number, not {value!r}')
+        # the search counts with C ints, and multiplies the tabu list size by up to three
+        if not minimum <= value <= 500_000_000:
+            raise ValueError(f'{name} must be between {minimum} and 500,000,000, not {value}')
+    if not 0 <= probability_change_machine <= 1:
+        raise ValueError(f'probability_change_machine must be in range [0, 1], not {probability_change_machine}')
 
 
 class TabuSearchAgent:
     """
     Tabu search optimization agent.
 
+    A solution is the machine of every operation and the order of the operations on every machine. An iteration takes
+    the operations of one critical path, a longest chain of operations that wait for each other, out of the schedule
+    one at a time and looks where else it could go: on its own machine, and with probability_change_machine on each
+    of its other machines. Of these moves it makes the one that leaves the shortest chain through the operation, also
+    if the schedule gets longer. An operation that was taken out may not be put on the machine that it was on for a
+    number of iterations, neither at its old place nor at another one, which is what keeps the search from undoing its
+    moves (the tabu rule).
+
+    A move is valued from the start and end times of the schedule without the operation, not by building the
+    schedule again. The neighborhood and the tabu rule follow Mastrolilli and Gambardella, "Effective neighbourhood
+    functions for the flexible job shop problem", Journal of Scheduling 3(1), 2000, as later works describe them. How a
+    move is valued, how long it is tabu, and the handling of setup times, forbidden pairs and tasks that share a
+    sequence number are JSSP's own, see JSSP/tabu_search/_critical_path.pyx.
+
     The search draws its random numbers from a generator of its own, which is made from the seed when the search
-    starts. With the same seed, a search that is bounded by iterations finds the same solutions again. For that, such a
-    search does not look at the clock: instead of generating a neighborhood for at most neighborhood_wait seconds, it makes
-    at most 4 * neighborhood_size attempts, each of which is one neighbor that may be in the neighborhood already.
-    The attribute neighborhood_attempts has that number. It is None for a search that is bounded by time or has no seed,
-    which uses neighborhood_wait.
+    starts. With the same seed, a search that is bounded by iterations finds the same solutions again; it never looks
+    at the clock.
+
+    After start(), best_solution is the best solution and all_solutions has the num_solutions_to_find best different
+    schedules that the search has seen, the best first. No schedule is in the list twice, so it is shorter if the
+    search has not seen that many, for example on an instance with a single operation. The initial solution counts
+    as seen. If nothing better was found, best_solution is the initial solution.
+
+    With benchmark=True the agent also has, after start():
+
+    - benchmark_iterations: number of iterations made
+    - seed_solution_makespan_v_iter: makespan of the current solution after every iteration
+    - neighborhood_size_v_iter: number of evaluations in every iteration, see neighborhood_size
+    - tabu_size_v_iter: number of moves that are tabu after every iteration, i.e. pairs of an operation and a
+      machine that it may not be put on
+    - min_makespan_coordinates: (iteration, makespan) of the best solution, (0, its makespan) if that is the initial one
+
+    The three series are numpy arrays with one entry per iteration, 16 bytes per iteration together.
 
     :type stopping_condition: float
     :param stopping_condition: either the duration in seconds or the number of iterations to search
@@ -37,26 +115,35 @@ class TabuSearchAgent:
     :param num_solutions_to_find: number of best solutions to find
 
     :type tabu_list_size: int
-    :param tabu_list_size: size of the Tabu list
+    :param tabu_list_size: tabu tenure: number of iterations for which an operation may not be put back on a machine
+        that it was taken from. While the search does not improve the tenure is two and three times as long, see
+        reset_threshold.
 
     :type neighborhood_size: int
-    :param neighborhood_size: size of neighborhoods to generate during each iteration
+    :param neighborhood_size: most evaluations in an iteration. Taking an operation of the critical path out of the
+        schedule is one evaluation, every position that is valued for it is another one. If the limit is reached, the
+        rest of the critical path is not looked at in that iteration. 1 is treated as 2.
 
     :type neighborhood_wait: float
-    :param neighborhood_wait: maximum time (in seconds) to wait while generating a neighborhood. Not used by a search
-        that is bounded by iterations and has a seed.
+    :param neighborhood_wait: deprecated and without effect, it was the time limit for generating a neighborhood
 
     :type probability_change_machine: float
-    :param probability_change_machine: probability of changing a chosen operations machine, must be in range [0, 1]
+    :param probability_change_machine: probability that another machine of an operation is looked at when the
+        operation is taken out, must be in range [0, 1]. Its own machine always is. With 0 every operation stays on
+        its machine.
 
     :type reset_threshold: int
-    :param reset_threshold: number of iterations to potentially force a worse move after if the best solution is not improved
+    :param reset_threshold: number of iterations without a new best solution after which the tabu tenure grows from
+        tabu_list_size to twice, after as many again to three times tabu_list_size. Then it starts again with
+        tabu_list_size, as it does when a new best solution is found. 0 keeps the tenure at tabu_list_size.
 
     :type benchmark: bool
     :param benchmark: if true benchmark data is gathered
 
     :type seed: None | int | [int] | numpy.random.SeedSequence
     :param seed: seed of the random number generator, None takes entropy from the operating system for every start
+
+    :raise: ValueError if a parameter is out of range
     """
 
     def __init__(
@@ -65,9 +152,9 @@ class TabuSearchAgent:
         time_condition,
         initial_solution,
         num_solutions_to_find=1,
-        tabu_list_size=50,
+        tabu_list_size=20,
         neighborhood_size=300,
-        neighborhood_wait=0.1,
+        neighborhood_wait=None,
         probability_change_machine=0.8,
         reset_threshold=100,
         benchmark=False,
@@ -78,6 +165,11 @@ class TabuSearchAgent:
 
         See help(TabuSearchAgent)
         """
+        _warn_neighborhood_wait(neighborhood_wait, stacklevel=2)
+        _check_parameters(
+            num_solutions_to_find, tabu_list_size, neighborhood_size, probability_change_machine, reset_threshold
+        )
+
         self.runtime = None
         self.iterations = None
         self.time_condition = time_condition
@@ -90,15 +182,10 @@ class TabuSearchAgent:
         self.num_solutions_to_find = num_solutions_to_find
         self.tabu_list_size = tabu_list_size
         self.neighborhood_size = neighborhood_size
-        self.neighborhood_wait = neighborhood_wait
         self.probability_change_machine = probability_change_machine
         self.reset_threshold = reset_threshold
         self.benchmark = benchmark
         self.seed = seed
-        if time_condition or seed is None:
-            self.neighborhood_attempts = None
-        else:
-            self.neighborhood_attempts = _ATTEMPTS_PER_NEIGHBOR * neighborhood_size
 
         # uninitialized ts results
         self.all_solutions = []
@@ -112,57 +199,6 @@ class TabuSearchAgent:
             self.tabu_size_v_iter = []
             self.min_makespan_coordinates = (0, 0)
 
-    def _generate_neighborhood(self, seed_solution, dependency_matrix_index_encoding, usable_machines_matrix, rng=None):
-        """
-        Generates a neighborhood of Solutions instances that are neighbors of the seed_solution parameter.
-
-        :type seed_solution: Solution
-        :param seed_solution: The solution to generate a neighborhood of
-
-        :type dependency_matrix_index_encoding: nparray
-        :param dependency_matrix_index_encoding: Dependency matrix index encoding from static Data
-
-        :type usable_machines_matrix: nparray
-        :param usable_machines_matrix: Usable machines matrix from static Data
-
-        :type rng: Rng
-        :param rng: random number generator of the search
-
-        :rtype: SolutionSet
-        :returns: Neighboring Solutions
-        """
-        # Either the clock or the number of attempts ends the loop if there are not enough different neighbors. A small
-        # instance has fewer than neighborhood_size of them.
-        use_clock = self.neighborhood_attempts is None
-        stop_time = time.time() + self.neighborhood_wait
-        attempts = 0
-        neighborhood = _SolutionSet()
-        while neighborhood.size < self.neighborhood_size:
-            if use_clock:
-                if time.time() >= stop_time:
-                    break
-            elif attempts >= self.neighborhood_attempts:
-                break
-            attempts += 1
-
-            try:
-                neighbor = generate_neighbor(
-                    seed_solution,
-                    self.probability_change_machine,
-                    dependency_matrix_index_encoding,
-                    usable_machines_matrix,
-                    rng,
-                )
-
-                if neighbor not in neighborhood:
-                    neighborhood.add(neighbor)
-
-            except InfeasibleSolutionException:
-                # this should not happen
-                # if it does don't add the infeasible solution to the neighborhood
-                pass
-        return neighborhood
-
     def start(self, multi_process_queue=None):
         """
         Starts the search for this TabuSearchAgent.
@@ -175,194 +211,71 @@ class TabuSearchAgent:
         :rtype: Solution
         :returns: best Solution found
         """
+        # a search that is bounded by iterations does not look at the clock at all
+        stop_time = time.perf_counter() + self.runtime if self.time_condition else None
+        data = self.initial_solution.data
 
-        # get static data
-        dependency_matrix_index_encoding = self.initial_solution.data.job_task_index_matrix
-        usable_machines_matrix = self.initial_solution.data.usable_machines_matrix
+        # Made here and not kept, so that the search is made in the worker process and the agent can be sent back from
+        # there.
+        search = CriticalPathSearch(
+            data,
+            self.initial_solution.operation_2d_array,
+            Rng(self.seed),
+            self.num_solutions_to_find,
+            self.tabu_list_size,
+            self.neighborhood_size,
+            self.probability_change_machine,
+            self.reset_threshold,
+            count_tabu_moves=self.benchmark,
+        )
 
-        # Made here and not kept, so that it is made in the worker process and the agent can be sent back from there.
-        rng = Rng(self.seed)
+        # The search runs without the interpreter lock, a number of iterations at a time, so that Ctrl-C works and a
+        # time limit is kept. What it finds does not depend on these numbers.
+        recorded = [(np.empty(0), np.empty(0, dtype=np.intc), np.empty(0, dtype=np.intc))]
 
-        # ts variables
-        tabu_list = _TabuList()
-        seed_solution = self.initial_solution
-        best_solutions_heap = Heap(max_heap=True)
-        for _ in range(self.num_solutions_to_find):
-            best_solutions_heap.push(self.initial_solution)
+        def run(iterations):
+            if not self.benchmark:
+                search.run(iterations)
+                return
+            series = np.empty(iterations), np.empty(iterations, dtype=np.intc), np.empty(iterations, dtype=np.intc)
+            search.run(iterations, *series)
+            recorded.append(series)
 
-        # variables used for restarts
-        lacking_solution = seed_solution
-        counter = 0
+        if self.time_condition:
+            iterations = 1
+            while (now := time.perf_counter()) < stop_time:
+                run(iterations)
+                seconds_per_iteration = max(time.perf_counter() - now, 1e-9) / iterations
+                seconds = min(_SECONDS_PER_LOOK, stop_time - time.perf_counter())
+                # not more than twice as many as the last time, one of them may have been unusually fast
+                iterations = max(1, min(int(seconds / seconds_per_iteration), 2 * iterations))
+        else:
+            remaining = max(0, math.ceil(self.iterations))
+            per_call = max(1, _OPERATIONS_PER_CALL // (search.n * max(self.neighborhood_size, 2)))
+            while remaining > 0:
+                run(min(remaining, per_call))
+                remaining -= min(remaining, per_call)
 
-        iterations = 0
-
-        # variables used for benchmarks
-        neighborhood_size_v_iter = []
-        tabu_size_v_iter = []
-        seed_solution_makespan_v_iter = []
-        absolute_best_solution_makespan = seed_solution.makespan
-        absolute_best_solution_iteration = 0
-
-        # create stopping condition function
-        stop_condition = get_stop_condition(self.time_condition, self.runtime, self.iterations)
-
-        while not stop_condition(iterations):
-            neighborhood = self._generate_neighborhood(
-                seed_solution, dependency_matrix_index_encoding, usable_machines_matrix, rng
-            )
-
-            sorted_neighborhood = sorted(neighborhood.solutions.items())
-            break_boolean = False
-
-            for _, lst in sorted_neighborhood:  # sort neighbors in increasing order by makespan
-                for neighbor in sorted(lst):  # sort subset of neighbors with the same makespans
-                    if neighbor not in tabu_list:
-                        # if new seed solution is not better than current seed solution add it to the tabu list
-                        if neighbor >= seed_solution:
-                            tabu_list.put(seed_solution)
-                            if len(tabu_list) > self.tabu_list_size:
-                                tabu_list.get()
-
-                        seed_solution = neighbor
-                        break_boolean = True
-                        break
-
-                if break_boolean:
-                    break
-
-            if seed_solution < best_solutions_heap[0]:
-                best_solutions_heap.pop()  # remove the worst best solution from the heap
-                best_solutions_heap.push(seed_solution)  # add the new best solution to the heap
-                if self.benchmark and seed_solution.makespan < absolute_best_solution_makespan:
-                    absolute_best_solution_makespan = seed_solution.makespan
-                    absolute_best_solution_iteration = iterations
-
-            # if solution is not being improved after a number of iterations, force a move to a worse one
-            counter += 1
-            if counter > self.reset_threshold:
-                if not lacking_solution > seed_solution and len(sorted_neighborhood) > 10:
-                    # add the seed solution to the tabu list
-                    tabu_list.put(seed_solution)
-                    if len(tabu_list) > self.tabu_list_size:
-                        tabu_list.get()
-                    # choose a worse solution from the neighborhood
-                    seed_solution = sorted_neighborhood[1 + rng.below(int(0.2 * len(sorted_neighborhood)))][1][0]
-
-                counter = 0
-                lacking_solution = seed_solution
-
-            if self.benchmark:
-                iterations += 1
-                neighborhood_size_v_iter.append(neighborhood.size)
-                seed_solution_makespan_v_iter.append(seed_solution.makespan)
-                tabu_size_v_iter.append(len(tabu_list))
-            elif not self.time_condition:
-                iterations += 1
-
-        # convert best_solutions_heap to a sorted list
+        # The solutions are made from the operation lists like any other, so their makespans are the ones that
+        # compute_machine_makespans gets. The search adds in the same order and has the same numbers.
         best_solutions_list = []
-        while len(best_solutions_heap) > 0:
-            sol = best_solutions_heap.pop()
+        for _, operation_2d_array, is_initial_solution in search.solutions():
+            sol = self.initial_solution if is_initial_solution else Solution(data, operation_2d_array)
             sol.machine_makespans = np.asarray(sol.machine_makespans)
             best_solutions_list.append(sol)
 
         self.all_solutions = best_solutions_list
-        self.best_solution = min(best_solutions_list)
+        self.best_solution = best_solutions_list[0]
 
         if self.benchmark:
-            self.benchmark_iterations = iterations
-            self.neighborhood_size_v_iter = neighborhood_size_v_iter
-            self.seed_solution_makespan_v_iter = seed_solution_makespan_v_iter
-            self.tabu_size_v_iter = tabu_size_v_iter
-            self.min_makespan_coordinates = (absolute_best_solution_iteration, absolute_best_solution_makespan)
+            self.benchmark_iterations = search.iterations
+            self.seed_solution_makespan_v_iter, self.neighborhood_size_v_iter, self.tabu_size_v_iter = (
+                np.concatenate(series) for series in zip(*recorded, strict=True)
+            )
+            self.min_makespan_coordinates = (max(search.best_iteration, 0), search.best_makespan)
 
         if multi_process_queue is not None:
             # pickle results and add to Queue
-            self.initial_solution.machine_makespans = np.asarray(self.initial_solution.machine_makespans)
             multi_process_queue.put(pickle.dumps(self, protocol=-1))
 
         return self.best_solution
-
-
-"""
-TS data structures
-"""
-
-
-class _TabuList(Queue):
-    """
-    Queue for containing Solution instances.
-    """
-
-    def __init__(self, max_size=0):
-        super().__init__(max_size)
-        self.solutions = _SolutionSet()
-
-    def put(self, solution, block=True, timeout=None):
-        super().put(solution, block, timeout)
-        self.solutions.add(solution)
-
-    def get(self, block=True, timeout=None):
-        result = super().get(block, timeout)
-        self.solutions.remove(result)
-        return result
-
-    def __contains__(self, solution):
-        return solution in self.solutions
-
-    def __len__(self):
-        return self.solutions.size
-
-
-class _SolutionSet:
-    """
-    Set for containing Solution instances.
-    """
-
-    def __init__(self):
-        self.size = 0
-        self.solutions = {}
-
-    def add(self, solution):
-        """
-        Adds a solution and increments size.
-
-        :type solution: Solution
-        :param solution: solution to add
-
-        :returns: None
-        """
-        if solution.makespan not in self.solutions:
-            self.solutions[solution.makespan] = [solution]
-        else:
-            self.solutions[solution.makespan].append(solution)
-
-        self.size += 1
-
-    def remove(self, solution):
-        """
-        Removes a solution and decrements size.
-
-        :type solution: Solution
-        :param solution: solution to remove
-
-        :returns: None
-        """
-        if len(self.solutions[solution.makespan]) == 1:
-            del self.solutions[solution.makespan]
-        else:
-            self.solutions[solution.makespan].remove(solution)
-
-        self.size -= 1
-
-    def __contains__(self, solution):
-        """
-        Returns true if the solution is in this _SolutionSet.
-
-        :type solution: Solution
-        :param solution: solution to look for
-
-        :rtype: bool
-        :returns: true if the solution is in this _SolutionSet
-        """
-        return solution.makespan in self.solutions and solution in self.solutions[solution.makespan]

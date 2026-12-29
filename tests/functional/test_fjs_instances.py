@@ -10,7 +10,6 @@ ts_parameters = {
     'num_processes': 1,
     'tabu_list_size': 10,
     'neighborhood_size': 25,
-    'neighborhood_wait': 0.1,
     'probability_change_machine': 0.8,
 }
 

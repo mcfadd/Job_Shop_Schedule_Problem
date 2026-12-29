@@ -74,7 +74,6 @@ def test_statistics(benchmark_solver, csv_data_solution_factory, tmp_path):
             False,
             csv_data_solution_factory.get_solution(),
             neighborhood_size=5,
-            neighborhood_wait=1,
             benchmark=True,
         )
         for iterations in (1, 2, 6)
