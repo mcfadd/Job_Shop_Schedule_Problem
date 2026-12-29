@@ -106,9 +106,8 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   the number of moves that are tabu; these and `seed_solution_makespan_v_iter` are numpy arrays instead of lists. The
   plots of the benchmark report show at most 2000 points per tabu search, the lowest and highest value of every
   stretch of iterations, and have new titles.
-- `tabu_list_size`, `neighborhood_size`, `reset_threshold`, `num_solutions_per_process` and `num_solutions_to_find`
-  raise a `ValueError` if they are too small or not whole numbers, and so do a `probability_change_machine` outside
-  [0, 1] and an initial solution that does not have every operation exactly once.
+- `tabu_list_size`, `neighborhood_size`, `reset_threshold`, `num_solutions_per_process` and `num_solutions_to_find` raise
+  a `ValueError` if they are too small or not whole numbers, and so does a `probability_change_machine` outside [0, 1].
 - `SpreadsheetData` raises a `ValueError` for setup times below -1. They used to mean the same as -1, not allowed.
 
 ### Deprecated
@@ -171,6 +170,10 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - Tabu search never returned for an instance in which no operation can move, such as a single operation or a single
   job on fixed machines.
 - A `.fjs` file that starts with a byte order mark, which some editors on Windows write, was refused.
+- `Solution` accepted an operation on a machine that cannot run it and counted its run time as -1 minute. It now
+  raises `InfeasibleSolutionException`, with the operation and the row in the message.
+- `Solution` accepted a list with one operation twice in place of another, and a job, task or machine that does not
+  exist (a negative job id could end the interpreter). These raise `InfeasibleSolutionException` now.
 
 ## 2.2.0 (2026-12-28)
 
