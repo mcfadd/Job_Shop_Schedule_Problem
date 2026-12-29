@@ -105,7 +105,9 @@ class GASelectionEnum(Enum):
 
     The genetic algorithm calls a member with a third argument, the random number generator of the search, so that a
     search with a seed can be repeated. Another callable gets the two arguments above. If it makes random choices it
-    has to bring its own generator, and the search can be repeated only if that one starts from the same state.
+    has to bring its own generator, and the search can be repeated only if that one starts from the same state. That
+    includes a function that calls a member, e.g. with another selection_size: without the third argument the member
+    draws from a generator that no seed has an influence on.
     """
 
     # member() is needed because a plain function in an Enum body becomes a method instead of a member.

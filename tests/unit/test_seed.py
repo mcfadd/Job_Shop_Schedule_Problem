@@ -22,7 +22,7 @@ import pytest
 from JSSP import FJSData, SolutionFactory, Solver, SpreadsheetData
 from JSSP import solver as solver_module
 from JSSP._rng import Rng
-from JSSP.genetic_algorithm import GASelectionEnum, GeneticAlgorithmAgent
+from JSSP.genetic_algorithm import GASelectionEnum, GeneticAlgorithmAgent, ga
 from JSSP.genetic_algorithm._ga_helpers import crossover
 from JSSP.tabu_search import TabuSearchAgent, ts
 from JSSP.tabu_search._generate_neighbor import generate_neighbor
@@ -429,6 +429,21 @@ def test_time_bound_genetic_algorithm_starts_from_the_seed(mk01):
     assert digest(*solver.ga_agent.result_population) != digest(*other_seed.ga_agent.result_population)
 
 
+def test_random_solutions_that_the_genetic_algorithm_adds_repeat(mk01, monkeypatch):
+    """It adds them if the parents and their children are in the next generation already, which is rare otherwise."""
+    monkeypatch.setattr(ga, 'crossover', lambda parent1, *_: parent1)
+    population = [SolutionFactory(mk01, seed=1).get_solution()] * 12
+
+    def run(seed):
+        agent = GeneticAlgorithmAgent(1, population, selection_size=2, seed=seed)
+        with_time_limit(agent.start)
+        return [digest(solution) for solution in agent.result_population]
+
+    assert len(set(run(8))) > 5
+    assert run(8) == run(8)
+    assert run(8) != run(9)
+
+
 def test_genetic_algorithm_agent_repeats(mk01):
     population = SolutionFactory(mk01, seed=1).get_n_solutions(12)
 
@@ -477,6 +492,15 @@ def test_solver_keeps_the_seed_it_was_given(mk01, workers_in_this_process):
     assert solver.seed == [4, 2]
 
 
+def test_solver_keeps_a_seed_that_the_caller_changes_later(mk01):
+    solver, seed = Solver(mk01), [4, 2]
+    solver.genetic_algorithm_iter(1, seed=seed, **GA_PARAMETERS)
+
+    seed[1] += 1
+
+    assert solver.seed == [4, 2]
+
+
 def test_solver_keeps_the_seed_it_drew(mk01):
     solver = Solver(mk01)
 
@@ -515,8 +539,8 @@ def test_verbose_prints_the_seed(mk01, workers_in_this_process, capsys, run):
     drawn = solver.seed
     getattr(solver, run)(1, verbose=True, seed=77, **parameters)
 
-    assert capsys.readouterr().out.splitlines().count(f'seed = {drawn}') == 1
-    assert solver.seed == 77
+    printed = [line for line in capsys.readouterr().out.splitlines() if line.startswith('seed')]
+    assert printed == [f'seed = {drawn}', 'seed = 77']
 
 
 def test_seed_parameter_is_the_last_one():

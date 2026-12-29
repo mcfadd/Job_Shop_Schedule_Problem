@@ -1,3 +1,4 @@
+import copy
 import heapq
 import time
 
@@ -25,7 +26,8 @@ def get_seed_sequence(seed):
             # its children are not handed out a second time, the caller may have given them to something else
             n_children_spawned=seed.n_children_spawned,
         )
-    return np.random.SeedSequence(seed)
+    # A SeedSequence keeps the list it is made from, and the caller may go on to change that list.
+    return np.random.SeedSequence(copy.deepcopy(seed))
 
 
 def get_seed_to_repeat(seed_sequence):

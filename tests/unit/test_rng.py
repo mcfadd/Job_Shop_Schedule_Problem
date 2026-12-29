@@ -28,7 +28,8 @@ def test_below_a_power_of_two_is_the_upper_bits(bits):
     assert [rng.below(2**bits) for _ in range(100)] == [raw >> (64 - bits) for raw in raw_integers(12, 100)]
 
 
-@pytest.mark.parametrize('n', [3, 6, 10, 222, 2**32 - 5, 2**32 + 1, 2**62 + 12345])
+# For 3 * 2^30 one number out of four is rejected. Otherwise every third result would be twice as likely as the others.
+@pytest.mark.parametrize('n', [3, 6, 10, 222, 3 * 2**30, 2**32 - 5, 2**32 + 1, 2**62 + 12345])
 def test_below_follows_the_documented_method(n):
     """
     Lemire's method on the upper 32 bits of a random integer, and a bit mask with rejection for n over 2^32.

@@ -224,7 +224,8 @@ class Solver:
         :param neighborhood_size: size of neighborhoods to generate during tabu search
 
         :type neighborhood_wait: float
-        :param neighborhood_wait: maximum time to wait while generating a neighborhood in seconds
+        :param neighborhood_wait: maximum time to wait while generating a neighborhood in seconds. Not used
+            by a search that is bounded by iterations and has a seed, see TabuSearchAgent.
 
         :type probability_change_machine: float
         :param probability_change_machine: probability of changing a chosen operations machine, must be in range [0, 1]
@@ -311,7 +312,8 @@ class Solver:
         :param neighborhood_size: size of neighborhoods to generate during tabu search
 
         :type neighborhood_wait: float
-        :param neighborhood_wait: maximum time to wait while generating a neighborhood in seconds
+        :param neighborhood_wait: maximum time to wait while generating a neighborhood in seconds. Not used
+            by a search that is bounded by iterations and has a seed, see TabuSearchAgent.
 
         :type probability_change_machine: float
         :param probability_change_machine: probability of changing a chosen operations machine, must be in range [0, 1]

@@ -26,7 +26,8 @@ class SolutionFactory:
     the rule itself leads to. Use get_solution for such an instance.
 
     The random choices come from a generator that belongs to the factory. Two factories with the same seed return the
-    same solutions in the same order.
+    same solutions in the same order. A copy of a factory, e.g. in another process, goes on with the same solutions as
+    the original.
 
     :type data: Data
     :param data: JSSP instance data

@@ -118,6 +118,8 @@ What to know about seeds:
   Without a seed it limits the time as before. For that reason ``solver.seed`` repeats a ``tabu_search_iter`` that was run
   without a seed only if no neighborhood ran into either limit; pass a seed from the start to be sure.
 - Initial solutions or a population that you pass in have to be the same, and so do the choices of your own selection method.
+  A function that calls a member of ``GASelectionEnum`` does not repeat: only the genetic algorithm itself gives the member
+  the random number generator of the search.
 - Another version of JSSP may return another solution for the same seed.
 - JSSP has random number generators of its own. ``random.seed()`` and ``numpy.random.seed()`` have no influence on it,
   and it does not change their state.
