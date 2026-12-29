@@ -354,6 +354,15 @@ def test_worker_that_ignores_sigterm(start_method, monkeypatch, tmp_path):
     assert multiprocessing.active_children() == []
 
 
+def test_worker_that_gets_ctrl_c_first(start_method):
+    # the main process gets it too and decides what happens
+    def run():
+        with _workers.start_workers([SmallAgent(partial(signal.raise_signal, signal.SIGINT))]) as workers:
+            return _workers.collect_results(workers, lambda: None)
+
+    assert with_time_limit(run)[0].is_done
+
+
 def keep_process_alive():
     # Threads inherit daemon, and a forked worker comes from the daemon thread of with_time_limit.
     threading.Thread(target=LONG_SEARCH, daemon=False).start()
@@ -401,6 +410,27 @@ Solver(FJSData({str(large_instance)!r})).tabu_search_iter(1, num_processes=1)
     assert 'TabuSearchWorkerException' in result.stderr
     # python explains the mistake
     assert "if __name__ == '__main__':" in result.stderr
+
+
+def test_main_process_that_exits_while_a_worker_starts(start_method, tmp_path):
+    # This returns when nobody has the other end of stdout and stderr any more, and the worker has it too.
+    result = run_script(
+        tmp_path,
+        f"""
+import multiprocessing
+import os
+
+from JSSP.tabu_search import _workers
+
+if __name__ == '__main__':
+    multiprocessing.set_start_method({start_method!r})
+    connection, connection_of_worker = multiprocessing.Pipe()
+    multiprocessing.Process(target=_workers._run_worker, args=(connection_of_worker,)).start()
+    connection.recv_bytes()
+    os._exit(0)
+""",
+    )
+    assert (result.returncode, result.stderr) == (0, '')
 
 
 def test_interrupted_script(tmp_path):

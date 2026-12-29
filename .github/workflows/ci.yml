@@ -144,7 +144,7 @@ jobs:
 
   examples:
     # Keeps the documentation honest: installs JSSP the way a user would (not editable) and
-    # then runs the python blocks in README.md and every notebook in examples/ against it.
+    # then runs the python blocks and jssp commands in README.md and the docs, and every notebook in examples/ against it.
     # Python 3.14 starts worker processes with forkserver/spawn on every OS, which is the
     # strictest case for the multiprocessing code in the examples.
     name: README example and notebooks / ${{ matrix.os }}

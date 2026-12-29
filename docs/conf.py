@@ -6,7 +6,13 @@
 # The API pages are built with autodoc, which imports JSSP. JSSP therefore has to be
 # installed (pip install -e ".[docs]") before the docs are built.
 
+import os
+import subprocess
+import sys
 from importlib.metadata import version as _installed_version
+
+from docutils import nodes
+from docutils.parsers.rst import Directive
 
 master_doc = 'index'
 
@@ -53,3 +59,28 @@ exclude_patterns = ['_build', 'README.md']
 html_static_path = ['_static']
 
 html_theme = 'sphinx_rtd_theme'
+
+
+# -- Help texts of the command line interface --------------------------------
+
+
+class CommandHelp(Directive):
+    """
+    Shows what a command prints with --help, e.g. ``.. command-help:: solve`` for ``jssp solve --help``.
+    """
+
+    required_arguments = 1
+
+    def run(self):
+        process = subprocess.run(
+            [sys.executable, '-m', 'JSSP', *self.arguments, '--help'],
+            env={**os.environ, 'COLUMNS': '100', 'NO_COLOR': '1'},
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        return [nodes.literal_block(process.stdout, process.stdout, language='text')]
+
+
+def setup(app):
+    app.add_directive('command-help', CommandHelp)

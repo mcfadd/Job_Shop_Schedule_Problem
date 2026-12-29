@@ -56,10 +56,11 @@ Every pull request runs two GitHub Actions workflows:
 - [CI](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/ci.yml) lints the code with
   [ruff](https://docs.astral.sh/ruff/), checks that it is formatted with `ruff format`, and runs the unit and functional tests on
   Linux, macOS and Windows for every supported Python version, and once more with the oldest dependency versions that
-  `pyproject.toml` allows. It also installs JSSP the way a user would and runs the python blocks in `README.md` and
-  every notebook in `examples/` (`python tools/check_examples.py`), so a change that breaks an example fails the build.
-  One more job measures the coverage of the tests, Cython code included, and fails below the threshold in `pyproject.toml`.
-  The table is in the summary of the run, the html report is one of its artifacts.
+  `pyproject.toml` allows. It also installs JSSP the way a user would and runs the python blocks and `jssp` commands in
+  `README.md` and the docs, and every notebook in `examples/` (`python tools/check_examples.py`), so a change that
+  breaks an example fails the build. One more job measures the coverage of the tests, Cython code included, and fails
+  below the threshold in `pyproject.toml`. The table is in the summary of the run, the html report is one of its
+  artifacts.
 - [Wheels](https://github.com/mcfadd/Job_Shop_Schedule_Problem/actions/workflows/wheels.yml) builds a wheel for every
   supported platform with [cibuildwheel](https://cibuildwheel.pypa.io/) and runs the unit tests against each installed wheel.
 

@@ -29,6 +29,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - `UnsupportedFileTypeException` (a `ValueError`) for an input file that is neither .csv nor .xlsx, and
   `NoBenchmarkResultsException` (a `RuntimeError`) if there are no benchmark results to show. Both are still a
   `UserWarning`, which was raised before.
+- The command `jssp` (also `python -m JSSP`). `jssp solve instance.fjs --time 30 --gantt out.html` solves a .fjs file
+  or a folder with csv files, and can write a gantt chart, an Excel file and a JSON file. `jssp convert` makes csv
+  files of a .fjs file.
 
 ### Changed
 
@@ -81,6 +84,7 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - The `test` extra installs openpyxl, because reading `.xlsx` instances is tested now.
 - A `selection_size` below 2 raises a `ValueError` instead of an `AssertionError`.
 - An `InfeasibleSolutionException` always has a message that says what makes a solution infeasible.
+- `import JSSP` imports pandas, plotly and the modules of the package when they are used for the first time.
 
 ### Deprecated
 
@@ -133,6 +137,10 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - `Solver.iplot_benchmark_results` showed nothing and raised no error if only one algorithm had run, without
   `benchmark=True`.
 - The benchmark report failed with an `IndexError` after a genetic algorithm with `benchmark=True` was interrupted.
+- Ctrl-C during tabu search could end in a `TabuSearchWorkerException`, if a worker process reacted before the main
+  process.
+- On Linux a forked worker process of tabu search stayed behind if the main process ended while it started the
+  workers.
 
 ## 2.2.0 (2026-12-28)
 

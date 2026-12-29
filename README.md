@@ -19,8 +19,21 @@ JSSP has two different optimization algorithms:
 3. Plot tabu search and/or genetic algorithm optimization using [Plotly](https://plotly.com/python/).
 4. Create gantt charts using [Plotly](https://plotly.com/python/), as html files or as figures that you can restyle and export.
 5. Create production schedule excel file.
+6. Solve an instance with one command.
 
 For more information as well as examples, [read the docs](https://job-shop-schedule-problem.readthedocs.io/en/latest/).
+
+### Quick Start
+
+After the [installation](#how-to-install), one line solves an instance and draws the schedule. Run this one in the root of this repo:
+
+```bash
+jssp solve data/fjs_data/Brandimarte/Brandimarte_Mk01.fjs --time 10 --gantt output/gantt.html
+```
+
+It prints the makespan and where the files are. Instead of a `.fjs` file it also takes a folder with csv files, which can have setup times, such as [data/setup_times_example](data/setup_times_example).
+`jssp solve --help` lists the options, e.g. for an Excel file or a JSON file, and [the docs](https://job-shop-schedule-problem.readthedocs.io/en/latest/command_line.html) explain them.
+To use JSSP from Python see [How to Use](#how-to-use).
 
 ## Results
 

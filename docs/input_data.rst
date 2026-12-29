@@ -63,7 +63,7 @@ Job Task Sequence Usable_Machines Pieces Processing_Times
 * Where it is empty, or if the table does not have the column, *Pieces* is used.
 * A row in which both are empty is an error, and so is a list that does not have one value for each usable machine.
 
-``Data.convert_fjs_to_csv`` writes this column when it converts a ``.fjs`` file to csv files.
+``Data.convert_fjs_to_csv`` and the command ``jssp convert`` write this column when they convert a ``.fjs`` file to csv files.
 
 machineRunSpeed.csv
 ~~~~~~~~~~~~~~~~~~~

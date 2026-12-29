@@ -13,8 +13,10 @@ and they do not fit into the buffer of that pipe, start() never returns.
 import contextlib
 import multiprocessing as mp
 import pickle
+import signal
 import time
 import traceback
+from multiprocessing.connection import wait
 
 from ..exception import TabuSearchWorkerException
 
@@ -23,6 +25,28 @@ _POLL_INTERVAL = 0.05
 
 # time in seconds that a worker has to exit by itself
 _EXIT_TIMEOUT = 5
+
+
+def _get_agent(connection):
+    """
+    Tells the main process that this worker is ready and waits for its agent.
+
+    :type connection: multiprocessing.connection.Connection
+    :param connection: end of the pipe of the worker
+
+    :rtype: bytes
+    :returns: the pickled agent, or None if the main process is gone, e.g. because it was ended while it started workers
+    """
+    main_process = mp.parent_process().sentinel
+    try:
+        connection.send_bytes(pickle.dumps(('ready', None)))
+        # The pipe alone does not tell a forked worker that the main process is gone, because the worker has a copy of the
+        # other end. It would wait forever.
+        if main_process not in wait([connection, main_process]):
+            return connection.recv_bytes()
+    except (EOFError, ConnectionError):
+        pass
+    return None
 
 
 def _run_worker(connection):
@@ -34,9 +58,15 @@ def _run_worker(connection):
 
     :returns: None
     """
+    # Ctrl-C in a terminal goes to all processes. The one that started this worker kills it then. If this worker reacted
+    # first, its KeyboardInterrupt would arrive there as the failure of a worker.
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    pickled_agent = _get_agent(connection)
+    if pickled_agent is None:
+        return
+
     try:
-        connection.send_bytes(pickle.dumps(('ready', None)))
-        ts_agent = pickle.loads(connection.recv_bytes())
+        ts_agent = pickle.loads(pickled_agent)
         ts_agent.start()
         message = pickle.dumps((ts_agent, None), protocol=-1)
     except BaseException:
