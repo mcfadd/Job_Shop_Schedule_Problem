@@ -282,9 +282,8 @@ class Data(ABC):
                 fout.write('Job,Task,Sequence,Usable_Machines,Pieces,Processing_Times\n')
 
                 lines = [line for line in [raw_line.strip() for raw_line in fin] if line]
-                line = [int(s) for s in re.sub(r'\s+', ' ', lines[0].strip()).split(' ')[:-1]]
-
-                total_num_machines = line[1]
+                # the number of jobs and of machines, an average number of machines per operation may follow
+                total_num_machines = int(lines[0].split()[1])
 
                 # iterate over jobs
                 for job_id, tasks in enumerate(lines[1:]):
@@ -795,10 +794,8 @@ class FJSData(Data):
         # read .fjs input file
         with open(self.fjs_file_path) as fin:
             lines = [line for line in [raw_line.strip() for raw_line in fin] if line]  # read all non-blank lines
-            first_line = [int(s) for s in re.sub(r'\s+', ' ', lines[0].strip()).split(' ')[:-1]]
-
-            self.total_number_of_jobs = first_line[0]  # get total num jobs
-            self.total_number_of_machines = first_line[1]  # get total num machines
+            # an average number of machines per operation may follow these two numbers
+            self.total_number_of_jobs, self.total_number_of_machines = (int(s) for s in lines[0].split()[:2])
 
             self.total_number_of_tasks = 0
             self.max_tasks_for_a_job = 0
