@@ -59,7 +59,7 @@ jobs:
         run: |
           python -m pip install "$(ls dist/*.tar.gz)[test]"
           mkdir sdist-test
-          cp -r tests data sdist-test/
+          cp -r tests data benchmarks sdist-test/
           cd sdist-test
           python -m pytest tests/unit_tests
 

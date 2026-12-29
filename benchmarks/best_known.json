@@ -1,0 +1,28 @@
+{
+  "description": "Reference makespan bounds for the Brandimarte (1993) flexible job shop instances Mk01-Mk10.",
+  "source": {
+    "name": "SchedulingLab/fjsp-instances, instances.json",
+    "url": "https://github.com/SchedulingLab/fjsp-instances/blob/ac4c3402312bfbeafcf4472d78be567d4e6b46ab/instances.json",
+    "commit": "ac4c3402312bfbeafcf4472d78be567d4e6b46ab",
+    "retrieved": "2026-12-28",
+    "license": "MIT",
+    "bounds_taken_from": [
+      "D. Behnke and M. J. Geiger. Test instances for the flexible job shop scheduling problem with work centers. Research report, Helmut-Schmidt-Universitaet Hamburg, 2012.",
+      "A. Schutt, T. Feydy and P. J. Stuckey. Scheduling Optional Tasks with Explanation. CP 2013, LNCS 8124, pp. 628-644."
+    ],
+    "caveat": "The source repository warns that its data may not be accurate and that the original papers are authoritative. More recent papers may report better upper bounds for the instances that are not solved to optimality."
+  },
+  "notes": "lower_bound == upper_bound means the source records the value as a proven optimum. The operations of all ten instance files in data/fjs_data/Brandimarte were compared with the source's copies and are identical; Mk06 only differs in the machine count declared in its header line (15 here, 10 in the source), which cannot change a makespan.",
+  "instances": {
+    "Mk01": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk01.fjs", "lower_bound": 40, "upper_bound": 40},
+    "Mk02": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk02.fjs", "lower_bound": 24, "upper_bound": 26},
+    "Mk03": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk03.fjs", "lower_bound": 204, "upper_bound": 204},
+    "Mk04": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk04.fjs", "lower_bound": 60, "upper_bound": 60},
+    "Mk05": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk05.fjs", "lower_bound": 168, "upper_bound": 172},
+    "Mk06": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk06.fjs", "lower_bound": 33, "upper_bound": 58},
+    "Mk07": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk07.fjs", "lower_bound": 133, "upper_bound": 139},
+    "Mk08": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk08.fjs", "lower_bound": 523, "upper_bound": 523},
+    "Mk09": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk09.fjs", "lower_bound": 307, "upper_bound": 307},
+    "Mk10": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk10.fjs", "lower_bound": 175, "upper_bound": 197}
+  }
+}

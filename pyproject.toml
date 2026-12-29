@@ -49,6 +49,8 @@ dependencies = [
 excel = ["openpyxl>=3.1"]
 test = ["pytest>=8"]
 docs = ["sphinx>=7", "sphinx-rtd-theme>=2"]
+# static image export for benchmarks/make_report.py (kaleido drives a local Chrome)
+benchmark = ["kaleido>=1"]
 # enough to execute the notebooks in examples/ headlessly (tools/check_examples.py)
 notebooks = ["ipykernel>=6", "nbclient>=0.10"]
 # pinned exactly so that a new ruff release cannot turn CI red on its own
@@ -96,5 +98,5 @@ skip = ["cp3??t-*", "*-musllinux_*"]
 # Every wheel is installed into a clean environment and has to pass the unit tests.
 # The tests are copied out of the source tree, so they import the installed wheel.
 test-extras = ["test"]
-test-sources = ["tests", "data"]
+test-sources = ["tests", "data", "benchmarks"]
 test-command = "python -m pytest tests/unit_tests"

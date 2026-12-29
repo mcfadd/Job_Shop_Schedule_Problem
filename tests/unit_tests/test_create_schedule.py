@@ -1,6 +1,7 @@
 import datetime
 import unittest
 
+from JSSP.solution._schedule_creator import _get_n_colors, make_gantt_chart_figure
 from tests.util import csv_data_solution_factory, rm_tree, tmp_dir
 
 
@@ -65,6 +66,36 @@ class TestSchedule(unittest.TestCase):
                                                   start_time=datetime.time(10, 0),
                                                   end_time=datetime.time(21, 0))
         self.assertTrue(self.output_file.with_suffix('.html').exists())
+
+
+class TestGanttChartFigure(unittest.TestCase):
+
+    def test_figure_contents(self):
+        solution_obj = csv_data_solution_factory.get_solution()
+        data = solution_obj.data
+        fig = make_gantt_chart_figure(solution_obj, title='test title', continuous=True)
+
+        self.assertEqual('test title', fig.layout.title.text)
+
+        # one row per machine, machine 0 at the top (plotly lists the y categories bottom to top)
+        self.assertEqual([f'Machine-{machine}' for machine in reversed(range(data.total_number_of_machines))],
+                         list(fig.layout.yaxis.categoryarray))
+
+        # one series for the setup times and one per job
+        self.assertEqual({'setup'} | {f'Job {job}' for job in range(data.total_number_of_jobs)},
+                         {trace.name for trace in fig.data})
+
+        # every operation is drawn as two bars: its setup and its run
+        self.assertEqual(2 * data.total_number_of_tasks, sum(len(trace.y) for trace in fig.data))
+
+    def test_job_colors(self):
+        for n in (1, 2, 10, 50):
+            colors = _get_n_colors(n)
+            self.assertEqual(n, len(set(colors)), f"{n} colors should be distinct")
+            self.assertEqual(colors, _get_n_colors(n), "colors should not change between calls")
+            for rgb in colors:
+                self.assertEqual(3, len(rgb))
+                self.assertTrue(all(0 <= channel <= 255 for channel in rgb))
 
 
 if __name__ == '__main__':
