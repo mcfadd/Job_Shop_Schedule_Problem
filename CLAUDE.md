@@ -12,6 +12,8 @@ Read this file before changing anything; `ROADMAP.md` lists work worth doing.
 - **Small pull requests, one concern each.** A bug fix, a refactor and a new feature are three pull requests.
 - **Say what you verified and what you did not.** "Tests pass on Windows, not run on macOS" is a good sentence.
   Never report a number (a makespan, a speed-up, a test count) that you did not measure in this session.
+- **Public names keep working.** To change one, add the new spelling and keep the old one with a `DeprecationWarning`
+  and a test (see `src/JSSP/_deprecation.py`). Old names are removed in a major version, when the maintainer decides so.
 - **Do not change search behavior as a side effect.** A refactor must leave the algorithms' results alone; a
   change that is meant to affect results follows "Changing the algorithms" below.
 

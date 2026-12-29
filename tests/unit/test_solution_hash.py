@@ -189,7 +189,7 @@ def test_results_of_the_searches_can_be_put_in_a_set(three_tasks):
     population = factory.get_n_solutions(6)
     ga_agent = GeneticAlgorithmAgent(3, population, seed=1)
     ga_agent.start()
-    ts_agent = TabuSearchAgent(5, False, population[0], neighborhood_size=3, neighborhood_wait=1, seed=1)
+    ts_agent = TabuSearchAgent(5, False, population[0], neighborhood_size=3, seed=1)
     ts_agent.start()
 
     solutions = {*ga_agent.result_population, ga_agent.best_solution, *ts_agent.all_solutions, ts_agent.best_solution}
