@@ -34,7 +34,8 @@ How to Use
 After installation, JSSP can be imported as a normal python module.
 
 **Important Note** |br|
-Job-tasks in jobTasks.csv and sequenceDependencyMatrix.csv need to be in ascending order according to (job_id, task_id). |br|
+Job-tasks in jobTasks.csv and sequenceDependencyMatrix.csv need to be in ascending order according to (job_id, task_id),
+and all ids and sequence numbers start at 0 and have no gaps. A ``ValueError`` names the file and the row if the input breaks these rules. |br|
 (see the csv files on `GitHub <https://github.com/mcfadd/Job_Shop_Schedule_Problem/tree/master/data/setup_times_example>`_ for a reference)
 
 For more information on the input data see the :doc:`input_data` section.

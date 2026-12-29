@@ -9,12 +9,6 @@ Finished items are removed. The numbers of the others stay the same, because ite
 
 ## 1. Bugs
 
-### 1.4 Unsorted input fails with an unhelpful error
-`SpreadsheetData` needs the job-task rows sorted by (job, task) and job ids that start at 0 without gaps. Anything
-else ends in an `IndexError` deep inside, or worse, in silently wrong data.
-- Evidence: shuffling the rows of `jobTasks.csv` raises `IndexError: list index out of range`.
-- Done when: bad input raises a `ValueError` that names the problem, or the rows are sorted on load, with tests.
-
 ### 1.5 Progress bar and time limits given as floats
 `_run_progress_bar` does `range(seconds)`, so `tabu_search_time(1.5, progress_bar=True)` and a `timedelta` runtime
 crash the progress bar process. That process is also never joined.

@@ -18,6 +18,10 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - With `continuous=False`, an operation longer than a working day starts at the beginning of a day and runs through.
   An `end_time` earlier than `start_time` is a shift over midnight, an equal one means around the clock.
 - With `continuous=False`, `Operation.wait` is the time the machine is idle in calendar time, nights included.
+- `SpreadsheetData` checks its input and raises a `ValueError` that names the table, the row and what was expected.
+  Before, unsorted rows, gaps in the ids, run speeds of 0 or a setup-time matrix of the wrong size, missing columns or
+  unreadable values ended in an `IndexError`, in wrong data or in a crash. Rows of different jobs that are interleaved
+  used to load and are now refused.
 
 ### Fixed
 
@@ -33,6 +37,8 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   `data/fjs_data`) describe a different instance and have to be converted again.
 - A list in `Usable_Machines` without its square brackets was read without its first and last character. It is now a
   `ValueError`.
+- `.fjs` files whose first line has only the number of jobs and machines can be read and converted. The third number
+  is optional.
 
 ## 2.2.0 (2026-12-28)
 

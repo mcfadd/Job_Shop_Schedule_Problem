@@ -106,7 +106,9 @@ jupyter lab examples
 
 **Important Note**
 
-Job-Tasks in [jobTasks.csv](https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/setup_times_example/jobTasks.csv) and [sequenceDependencyMatrix.csv](https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/setup_times_example/sequenceDependencyMatrix.csv) need to be in ascending order according to (job_id, task_id).  
+Job-Tasks in [jobTasks.csv](https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/setup_times_example/jobTasks.csv) and [sequenceDependencyMatrix.csv](https://github.com/mcfadd/Job_Shop_Schedule_Problem/blob/master/data/setup_times_example/sequenceDependencyMatrix.csv) need to be in ascending order according to (job_id, task_id).
+Job ids, the task ids and sequence numbers of a job, and machine ids start at 0 and have no gaps.
+JSSP does not sort the rows for you, because the setup times are matched to the job-tasks by position. It raises a `ValueError` that names the file and the row if the input breaks these rules.
 
 ### Example
 
