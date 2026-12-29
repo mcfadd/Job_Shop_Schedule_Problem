@@ -3,7 +3,7 @@ import datetime
 import numpy as np
 
 from ..exception import IncompleteSolutionException
-from ._makespan import compute_machine_makespans
+from ._makespan import compute_machine_makespans_and_makespan
 from ._schedule_creator import create_gantt_chart, create_schedule_xlsx_file, make_gantt_chart_figure
 
 _ONE_DAY = datetime.timedelta(days=1)
@@ -107,15 +107,42 @@ class Solution:
                 f'Incomplete Solution of size {operation_2d_array.shape[0]}. Should be {data.total_number_of_tasks}'
             )
 
-        self.machine_makespans = compute_machine_makespans(
+        self.machine_makespans, self.makespan = compute_machine_makespans_and_makespan(
             operation_2d_array,
             data.task_processing_times_matrix,
             data.sequence_dependency_matrix,
             data.job_task_index_matrix,
         )
-        self.makespan = max(self.machine_makespans)
         self.operation_2d_array = operation_2d_array
         self.data = data
+
+    @classmethod
+    def _from_schedule(cls, data, operation_2d_array, machine_makespans, makespan):
+        """
+        Makes a Solution from parts that the caller has computed and checked, for the search algorithms.
+
+        :type data: Data
+        :param data: JSSP instance data
+
+        :type operation_2d_array: nparray
+        :param operation_2d_array: feasible operations, a read-only array that nothing else will change
+
+        :type machine_makespans: nparray
+        :param machine_makespans: memory view of the makespans that compute_machine_makespans gives for the operations
+
+        :type makespan: float
+        :param makespan: largest of the machine makespans
+
+        :rtype: Solution
+        :returns: the same Solution that cls(data, operation_2d_array) makes
+        """
+        solution = cls.__new__(cls)
+        solution._operation_2d_array = operation_2d_array
+        solution._hash = None
+        solution.machine_makespans = machine_makespans
+        solution.makespan = makespan
+        solution.data = data
+        return solution
 
     @property
     def operation_2d_array(self):
@@ -145,7 +172,18 @@ class Solution:
     def __eq__(self, other_solution):
         if not isinstance(other_solution, Solution):
             return NotImplemented
-        return np.array_equal(self.operation_2d_array, other_solution.operation_2d_array)
+
+        operations = self._operation_2d_array
+        other_operations = other_solution._operation_2d_array
+        if operations is other_operations:
+            return True
+        # equal solutions have equal hashes, and a search compares solutions that it has hashed before
+        if self._hash is not None and other_solution._hash is not None and self._hash != other_solution._hash:
+            return False
+        if operations.dtype is other_operations.dtype:
+            # much faster than numpy for arrays of this size
+            return operations.shape == other_operations.shape and operations.tobytes() == other_operations.tobytes()
+        return np.array_equal(operations, other_operations)
 
     def __ne__(self, other_solution):
         return not self == other_solution
