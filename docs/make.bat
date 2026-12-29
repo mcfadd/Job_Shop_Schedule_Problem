@@ -11,6 +11,7 @@ set SOURCEDIR=.
 set BUILDDIR=_build
 
 if "%1" == "" goto help
+if "%1" == "buildapi" goto buildapi
 
 %SPHINXBUILD% >NUL 2>NUL
 if errorlevel 9009 (
@@ -26,6 +27,15 @@ if errorlevel 9009 (
 )
 
 %SPHINXBUILD% -M %1 %SOURCEDIR% %BUILDDIR% %SPHINXOPTS% %O%
+goto end
+
+:buildapi
+sphinx-apidoc -fMeT ../src/JSSP -o api
+if errorlevel 1 (
+	popd
+	exit /b 1
+)
+echo.Auto-generation of API documentation finished. The generated files are in 'api/'
 goto end
 
 :help
