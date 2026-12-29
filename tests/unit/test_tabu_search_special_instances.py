@@ -283,6 +283,16 @@ def test_forbidden_pairs_that_leave_no_move(tmp_path, search):
     assert agent.all_solutions == [agent.initial_solution]
 
 
+def test_critical_path_that_cannot_change(tmp_path, search):
+    """The long task is the critical path and has no other place. Then a random operation moves."""
+    job_tasks = [(0, 0, 0, [0], 100), (1, 0, 0, [1], 10), (2, 0, 0, [1], 10)]
+
+    agent = search(write_instance(tmp_path, job_tasks, [1, 1]))
+
+    # the two orders of the short tasks
+    assert [solution.makespan for solution in agent.all_solutions] == [100, 100]
+
+
 def test_initial_solution_that_is_optimal(tmp_path, search):
     """Four jobs of two tasks on four machines, each job on a machine pair of its own."""
     job_tasks = [(job, task, task, [0, 1, 2, 3], 50) for job in range(4) for task in range(2)]

@@ -112,7 +112,7 @@ def check_neighborhood(data, search, operations):
     """
     rows, machine_sequences = get_rows(data), search.machine_sequences()
     has_setup_times = bool(np.any(data.sequence_dependency_matrix))
-    compared = stuck = 0
+    compared = stuck = exact = 0
     for op in operations:
         expected = brute_force_insertions(data, rows, machine_sequences, op)
         listed = search.insertions_of(op)
@@ -127,6 +127,10 @@ def check_neighborhood(data, search, operations):
             for position, (_, bound) in listed.items():
                 assert bound == pytest.approx(expected[position], rel=1e-9), f'operation {op} to {position}'
         compared += len(listed)
+        exact += sum(bound == pytest.approx(expected[position], rel=1e-9) for position, (_, bound) in listed.items())
+    # With setup times the estimate is not always the makespan. On these instances it is for 98% of the insertions or
+    # more, and for less than 80% if one of the two setup times of the operation that moves is left out.
+    assert exact > 0.95 * compared
     return compared, stuck
 
 
