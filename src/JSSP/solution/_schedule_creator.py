@@ -7,6 +7,8 @@ import plotly.express as px
 import xlsxwriter
 from plotly.offline import iplot, plot
 
+from ..util import check_include_plotlyjs
+
 
 def _get_n_colors(n):
     """
@@ -149,6 +151,7 @@ def create_gantt_chart(
     iplot_bool=False,
     auto_open=False,
     continuous=False,
+    include_plotlyjs=True,
 ):
     """
     Creates a gantt chart html file of the solution parameters in the output_dir directory if iplot_bool is false,
@@ -181,10 +184,16 @@ def create_gantt_chart(
     :type continuous: bool
     :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
 
+    :type include_plotlyjs: bool | str
+    :param include_plotlyjs: True, 'cdn' or 'directory', see Solution.create_gantt_chart_html_file
+
     :returns: None
+
+    :raise: ValueError if include_plotlyjs has another value
     """
 
     if not iplot_bool:
+        check_include_plotlyjs(include_plotlyjs)
         output_path = _check_output_path(output_path, '.html')
 
     fig = make_gantt_chart_figure(
@@ -193,7 +202,7 @@ def create_gantt_chart(
     if iplot_bool:
         iplot(fig)
     else:
-        plot(fig, filename=str(output_path), auto_open=auto_open)
+        plot(fig, filename=str(output_path), auto_open=auto_open, include_plotlyjs=include_plotlyjs)
 
 
 def make_gantt_chart_figure(

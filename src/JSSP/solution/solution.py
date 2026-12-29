@@ -322,11 +322,22 @@ class Solution:
         end_time=datetime.time(hour=20, minute=0),
         auto_open=False,
         continuous=False,
+        include_plotlyjs=True,
     ):
         """
         Creates a gantt chart html file of the solution.
 
         See get_operation_list_for_machine for how operations are placed within the working hours.
+
+        The chart is drawn by plotly.js, which is about 4.7 MB. include_plotlyjs decides where the html file gets it from:
+
+        - True: it is in the html file, which works without an internet connection.
+        - 'cdn': the html file loads it from the internet every time it is opened.
+        - 'directory': the html file loads it from the file plotly.min.js in the same folder, which has to stay with it.
+          The file is written if it is not there. One that is there is kept, so delete it after an update of plotly.
+
+        For the address of another copy of plotly.js use the figure:
+        create_gantt_chart_figure().write_html(output_path, include_plotlyjs='https://...').
 
         :type output_path: Path | str
         :param output_path: path to the gantt chart html file to create
@@ -349,7 +360,12 @@ class Solution:
         :type continuous: bool
         :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
 
+        :type include_plotlyjs: bool | str
+        :param include_plotlyjs: True, 'cdn' or 'directory', see above
+
         :returns: None
+
+        :raise: ValueError if include_plotlyjs has another value
         """
         create_gantt_chart(
             self,
@@ -361,6 +377,7 @@ class Solution:
             iplot_bool=False,
             auto_open=auto_open,
             continuous=continuous,
+            include_plotlyjs=include_plotlyjs,
         )
 
     def get_operation_list_for_machine(

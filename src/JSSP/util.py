@@ -31,6 +31,27 @@ def get_stop_condition(time_condition, runtime, max_iterations):
     return stop_condition
 
 
+def check_include_plotlyjs(include_plotlyjs):
+    """
+    Checks the include_plotlyjs parameter of the functions that write html files.
+
+    plotly also accepts False, which makes a file that shows nothing, and the address of another copy of plotly.js.
+
+    :type include_plotlyjs: bool | str
+    :param include_plotlyjs: value to check
+
+    :returns: None
+
+    :raise: ValueError if include_plotlyjs is not True, 'cdn' or 'directory'
+    """
+    if include_plotlyjs is not True and include_plotlyjs not in ('cdn', 'directory'):
+        raise ValueError(
+            "include_plotlyjs must be True (plotly.js is in the html file), 'cdn' (the html file loads it from the "
+            "internet) or 'directory' (it is written once, to plotly.min.js next to the html file), "
+            f'not {include_plotlyjs!r}'
+        )
+
+
 class Heap:
     """
     Heap data structure.
