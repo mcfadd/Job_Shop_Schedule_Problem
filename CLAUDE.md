@@ -91,8 +91,9 @@ tools/check_examples.py      runs the README, docs and notebook examples against
   seed parameter. A test must not assert on an outcome that is only *likely*: build the case deterministically
   (see the `infeasible_operations` fixture; the test that uses it used to fail about once in 200 runs).
 - **Tests must not depend on each other.** They run in random order and in parallel. Write files only below
-  `tmp_path`, do not modify the shared `csv_data` fixture (it is compared with the files at the end of the session),
-  and never choose parameters at random: all pytest-xdist workers have to collect the same tests.
+  `tmp_path` (pytest deletes it unless the test fails), do not modify the shared `csv_data` fixture (it is compared
+  with the files at the end of the session), and never choose parameters at random: all pytest-xdist workers have to
+  collect the same tests.
 - **Do not make slow tests fast by asserting less.** The functional tests and notebooks run real, time-boxed
   searches on purpose.
 - **Generated text.** The block between `<!-- benchmark:start -->` and `<!-- benchmark:end -->` in `README.md`

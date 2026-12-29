@@ -77,6 +77,9 @@ JSSP = ["templates/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# By default pytest keeps the tmp_path folders of the last three runs. These tests write almost 700 MB per run,
+# mostly html files with plotly.js in them, so only the folders of failed tests are kept.
+tmp_path_retention_policy = "failed"
 
 [tool.ruff]
 line-length = 120
