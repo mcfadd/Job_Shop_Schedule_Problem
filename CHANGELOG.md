@@ -10,6 +10,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   `_tournament_selection`.
 - `GASelectionEnum` can no longer be subclassed, because Python does not allow extending an enum that has members.
   Pass your own selection function instead.
+- With `continuous=False`, an operation longer than a working day starts at the beginning of a day and runs through.
+  An `end_time` earlier than `start_time` is a shift over midnight, an equal one means around the clock.
+- With `continuous=False`, `Operation.wait` is the time the machine is idle in calendar time, nights included.
 
 ### Fixed
 
@@ -17,6 +20,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   can be iterated, looked up by name and pickled. They can still be called like functions.
 - A selection method without a `__name__`, such as a `functools.partial` object, raised an `AttributeError` with
   `verbose=True`.
+- Schedules and Gantt charts made with `continuous=False` (the default) ignored `start_time` and `end_time`.
+  Operations are now kept within the working hours, an operation that is moved to the next day keeps its setup time,
+  and the later tasks of its job wait for it on other machines too. The output for `continuous=True` has not changed.
 
 ## 2.2.0 (2026-12-28)
 
