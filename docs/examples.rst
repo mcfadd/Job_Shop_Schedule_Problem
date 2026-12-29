@@ -88,6 +88,26 @@ The example below demonstrates how to create a gantt chart given a Solution, suc
 With ``continuous=True`` work goes on around the clock. Without it the chart is made for a working day from ``start_time`` to ``end_time``
 (08:00 to 20:00 by default), like the excel file.
 
+``create_gantt_chart_figure`` takes the same parameters and returns the chart as a plotly ``Figure`` instead of writing or showing it.
+Use it to change how the chart looks, or to export it as an image:
+
+.. code-block:: python
+
+    figure = solution.create_gantt_chart_figure(title='Schedule', continuous=True)
+
+    # change how it looks
+    figure.update_layout(showlegend=False, plot_bgcolor='white')
+    figure.update_xaxes(gridcolor='lightgray')
+    figure.update_traces(marker_color='black', selector={'name': 'Job 3'})
+
+    # save the changed figure as html or as an image
+    figure.write_html('restyled_gantt_chart.html')
+    figure.write_image('restyled_gantt_chart.png', width=1200, height=600)
+
+Every job is a trace with the name ``Job 0``, ``Job 1`` and so on, and all setups are in the trace ``setup``.
+``write_image`` needs the package `kaleido <https://github.com/plotly/Kaleido>`_, see
+`static image export <https://plotly.com/python/static-image-export/>`_ in the documentation of plotly.
+
 **Output**
 
 The chart below was created with JSSP 2.1.0 in 2020. Current versions draw the same information (one row per machine, one color per job)

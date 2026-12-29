@@ -1,7 +1,9 @@
 import numpy as np
 import pytest
 
-from JSSP import SolutionFactory, SpreadsheetData
+from JSSP import SolutionFactory, Solver, SpreadsheetData
+from JSSP.genetic_algorithm import GeneticAlgorithmAgent
+from JSSP.tabu_search import TabuSearchAgent
 from tests.util import setup_times_example
 
 
@@ -40,6 +42,24 @@ def csv_data():
 @pytest.fixture(scope='session')
 def csv_data_solution_factory(csv_data):
     return SolutionFactory(csv_data)
+
+
+@pytest.fixture
+def benchmark_solver(csv_data, csv_data_solution_factory):
+    """
+    A Solver with benchmark results of both algorithms. The agents run here and not in worker processes.
+    """
+    solver = Solver(csv_data)
+    solver.ts_agent_list = [
+        TabuSearchAgent(
+            2, False, csv_data_solution_factory.get_solution(), neighborhood_size=5, neighborhood_wait=1, benchmark=True
+        )
+        for _ in range(2)
+    ]
+    solver.ga_agent = GeneticAlgorithmAgent(2, csv_data_solution_factory.get_n_solutions(10), benchmark=True)
+    for agent in [*solver.ts_agent_list, solver.ga_agent]:
+        agent.start()
+    return solver
 
 
 @pytest.fixture

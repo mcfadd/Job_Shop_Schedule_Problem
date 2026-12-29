@@ -4,7 +4,7 @@ import numpy as np
 
 from ..exception import IncompleteSolutionException
 from ._makespan import compute_machine_makespans
-from ._schedule_creator import create_gantt_chart, create_schedule_xlsx_file
+from ._schedule_creator import create_gantt_chart, create_schedule_xlsx_file, make_gantt_chart_figure
 
 _ONE_DAY = datetime.timedelta(days=1)
 
@@ -223,6 +223,53 @@ class Solution:
         """
         create_schedule_xlsx_file(
             self, output_path, start_date=start_date, start_time=start_time, end_time=end_time, continuous=continuous
+        )
+
+    def create_gantt_chart_figure(
+        self,
+        title='Gantt Chart',
+        start_date=None,
+        start_time=datetime.time(hour=8, minute=0),
+        end_time=datetime.time(hour=20, minute=0),
+        continuous=False,
+    ):
+        """
+        Creates a gantt chart of this Solution as a plotly figure, without showing or saving it.
+
+        Use it to change how the chart looks, or to export it with the methods of plotly:
+
+        .. code-block:: python
+
+            figure = solution.create_gantt_chart_figure(title='Schedule', continuous=True)
+            figure.update_layout(showlegend=False, plot_bgcolor='white')
+            figure.write_image('schedule.svg')  # needs the package kaleido
+
+        The chart has one row per machine. It has one trace per job, which is named after the job (``Job 0``), and one
+        for all setups, which is named ``setup``. create_gantt_chart_html_file and iplot_gantt_chart draw the same
+        figure.
+
+        See get_operation_list_for_machine for how operations are placed within the working hours.
+
+        :type title: str
+        :param title: name of the gantt chart
+
+        :type start_date: datetime.date
+        :param start_date: date to start the schedule from, defaults to today
+
+        :type start_time: datetime.time
+        :param start_time: start time of the work day
+
+        :type end_time: datetime.time
+        :param end_time: end time of the work day, on the next day if it is earlier than start_time
+
+        :type continuous: bool
+        :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
+
+        :rtype: plotly.graph_objects.Figure
+        :returns: gantt chart, a new figure for every call
+        """
+        return make_gantt_chart_figure(
+            self, title=title, start_date=start_date, start_time=start_time, end_time=end_time, continuous=continuous
         )
 
     def iplot_gantt_chart(
