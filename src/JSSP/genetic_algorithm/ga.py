@@ -80,6 +80,8 @@ def _fitness_proportionate_selection(population, selection_size=None, rng=None):
             # population has the same solution twice. It compares with every solution before this one.
             population.remove(sol)
             return sol
+    # From Python 3.12 on sum() is more exact than adding up, so s can be a rounding error above the last partial_sum.
+    return population.pop()
 
 
 def _random_selection(population, selection_size=None, rng=None):
