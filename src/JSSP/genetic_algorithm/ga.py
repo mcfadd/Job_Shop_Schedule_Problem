@@ -27,8 +27,7 @@ def _tournament_selection(*args):
     :returns: a Solution from the population
     """
     selection_indices = random.sample(range(len(args[0])), args[1])
-    selection_group = sorted([index for index in selection_indices],
-                             key=lambda index: args[0][index].makespan)
+    selection_group = sorted([index for index in selection_indices], key=lambda index: args[0][index].makespan)
 
     parent = args[0].pop(selection_group[0])
     return parent
@@ -81,6 +80,7 @@ class GASelectionEnum(Enum):
         2. GASelectionEnum. FITNESS_PROPORTIONATE - Fitness proportionate selection (also called roulette wheel selection)
         3. GASelectionEnum.RANDOM - Random selection
     """
+
     TOURNAMENT = _tournament_selection
     FITNESS_PROPORTIONATE = _fitness_proportionate_selection
     RANDOM = _random_selection
@@ -117,15 +117,22 @@ class GeneticAlgorithmAgent:
     :param benchmark: if true benchmark data is gathered
     """
 
-    def __init__(self, stopping_condition, population, time_condition=False,
-                 selection_method_enum=GASelectionEnum.TOURNAMENT, mutation_probability=0.8,
-                 selection_size=2, benchmark=False):
+    def __init__(
+        self,
+        stopping_condition,
+        population,
+        time_condition=False,
+        selection_method_enum=GASelectionEnum.TOURNAMENT,
+        mutation_probability=0.8,
+        selection_size=2,
+        benchmark=False,
+    ):
         """
         Initializes an instance of GeneticAlgorithmAgent.
 
         See help(GeneticAlgorithmAgent)
         """
-        assert selection_size is not None and 1 < selection_size, "selection_size must be an integer greater than 1"
+        assert selection_size is not None and 1 < selection_size, 'selection_size must be an integer greater than 1'
 
         # parameters
         self.runtime = None
@@ -186,7 +193,6 @@ class GeneticAlgorithmAgent:
 
             next_population = []
             while len(population) > self.selection_size and not_done:
-
                 parent1 = self.selection_method(population, self.selection_size)
                 parent2 = self.selection_method(population, self.selection_size)
 
@@ -197,9 +203,13 @@ class GeneticAlgorithmAgent:
                     # the try except block is because sometimes the crossover operation results in a setup of -1
                     # which then produces an infeasible solution. This is due to the sequence dependency setup times matrix not allowing for wait time.
                     try:
-                        child1 = crossover(parent1, parent2,
-                                           self.mutation_probability, dependency_matrix_index_encoding,
-                                           usable_machines_matrix)
+                        child1 = crossover(
+                            parent1,
+                            parent2,
+                            self.mutation_probability,
+                            dependency_matrix_index_encoding,
+                            usable_machines_matrix,
+                        )
                         if child1 != parent1 and child1 != parent2:
                             feasible_child = True
                     except InfeasibleSolutionException:
@@ -211,9 +221,13 @@ class GeneticAlgorithmAgent:
                 feasible_child = False
                 while not feasible_child:
                     try:
-                        child2 = crossover(parent2, parent1,
-                                           self.mutation_probability, dependency_matrix_index_encoding,
-                                           usable_machines_matrix)
+                        child2 = crossover(
+                            parent2,
+                            parent1,
+                            self.mutation_probability,
+                            dependency_matrix_index_encoding,
+                            usable_machines_matrix,
+                        )
                         if child2 != parent1 and child2 != parent2:
                             feasible_child = True
                     except InfeasibleSolutionException:

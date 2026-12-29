@@ -20,8 +20,10 @@ class Operation:
         self.runtime_end_time = self.setup_end_time + datetime.timedelta(minutes=runtime)
 
     def __repr__(self):
-        return f"job_id={self.job_id}, task_id={self.task_id}, machine={self.machine}, " \
-               f"wait={self.wait}, setup={self.setup}, runtime={self.runtime}\n"
+        return (
+            f'job_id={self.job_id}, task_id={self.task_id}, machine={self.machine}, '
+            f'wait={self.wait}, setup={self.setup}, runtime={self.runtime}\n'
+        )
 
 
 class Solution:
@@ -51,13 +53,16 @@ class Solution:
         See help(Solution)
         """
         if operation_2d_array.shape[0] != data.total_number_of_tasks:
-            raise IncompleteSolutionException(f"Incomplete Solution of size {operation_2d_array.shape[0]}. "
-                                              f"Should be {data.total_number_of_tasks}")
+            raise IncompleteSolutionException(
+                f'Incomplete Solution of size {operation_2d_array.shape[0]}. Should be {data.total_number_of_tasks}'
+            )
 
-        self.machine_makespans = compute_machine_makespans(operation_2d_array,
-                                                           data.task_processing_times_matrix,
-                                                           data.sequence_dependency_matrix,
-                                                           data.job_task_index_matrix)
+        self.machine_makespans = compute_machine_makespans(
+            operation_2d_array,
+            data.task_processing_times_matrix,
+            data.sequence_dependency_matrix,
+            data.job_task_index_matrix,
+        )
         self.makespan = max(self.machine_makespans)
         self.operation_2d_array = operation_2d_array
         self.data = data
@@ -127,17 +132,21 @@ class Solution:
         return not self < other_solution
 
     def __str__(self):
-        return f"makespan = {self.makespan}\n" \
-               f"machine_makespans = {list(self.machine_makespans)}\n" \
-               f"operation_list =\n" \
-               f"{self.operation_2d_array}"
+        return (
+            f'makespan = {self.makespan}\n'
+            f'machine_makespans = {list(self.machine_makespans)}\n'
+            f'operation_list =\n'
+            f'{self.operation_2d_array}'
+        )
 
     def __getstate__(self):
         self.machine_makespans = np.asarray(self.machine_makespans)  # need to convert memory view to np array
-        return {'operation_2d_array': self.operation_2d_array,
-                'machine_makespans': self.machine_makespans,
-                'makespan': self.makespan,
-                'data': self.data}
+        return {
+            'operation_2d_array': self.operation_2d_array,
+            'machine_makespans': self.machine_makespans,
+            'makespan': self.makespan,
+            'data': self.data,
+        }
 
     def __setstate__(self, state):
         self.operation_2d_array = state['operation_2d_array']
@@ -145,8 +154,14 @@ class Solution:
         self.makespan = state['makespan']
         self.data = state['data']
 
-    def create_schedule_xlsx_file(self, output_path, start_date=None, start_time=datetime.time(hour=8, minute=0),
-                                  end_time=datetime.time(hour=20, minute=0), continuous=False):
+    def create_schedule_xlsx_file(
+        self,
+        output_path,
+        start_date=None,
+        start_time=datetime.time(hour=8, minute=0),
+        end_time=datetime.time(hour=20, minute=0),
+        continuous=False,
+    ):
         """
         Creates an excel file that contains the schedule for each machine of this Solution.
 
@@ -167,11 +182,18 @@ class Solution:
 
         :returns: None
         """
-        create_schedule_xlsx_file(self, output_path, start_date=start_date, start_time=start_time, end_time=end_time, continuous=continuous)
+        create_schedule_xlsx_file(
+            self, output_path, start_date=start_date, start_time=start_time, end_time=end_time, continuous=continuous
+        )
 
-    def iplot_gantt_chart(self, title='Gantt Chart', start_date=None,
-                          start_time=datetime.time(hour=8, minute=0), end_time=datetime.time(hour=20, minute=0),
-                          continuous=False):
+    def iplot_gantt_chart(
+        self,
+        title='Gantt Chart',
+        start_date=None,
+        start_time=datetime.time(hour=8, minute=0),
+        end_time=datetime.time(hour=20, minute=0),
+        continuous=False,
+    ):
         """
         Plots a gantt chart of this Solution in an ipython notebook.
 
@@ -192,12 +214,27 @@ class Solution:
 
         :returns: None
         """
-        create_gantt_chart(self, "", title=title, start_date=start_date, start_time=start_time,
-                           end_time=end_time, iplot_bool=True, continuous=continuous)
+        create_gantt_chart(
+            self,
+            '',
+            title=title,
+            start_date=start_date,
+            start_time=start_time,
+            end_time=end_time,
+            iplot_bool=True,
+            continuous=continuous,
+        )
 
-    def create_gantt_chart_html_file(self, output_path, title='Gantt Chart', start_date=None,
-                                     start_time=datetime.time(hour=8, minute=0),
-                                     end_time=datetime.time(hour=20, minute=0), auto_open=False, continuous=False):
+    def create_gantt_chart_html_file(
+        self,
+        output_path,
+        title='Gantt Chart',
+        start_date=None,
+        start_time=datetime.time(hour=8, minute=0),
+        end_time=datetime.time(hour=20, minute=0),
+        auto_open=False,
+        continuous=False,
+    ):
         """
         Creates a gantt chart html file of the solution.
 
@@ -224,12 +261,26 @@ class Solution:
 
         :returns: None
         """
-        create_gantt_chart(self, output_path, title=title, start_date=start_date, start_time=start_time,
-                           end_time=end_time, iplot_bool=False, auto_open=auto_open,
-                           continuous=continuous)
+        create_gantt_chart(
+            self,
+            output_path,
+            title=title,
+            start_date=start_date,
+            start_time=start_time,
+            end_time=end_time,
+            iplot_bool=False,
+            auto_open=auto_open,
+            continuous=continuous,
+        )
 
-    def get_operation_list_for_machine(self, start_date=None, start_time=datetime.time(hour=8),
-                                       end_time=datetime.time(hour=20), continuous=False, machines=None):
+    def get_operation_list_for_machine(
+        self,
+        start_date=None,
+        start_time=datetime.time(hour=8),
+        end_time=datetime.time(hour=20),
+        continuous=False,
+        machines=None,
+    ):
         """
         Gets a list of Operations for a machine or set of machines.
 
@@ -259,8 +310,14 @@ class Solution:
             # is evaluated once at import and goes stale in a long running process
             start_date = datetime.date.today()
 
-        start_datetime = datetime.datetime(year=start_date.year, month=start_date.month, day=start_date.day,
-                                           hour=start_time.hour, minute=start_time.minute, second=start_time.second)
+        start_datetime = datetime.datetime(
+            year=start_date.year,
+            month=start_date.month,
+            day=start_date.day,
+            hour=start_time.hour,
+            minute=start_time.minute,
+            second=start_time.second,
+        )
         machine_datetime_dict = {machine_id: start_datetime for machine_id in range(num_machines)}
 
         # memory for keeping track of all machine's make span times
@@ -279,13 +336,14 @@ class Solution:
         job_end_memory = [0] * num_jobs
 
         for row in range(self.operation_2d_array.shape[0]):
-
             job_id = self.operation_2d_array[row, 0]
             task_id = self.operation_2d_array[row, 1]
             sequence = self.operation_2d_array[row, 2]
             machine = self.operation_2d_array[row, 3]
 
-            setup = self.data.get_setup_time(job_id, task_id, machine_jobs_memory[machine][0], machine_jobs_memory[machine][1])
+            setup = self.data.get_setup_time(
+                job_id, task_id, machine_jobs_memory[machine][0], machine_jobs_memory[machine][1]
+            )
 
             if job_seq_memory[job_id] < sequence:
                 prev_job_seq_end_memory[job_id] = job_end_memory[job_id]
@@ -300,26 +358,32 @@ class Solution:
             tmp_dt = machine_datetime_dict[machine] + datetime.timedelta(minutes=wait)
             if not continuous and (tmp_dt.time() > end_time or tmp_dt.day != machine_datetime_dict[machine].day):
                 machine_datetime_dict[machine] += datetime.timedelta(days=1)
-                machine_datetime_dict[machine].replace(hour=start_time.hour, minute=start_time.minute,
-                                                       second=start_time.second)
+                machine_datetime_dict[machine].replace(
+                    hour=start_time.hour, minute=start_time.minute, second=start_time.second
+                )
             else:
                 machine_datetime_dict[machine] += datetime.timedelta(minutes=wait)
 
             tmp_dt = machine_datetime_dict[machine] + datetime.timedelta(minutes=setup + runtime)
             if not continuous and (tmp_dt.time() > end_time or tmp_dt.day != machine_datetime_dict[machine].day):
                 machine_datetime_dict[machine] += datetime.timedelta(days=1)
-                machine_datetime_dict[machine].replace(hour=start_time.hour, minute=start_time.minute,
-                                                       second=start_time.second)
+                machine_datetime_dict[machine].replace(
+                    hour=start_time.hour, minute=start_time.minute, second=start_time.second
+                )
                 setup = 0
 
             if machines is None or machine in machines:
-                result.append(Operation(job_id,
-                                        task_id,
-                                        machine,
-                                        float(wait),
-                                        float(setup),
-                                        float(runtime),
-                                        machine_datetime_dict[machine]))  # start time
+                result.append(
+                    Operation(
+                        job_id,
+                        task_id,
+                        machine,
+                        float(wait),
+                        float(setup),
+                        float(runtime),
+                        machine_datetime_dict[machine],
+                    )
+                )  # start time
 
             machine_datetime_dict[machine] += datetime.timedelta(minutes=setup + runtime)
 

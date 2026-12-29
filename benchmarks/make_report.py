@@ -59,7 +59,7 @@ def declared_size(entry):
 
 def best_known_text(entry):
     if entry['lower_bound'] == entry['upper_bound']:
-        return f"{entry['upper_bound']}*"
+        return f'{entry["upper_bound"]}*'
     return str(entry['upper_bound'])
 
 
@@ -76,8 +76,8 @@ def table_markdown(results):
             result = entry['algorithms'][algorithm]
             gap = gap_percent(result['best'], entry['upper_bound'])
             gaps[algorithm].append(gap)
-            best = f"**{result['best']}**" if result['best'] <= entry['upper_bound'] else str(result['best'])
-            cells += [best, f"{result['mean']:.1f}", f'{gap:.1f}%']
+            best = f'**{result["best"]}**' if result['best'] <= entry['upper_bound'] else str(result['best'])
+            cells += [best, f'{result["mean"]:.1f}', f'{gap:.1f}%']
         lines.append('| ' + ' | '.join(cells) + ' |')
 
     average = ['**Average gap**', '', '', '']
@@ -95,38 +95,44 @@ def run_details(results):
         algorithm: [entry['algorithms'][algorithm]['median_seconds'] for entry in results['instances'].values()]
         for algorithm in ALGORITHMS
     }
-    return '\n'.join([
-        f"- **Best known** is the best makespan recorded in [{results['reference']['name']}]({results['reference']['url']}); "
-        f"`*` marks a value recorded there as proven optimal. {results['reference']['caveat']}",
-        '- **gap** = (best − best known) / best known. A makespan in **bold** matches the best known value.',
-        f"- **best** and **mean** are over {results['runs_per_algorithm']} independent runs per instance and algorithm.",
-        f"- Tabu search: {ts['num_processes']} parallel searches × {ts['iterations']} iterations, "
-        f"neighborhood size {ts['neighborhood_size']}, tabu list size {ts['tabu_list_size']} "
-        f"({min(seconds['tabu_search']):.0f}–{max(seconds['tabu_search']):.0f} s per run, depending on the instance).",
-        f"- Genetic algorithm: population {ga['population_size']}, {ga['iterations']} generations, "
-        f"{ga['selection_method_enum'].lower()} selection of size {ga['selection_size']}, mutation probability {ga['mutation_probability']} "
-        f"({min(seconds['genetic_algorithm']):.0f}–{max(seconds['genetic_algorithm']):.0f} s per run).",
-        f"- Run on {environment['date_utc']} with JSSP {environment['jssp_version']} (commit `{environment['git_commit'][:7]}`), "
-        f"Python {environment['python']}, NumPy {environment['numpy']}, {environment['platform']}, "
-        f"{environment['logical_cpus']} logical CPUs. Run times are wall clock on a machine that was also doing other work, "
-        'so read them as rough.',
-        '- Every makespan was re-derived from the stored schedule by a checker that shares no code with JSSP '
-        '(`python benchmarks/run_benchmark.py --verify-only`).',
-        '- The algorithms are randomized. The genetic algorithm runs are reproducible from their seeds; the tabu search runs are not, '
-        'because its worker processes seed themselves.',
-    ])
+    return '\n'.join(
+        [
+            f'- **Best known** is the best makespan recorded in [{results["reference"]["name"]}]({results["reference"]["url"]}); '
+            f'`*` marks a value recorded there as proven optimal. {results["reference"]["caveat"]}',
+            '- **gap** = (best − best known) / best known. A makespan in **bold** matches the best known value.',
+            f'- **best** and **mean** are over {results["runs_per_algorithm"]} independent runs per instance and algorithm.',
+            f'- Tabu search: {ts["num_processes"]} parallel searches × {ts["iterations"]} iterations, '
+            f'neighborhood size {ts["neighborhood_size"]}, tabu list size {ts["tabu_list_size"]} '
+            f'({min(seconds["tabu_search"]):.0f}–{max(seconds["tabu_search"]):.0f} s per run, depending on the instance).',
+            f'- Genetic algorithm: population {ga["population_size"]}, {ga["iterations"]} generations, '
+            f'{ga["selection_method_enum"].lower()} selection of size {ga["selection_size"]}, mutation probability {ga["mutation_probability"]} '
+            f'({min(seconds["genetic_algorithm"]):.0f}–{max(seconds["genetic_algorithm"]):.0f} s per run).',
+            f'- Run on {environment["date_utc"]} with JSSP {environment["jssp_version"]} (commit `{environment["git_commit"][:7]}`), '
+            f'Python {environment["python"]}, NumPy {environment["numpy"]}, {environment["platform"]}, '
+            f'{environment["logical_cpus"]} logical CPUs. Run times are wall clock on a machine that was also doing other work, '
+            'so read them as rough.',
+            '- Every makespan was re-derived from the stored schedule by a checker that shares no code with JSSP '
+            '(`python benchmarks/run_benchmark.py --verify-only`).',
+            '- The algorithms are randomized. The genetic algorithm runs are reproducible from their seeds; the tabu search runs are not, '
+            'because its worker processes seed themselves.',
+        ]
+    )
 
 
 def summary(results):
     lines = []
     entries = results['instances']
     for algorithm, label in ALGORITHMS.items():
-        gaps = {name: gap_percent(entry['algorithms'][algorithm]['best'], entry['upper_bound'])
-                for name, entry in entries.items()}
+        gaps = {
+            name: gap_percent(entry['algorithms'][algorithm]['best'], entry['upper_bound'])
+            for name, entry in entries.items()
+        }
         matched = sum(gap <= 0 for gap in gaps.values())
         worst = max(gaps, key=gaps.get)
-        lines.append(f'- **{label}:** the best run matches the best known makespan on {matched} of {len(entries)} instances. '
-                     f'Its gap is {sum(gaps.values()) / len(gaps):.1f}% on average and {gaps[worst]:.1f}% at worst ({worst}).')
+        lines.append(
+            f'- **{label}:** the best run matches the best known makespan on {matched} of {len(entries)} instances. '
+            f'Its gap is {sum(gaps.values()) / len(gaps):.1f}% on average and {gaps[worst]:.1f}% at worst ({worst}).'
+        )
     return '\n'.join(lines)
 
 
@@ -138,11 +144,13 @@ def gantt_caption(results):
     elif makespan <= entry['upper_bound']:
         quality = ', which matches the best known value'
     else:
-        quality = f" (best known: {entry['upper_bound']})"
+        quality = f' (best known: {entry["upper_bound"]})'
     jobs, machines = declared_size(entry)
-    return (f"*{ALGORITHMS[GANTT_ALGORITHM]} schedule for the {GANTT_INSTANCE} instance ({jobs} jobs, {machines} machines, "
-            f"{entry['operations']} operations): makespan {makespan}{quality}. "
-            'One row per machine, one color per job. Drawn by JSSP\'s own Gantt chart function and exported as an image.*')
+    return (
+        f'*{ALGORITHMS[GANTT_ALGORITHM]} schedule for the {GANTT_INSTANCE} instance ({jobs} jobs, {machines} machines, '
+        f'{entry["operations"]} operations): makespan {makespan}{quality}. '
+        "One row per machine, one color per job. Drawn by JSSP's own Gantt chart function and exported as an image.*"
+    )
 
 
 def report_body(results, image_directory):
@@ -151,38 +159,44 @@ def report_body(results, image_directory):
 
     :param image_directory: path prefix of the figures, relative to the file the text is written to
     """
-    return '\n'.join([
-        f'![Gantt chart of the best {GANTT_INSTANCE} schedule]({image_directory}{GANTT_INSTANCE.lower()}_gantt.png)',
-        '',
-        gantt_caption(results),
-        '',
-        f'![Gap to the best known makespan per instance]({image_directory}{GAP_FIGURE.name})',
-        '',
-        summary(results),
-        '',
-        table_markdown(results),
-        '',
-        run_details(results),
-    ])
+    return '\n'.join(
+        [
+            f'![Gantt chart of the best {GANTT_INSTANCE} schedule]({image_directory}{GANTT_INSTANCE.lower()}_gantt.png)',
+            '',
+            gantt_caption(results),
+            '',
+            f'![Gap to the best known makespan per instance]({image_directory}{GAP_FIGURE.name})',
+            '',
+            summary(results),
+            '',
+            table_markdown(results),
+            '',
+            run_details(results),
+        ]
+    )
 
 
 def table_document(results):
-    return '\n'.join([
-        '# Brandimarte Mk01–Mk10 benchmark results',
-        '',
-        'Generated by `benchmarks/make_report.py` from `brandimarte.json`. Do not edit by hand.',
-        '',
-        report_body(results, image_directory=''),
-        '',
-    ])
+    return '\n'.join(
+        [
+            '# Brandimarte Mk01–Mk10 benchmark results',
+            '',
+            'Generated by `benchmarks/make_report.py` from `brandimarte.json`. Do not edit by hand.',
+            '',
+            report_body(results, image_directory=''),
+            '',
+        ]
+    )
 
 
 def readme_section(results):
-    return '\n'.join([
-        README_START,
-        report_body(results, image_directory='benchmarks/results/'),
-        README_END,
-    ])
+    return '\n'.join(
+        [
+            README_START,
+            report_body(results, image_directory='benchmarks/results/'),
+            README_END,
+        ]
+    )
 
 
 def replace_readme_section(readme_text, section):
@@ -206,12 +220,19 @@ def write_gap_figure(results):
     names = list(results['instances'])
     figure = go.Figure()
     for algorithm, label in ALGORITHMS.items():
-        gaps = [gap_percent(entry['algorithms'][algorithm]['best'], entry['upper_bound'])
-                for entry in results['instances'].values()]
+        gaps = [
+            gap_percent(entry['algorithms'][algorithm]['best'], entry['upper_bound'])
+            for entry in results['instances'].values()
+        ]
         figure.add_bar(
-            y=names, x=gaps, orientation='h', name=label,
+            y=names,
+            x=gaps,
+            orientation='h',
+            name=label,
             marker={'color': SERIES_COLORS[algorithm], 'line': {'width': 0}},
-            text=[f'{gap:.1f}%' for gap in gaps], textposition='outside', cliponaxis=False,
+            text=[f'{gap:.1f}%' for gap in gaps],
+            textposition='outside',
+            cliponaxis=False,
             textfont={'color': INK, 'size': 12},
         )
 
@@ -219,19 +240,41 @@ def write_gap_figure(results):
     figure.update_layout(
         title={
             'text': f'Gap to the best known makespan, best of {runs} runs'
-                    f"<br><span style='font-size:13px;color:{INK_SECONDARY}'>"
-                    'Brandimarte flexible job shop instances Mk01–Mk10 · 0% matches the best known solution · lower is better</span>',
-            'x': 0, 'xanchor': 'left', 'pad': {'l': 8}, 'font': {'size': 18, 'color': INK},
+            f"<br><span style='font-size:13px;color:{INK_SECONDARY}'>"
+            'Brandimarte flexible job shop instances Mk01–Mk10 · 0% matches the best known solution · lower is better</span>',
+            'x': 0,
+            'xanchor': 'left',
+            'pad': {'l': 8},
+            'font': {'size': 18, 'color': INK},
         },
-        barmode='group', bargap=0.36, bargroupgap=0.12, barcornerradius=4,
+        barmode='group',
+        bargap=0.36,
+        bargroupgap=0.12,
+        barcornerradius=4,
         font={'family': FONT, 'color': INK_SECONDARY, 'size': 13},
-        paper_bgcolor='#ffffff', plot_bgcolor='#ffffff',
-        width=900, height=640, margin={'l': 70, 'r': 60, 't': 110, 'b': 40},
-        legend={'orientation': 'h', 'x': 0, 'y': 1.0, 'yanchor': 'bottom', 'traceorder': 'normal',
-                'font': {'color': INK, 'size': 13}},
+        paper_bgcolor='#ffffff',
+        plot_bgcolor='#ffffff',
+        width=900,
+        height=640,
+        margin={'l': 70, 'r': 60, 't': 110, 'b': 40},
+        legend={
+            'orientation': 'h',
+            'x': 0,
+            'y': 1.0,
+            'yanchor': 'bottom',
+            'traceorder': 'normal',
+            'font': {'color': INK, 'size': 13},
+        },
         # no axis title: the chart title already says what the bars measure
-        xaxis={'ticksuffix': '%', 'gridcolor': GRID, 'gridwidth': 1, 'zeroline': True, 'zerolinecolor': BASELINE,
-               'zerolinewidth': 1, 'rangemode': 'tozero'},
+        xaxis={
+            'ticksuffix': '%',
+            'gridcolor': GRID,
+            'gridwidth': 1,
+            'zeroline': True,
+            'zerolinecolor': BASELINE,
+            'zerolinewidth': 1,
+            'rangemode': 'tozero',
+        },
         # the trailing spaces keep the instance names off the baseline
         yaxis={'autorange': 'reversed', 'showgrid': False, 'ticksuffix': '  ', 'tickfont': {'color': INK, 'size': 13}},
     )
@@ -253,12 +296,20 @@ def write_gantt_figure(results):
 
     figure = make_gantt_chart_figure(
         solution,
-        title=f"{instance_name}: {entry['operations']} operations of {entry['jobs']} jobs, makespan {schedule['makespan']}",
+        title=f'{instance_name}: {entry["operations"]} operations of {entry["jobs"]} jobs, makespan {schedule["makespan"]}',
         # a fixed date keeps the figure identical between runs; the instance's time unit is shown as minutes
-        start_date=datetime.date(2026, 1, 5), start_time=datetime.time(hour=8), continuous=True,
+        start_date=datetime.date(2026, 1, 5),
+        start_time=datetime.time(hour=8),
+        continuous=True,
     )
-    figure.update_layout(width=1200, height=620, font={'family': FONT, 'size': 13}, paper_bgcolor='#ffffff',
-                         plot_bgcolor='#ffffff', margin={'l': 90, 'r': 30, 't': 70, 'b': 50})
+    figure.update_layout(
+        width=1200,
+        height=620,
+        font={'family': FONT, 'size': 13},
+        paper_bgcolor='#ffffff',
+        plot_bgcolor='#ffffff',
+        margin={'l': 90, 'r': 30, 't': 70, 'b': 50},
+    )
     figure.update_xaxes(gridcolor=GRID)
     figure.update_yaxes(gridcolor=GRID)
     figure.write_image(RESULTS_DIR / f'{instance_name.lower()}_gantt.png', scale=2)
@@ -266,8 +317,11 @@ def write_gantt_figure(results):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--check', action='store_true',
-                        help='write nothing, exit 1 if the table in README.md or brandimarte.md does not match the results file')
+    parser.add_argument(
+        '--check',
+        action='store_true',
+        help='write nothing, exit 1 if the table in README.md or brandimarte.md does not match the results file',
+    )
     args = parser.parse_args()
 
     results = json.loads(RESULTS_FILE.read_text(encoding='utf-8'))
@@ -276,8 +330,11 @@ def main():
     table_text = table_document(results)
 
     if args.check:
-        stale = [str(path.relative_to(REPO_ROOT)) for path, expected in ((README, new_readme_text), (TABLE_FILE, table_text))
-                 if not path.exists() or read_text(path) != expected]
+        stale = [
+            str(path.relative_to(REPO_ROOT))
+            for path, expected in ((README, new_readme_text), (TABLE_FILE, table_text))
+            if not path.exists() or read_text(path) != expected
+        ]
         if stale:
             sys.exit(f'out of date, run `python benchmarks/make_report.py`: {", ".join(stale)}')
         print('README.md and benchmarks/results/brandimarte.md match the results file')

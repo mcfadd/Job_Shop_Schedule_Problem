@@ -53,8 +53,14 @@ def _check_output_path(output_path, file_ext):
         return output_path
 
 
-def create_schedule_xlsx_file(solution, output_path, start_date=None, start_time=datetime.time(hour=8, minute=0),
-                              end_time=datetime.time(hour=20, minute=0), continuous=False):
+def create_schedule_xlsx_file(
+    solution,
+    output_path,
+    start_date=None,
+    start_time=datetime.time(hour=8, minute=0),
+    end_time=datetime.time(hour=20, minute=0),
+    continuous=False,
+):
     """
     Creates an excel file in the output_dir directory that contains the schedule for each machine of the solution parameter.
 
@@ -90,7 +96,7 @@ def create_schedule_xlsx_file(solution, output_path, start_date=None, start_time
     for machine in range(solution.data.total_number_of_machines):
         worksheet.set_column(col, col, 12)
         worksheet.write(0, col, f'Machine {machine}')
-        worksheet.write_row(2, col, ["Job_Task", "Start", "End"])
+        worksheet.write_row(2, col, ['Job_Task', 'Start', 'End'])
         worksheet.set_column(col + 1, col + 1, 20)
         worksheet.set_column(col + 2, col + 2, 20)
         worksheet.set_column(col + 3, col + 3, 2, colored)
@@ -98,7 +104,7 @@ def create_schedule_xlsx_file(solution, output_path, start_date=None, start_time
 
     worksheet.set_row(2, 16, cell_format=colored)
     machine_current_row = [3] * solution.data.total_number_of_machines
-    strftime = "%Y-%m-%d %H:%M:%S"
+    strftime = '%Y-%m-%d %H:%M:%S'
     operations = solution.get_operation_list_for_machine(start_date, start_time, end_time, continuous=continuous)
     for operation in operations:
         job_id = operation.job_id
@@ -108,13 +114,13 @@ def create_schedule_xlsx_file(solution, output_path, start_date=None, start_time
         setup_end = operation.setup_end_time.strftime(strftime)
         runtime_end = operation.runtime_end_time.strftime(strftime)
 
-        worksheet.write_row(machine_current_row[machine],
-                            machine * 4,
-                            [f"{job_id}_{task_id} setup", setup_start, setup_end])
+        worksheet.write_row(
+            machine_current_row[machine], machine * 4, [f'{job_id}_{task_id} setup', setup_start, setup_end]
+        )
 
-        worksheet.write_row(machine_current_row[machine] + 1,
-                            machine * 4,
-                            [f"{job_id}_{task_id} run", setup_end, runtime_end])
+        worksheet.write_row(
+            machine_current_row[machine] + 1, machine * 4, [f'{job_id}_{task_id} run', setup_end, runtime_end]
+        )
 
         machine_current_row[machine] += 2
 
@@ -126,16 +132,24 @@ def create_schedule_xlsx_file(solution, output_path, start_date=None, start_time
             e = machine_operations[-1].runtime_end_time
             makespan = str(e - s)
         else:
-            makespan = "0"
-        worksheet.write_row(1, col, ["Makespan =", makespan])
+            makespan = '0'
+        worksheet.write_row(1, col, ['Makespan =', makespan])
         col += 4
 
     workbook.close()
 
 
-def create_gantt_chart(solution, output_path, title='Gantt Chart', start_date=None,
-                       start_time=datetime.time(hour=8, minute=0), end_time=datetime.time(hour=20, minute=0),
-                       iplot_bool=False, auto_open=False, continuous=False):
+def create_gantt_chart(
+    solution,
+    output_path,
+    title='Gantt Chart',
+    start_date=None,
+    start_time=datetime.time(hour=8, minute=0),
+    end_time=datetime.time(hour=20, minute=0),
+    iplot_bool=False,
+    auto_open=False,
+    continuous=False,
+):
     """
     Creates a gantt chart html file of the solution parameters in the output_dir directory if iplot_bool is false,
     else it plots a gantt chart of the solution parameter in an ipyton notebook.
@@ -171,19 +185,25 @@ def create_gantt_chart(solution, output_path, title='Gantt Chart', start_date=No
     """
 
     if not iplot_bool:
-        output_path = _check_output_path(output_path, ".html")
+        output_path = _check_output_path(output_path, '.html')
 
-    fig = make_gantt_chart_figure(solution, title=title, start_date=start_date, start_time=start_time,
-                                  end_time=end_time, continuous=continuous)
+    fig = make_gantt_chart_figure(
+        solution, title=title, start_date=start_date, start_time=start_time, end_time=end_time, continuous=continuous
+    )
     if iplot_bool:
         iplot(fig)
     else:
         plot(fig, filename=str(output_path), auto_open=auto_open)
 
 
-def make_gantt_chart_figure(solution, title='Gantt Chart', start_date=None,
-                            start_time=datetime.time(hour=8, minute=0), end_time=datetime.time(hour=20, minute=0),
-                            continuous=False):
+def make_gantt_chart_figure(
+    solution,
+    title='Gantt Chart',
+    start_date=None,
+    start_time=datetime.time(hour=8, minute=0),
+    end_time=datetime.time(hour=20, minute=0),
+    continuous=False,
+):
     """
     Makes the gantt chart of the solution parameter as a plotly figure, without showing or saving it.
 
@@ -218,15 +238,9 @@ def make_gantt_chart_figure(solution, title='Gantt Chart', start_date=None,
         setup_end = operation.setup_end_time.replace(microsecond=0)
         runtime_end = operation.runtime_end_time.replace(microsecond=0)
 
-        df.append(dict(Task=f"Machine-{machine}",
-                       Start=setup_start,
-                       Finish=setup_end,
-                       Resource="setup"))
+        df.append(dict(Task=f'Machine-{machine}', Start=setup_start, Finish=setup_end, Resource='setup'))
 
-        df.append(dict(Task=f"Machine-{machine}",
-                       Start=setup_end,
-                       Finish=runtime_end,
-                       Resource=f"Job {job_id}"))
+        df.append(dict(Task=f'Machine-{machine}', Start=setup_end, Finish=runtime_end, Resource=f'Job {job_id}'))
 
     colors = {'setup': 'rgb(107, 127, 135)'}
     for i, rgb in enumerate(_get_n_colors(solution.data.total_number_of_jobs)):
@@ -234,14 +248,19 @@ def make_gantt_chart_figure(solution, title='Gantt Chart', start_date=None,
 
     # plotly.figure_factory.create_gantt was removed from plotly, plotly.express.timeline is its replacement.
     # One row per machine (machine 0 at the top) and one color per job, as create_gantt(group_tasks=True) drew it.
-    fig = px.timeline(pd.DataFrame(df, columns=['Task', 'Start', 'Finish', 'Resource']),
-                      x_start='Start', x_end='Finish', y='Task', color='Resource',
-                      color_discrete_map=colors,
-                      category_orders={
-                          'Task': [f'Machine-{machine}' for machine in range(solution.data.total_number_of_machines)],
-                          'Resource': ['setup'] + [f'Job {job}' for job in range(solution.data.total_number_of_jobs)],
-                      },
-                      title=title)
+    fig = px.timeline(
+        pd.DataFrame(df, columns=['Task', 'Start', 'Finish', 'Resource']),
+        x_start='Start',
+        x_end='Finish',
+        y='Task',
+        color='Resource',
+        color_discrete_map=colors,
+        category_orders={
+            'Task': [f'Machine-{machine}' for machine in range(solution.data.total_number_of_machines)],
+            'Resource': ['setup'] + [f'Job {job}' for job in range(solution.data.total_number_of_jobs)],
+        },
+        title=title,
+    )
     fig.update_xaxes(showgrid=True)
     fig.update_yaxes(showgrid=True, title_text=None)
     fig.update_layout(legend_title_text=None)

@@ -7,12 +7,9 @@ import plotly.graph_objs as go
 from jinja2 import Environment, PackageLoader
 from plotly.offline import iplot, plot
 
-template_env = Environment(
-    loader=PackageLoader('JSSP', 'templates'),
-    autoescape=True
-)
+template_env = Environment(loader=PackageLoader('JSSP', 'templates'), autoescape=True)
 
-benchmark_template = "benchmark.html"
+benchmark_template = 'benchmark.html'
 
 
 def iplot_benchmark_results(ts_agent_list=None, ga_agent=None):
@@ -35,9 +32,9 @@ def iplot_benchmark_results(ts_agent_list=None, ga_agent=None):
             iterations_per_ts_agent.append(ts_agent.benchmark_iterations)
 
         # create traces for plots
-        makespans_traces, makespans_layout, \
-        nh_sizes_traces, nh_sizes_layout, \
-        tl_sizes_traces, tl_sizes_layout = _make_ts_traces(ts_agent_list)
+        makespans_traces, makespans_layout, nh_sizes_traces, nh_sizes_layout, tl_sizes_traces, tl_sizes_layout = (
+            _make_ts_traces(ts_agent_list)
+        )
 
         # create plots
         iplot(dict(data=makespans_traces, layout=makespans_layout))
@@ -75,12 +72,13 @@ def output_benchmark_results(output_dir, ts_agent_list=None, ga_agent=None, titl
 
     :returns: None
     """
-    if (ts_agent_list is None or not all(ts_agent.benchmark for ts_agent in ts_agent_list)) \
-            and (ga_agent is None or not ga_agent.benchmark):
-        raise UserWarning("agent arguments were None or were not ran in benchmark mode.")
+    if (ts_agent_list is None or not all(ts_agent.benchmark for ts_agent in ts_agent_list)) and (
+        ga_agent is None or not ga_agent.benchmark
+    ):
+        raise UserWarning('agent arguments were None or were not ran in benchmark mode.')
 
     if title is None:
-        title = "Benchmark Run {}".format(datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))
+        title = 'Benchmark Run {}'.format(datetime.datetime.now().strftime('%Y-%m-%d %H:%M'))
 
     output_dir = Path(output_dir)
 
@@ -94,7 +92,7 @@ def output_benchmark_results(output_dir, ts_agent_list=None, ga_agent=None, titl
             'max': round(max(lst)),
             'std': round(statistics.stdev(lst)) if len(lst) > 1 else 0,
             'var': round(statistics.variance(lst)) if len(lst) > 1 else 0,
-            'mean': round(statistics.mean(lst))
+            'mean': round(statistics.mean(lst)),
         }
 
     # tabu search results
@@ -167,20 +165,26 @@ def _create_ts_plots(ts_agent_list, output_directory):
     """
 
     # create traces for plots
-    makespans_traces, makespans_layout, \
-    nh_sizes_traces, nh_sizes_layout, \
-    tl_sizes_traces, tl_sizes_layout = _make_ts_traces(ts_agent_list)
+    makespans_traces, makespans_layout, nh_sizes_traces, nh_sizes_layout, tl_sizes_traces, tl_sizes_layout = (
+        _make_ts_traces(ts_agent_list)
+    )
 
     # create plots
-    plot(dict(data=makespans_traces, layout=makespans_layout),
-         filename=str(output_directory / 'ts_makespans.html'),
-         auto_open=False)
-    plot(dict(data=nh_sizes_traces, layout=nh_sizes_layout),
-         filename=str(output_directory / 'neighborhood_sizes.html'),
-         auto_open=False)
-    plot(dict(data=tl_sizes_traces, layout=tl_sizes_layout),
-         filename=str(output_directory / 'tabu_list_sizes.html'),
-         auto_open=False)
+    plot(
+        dict(data=makespans_traces, layout=makespans_layout),
+        filename=str(output_directory / 'ts_makespans.html'),
+        auto_open=False,
+    )
+    plot(
+        dict(data=nh_sizes_traces, layout=nh_sizes_layout),
+        filename=str(output_directory / 'neighborhood_sizes.html'),
+        auto_open=False,
+    )
+    plot(
+        dict(data=tl_sizes_traces, layout=tl_sizes_layout),
+        filename=str(output_directory / 'tabu_list_sizes.html'),
+        auto_open=False,
+    )
 
     # create schedule
     best_solution = min([ts_agent.best_solution for ts_agent in ts_agent_list])
@@ -206,9 +210,11 @@ def _create_ga_plots(ga_agent, output_directory):
     makespans_traces, makespans_layout = _make_ga_traces(ga_agent)
 
     # create plot
-    plot(dict(data=makespans_traces, layout=makespans_layout),
-         filename=str(output_directory / 'ga_makespans.html'),
-         auto_open=False)
+    plot(
+        dict(data=makespans_traces, layout=makespans_layout),
+        filename=str(output_directory / 'ga_makespans.html'),
+        auto_open=False,
+    )
 
     # create schedule
     ga_agent.best_solution.create_schedule_xlsx_file(str(output_directory / 'ga_schedule'), continuous=True)
@@ -227,9 +233,12 @@ def _make_ts_traces(ts_agent_list):
     """
     # create traces for plots
     makespans_traces = [
-        go.Scatter(x=[ts_agent.min_makespan_coordinates[0] for ts_agent in ts_agent_list],
-                   y=[ts_agent.min_makespan_coordinates[1] for ts_agent in ts_agent_list], mode='markers',
-                   name='best makespans')
+        go.Scatter(
+            x=[ts_agent.min_makespan_coordinates[0] for ts_agent in ts_agent_list],
+            y=[ts_agent.min_makespan_coordinates[1] for ts_agent in ts_agent_list],
+            mode='markers',
+            name='best makespans',
+        )
     ]
 
     nh_sizes_traces = []
@@ -237,22 +246,22 @@ def _make_ts_traces(ts_agent_list):
 
     for i, ts_agent in enumerate(ts_agent_list):
         x_axis = list(range(ts_agent.benchmark_iterations))
-        makespans_traces.append(
-            go.Scatter(x=x_axis, y=ts_agent.seed_solution_makespan_v_iter, name=f'TS trace {i}'))
-        nh_sizes_traces.append(
-            go.Scatter(x=x_axis, y=ts_agent.neighborhood_size_v_iter, name=f'TS trace {i}'))
+        makespans_traces.append(go.Scatter(x=x_axis, y=ts_agent.seed_solution_makespan_v_iter, name=f'TS trace {i}'))
+        nh_sizes_traces.append(go.Scatter(x=x_axis, y=ts_agent.neighborhood_size_v_iter, name=f'TS trace {i}'))
         tl_sizes_traces.append(go.Scatter(x=x_axis, y=ts_agent.tabu_size_v_iter, name=f'TS trace {i}'))
 
     # create layouts for plots
-    makespans_layout = dict(title='Seed Solution Makespan vs Iteration',
-                            xaxis=dict(title='Iteration'),
-                            yaxis=dict(title='Makespans (minutes)'))
-    nh_sizes_layout = dict(title='Neighborhood size vs Iteration',
-                           xaxis=dict(title='Iteration'),
-                           yaxis=dict(title='Size of Neighborhood'))
-    tl_sizes_layout = dict(title='Tabu list size vs Iteration',
-                           xaxis=dict(title='Iteration'),
-                           yaxis=dict(title='Size of Tabu list'))
+    makespans_layout = dict(
+        title='Seed Solution Makespan vs Iteration',
+        xaxis=dict(title='Iteration'),
+        yaxis=dict(title='Makespans (minutes)'),
+    )
+    nh_sizes_layout = dict(
+        title='Neighborhood size vs Iteration', xaxis=dict(title='Iteration'), yaxis=dict(title='Size of Neighborhood')
+    )
+    tl_sizes_layout = dict(
+        title='Tabu list size vs Iteration', xaxis=dict(title='Iteration'), yaxis=dict(title='Size of Tabu list')
+    )
 
     return makespans_traces, makespans_layout, nh_sizes_traces, nh_sizes_layout, tl_sizes_traces, tl_sizes_layout
 
@@ -269,18 +278,27 @@ def _make_ga_traces(ga_agent):
     """
     # create traces for plot
     makespans_traces = [
-        go.Scatter(x=[ga_agent.min_makespan_coordinates[0]], y=[ga_agent.min_makespan_coordinates[1]],
-                   mode='markers',
-                   name='best makespan'),
-        go.Scatter(x=list(range(ga_agent.benchmark_iterations)), y=ga_agent.best_solution_makespan_v_iter,
-                   name='Best makespan trace'),
-        go.Scatter(x=list(range(ga_agent.benchmark_iterations)), y=ga_agent.avg_population_makespan_v_iter,
-                   name='Avg population makespan')
+        go.Scatter(
+            x=[ga_agent.min_makespan_coordinates[0]],
+            y=[ga_agent.min_makespan_coordinates[1]],
+            mode='markers',
+            name='best makespan',
+        ),
+        go.Scatter(
+            x=list(range(ga_agent.benchmark_iterations)),
+            y=ga_agent.best_solution_makespan_v_iter,
+            name='Best makespan trace',
+        ),
+        go.Scatter(
+            x=list(range(ga_agent.benchmark_iterations)),
+            y=ga_agent.avg_population_makespan_v_iter,
+            name='Avg population makespan',
+        ),
     ]
 
     # create layouts for plot
-    makespans_layout = dict(title='Makespans vs Iterations',
-                            xaxis=dict(title='Iteration'),
-                            yaxis=dict(title='Makespans (minutes)'))
+    makespans_layout = dict(
+        title='Makespans vs Iterations', xaxis=dict(title='Iteration'), yaxis=dict(title='Makespans (minutes)')
+    )
 
     return makespans_traces, makespans_layout

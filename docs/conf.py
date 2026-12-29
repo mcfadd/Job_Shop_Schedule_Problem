@@ -24,11 +24,7 @@ version = release
 
 # -- General configuration ---------------------------------------------------
 
-extensions = [
-    'sphinx.ext.autodoc',
-    'sphinx.ext.autosectionlabel',
-    'sphinx_rtd_theme'
-]
+extensions = ['sphinx.ext.autodoc', 'sphinx.ext.autosectionlabel', 'sphinx_rtd_theme']
 
 # Several pages have sections with the same title (e.g. "Submodules"), so labels are prefixed with the document name.
 autosectionlabel_prefix_document = True

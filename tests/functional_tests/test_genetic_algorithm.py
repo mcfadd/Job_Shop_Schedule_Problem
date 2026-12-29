@@ -6,7 +6,6 @@ from tests.util import csv_data, rm_tree, tmp_dir
 
 
 class TestGA(unittest.TestCase):
-
     def setUp(self) -> None:
         if not tmp_dir.exists():
             tmp_dir.mkdir()
@@ -22,11 +21,13 @@ class TestGA(unittest.TestCase):
         selection_size = 5
 
         solver = Solver(csv_data)
-        solver.genetic_algorithm_time(runtime=runtime,
-                                      population=population,
-                                      population_size=population_size,
-                                      mutation_probability=mutation_probability,
-                                      selection_size=selection_size)
+        solver.genetic_algorithm_time(
+            runtime=runtime,
+            population=population,
+            population_size=population_size,
+            mutation_probability=mutation_probability,
+            selection_size=selection_size,
+        )
 
         self.assertIsNotNone(solver.solution)
         self.assertIsNotNone(solver.ga_agent)
@@ -50,7 +51,7 @@ class TestGA(unittest.TestCase):
         # output results
         output_file = tmp_dir / 'ga_test_schedule.xlsx'
         solver.solution.create_schedule_xlsx_file(output_file)
-        self.assertTrue(output_file.exists(), "ga_test_schedule.xlsx was not produced")
+        self.assertTrue(output_file.exists(), 'ga_test_schedule.xlsx was not produced')
 
     def test_ga_time_benchmark(self):
         runtime = 5  # seconds
@@ -60,12 +61,14 @@ class TestGA(unittest.TestCase):
         selection_size = 5
 
         solver = Solver(csv_data)
-        solver.genetic_algorithm_time(runtime=runtime,
-                                      population=population,
-                                      population_size=population_size,
-                                      mutation_probability=mutation_probability,
-                                      selection_size=selection_size,
-                                      benchmark=True)
+        solver.genetic_algorithm_time(
+            runtime=runtime,
+            population=population,
+            population_size=population_size,
+            mutation_probability=mutation_probability,
+            selection_size=selection_size,
+            benchmark=True,
+        )
 
         self.assertIsNotNone(solver.solution)
         self.assertIsNotNone(solver.ga_agent)
@@ -94,7 +97,7 @@ class TestGA(unittest.TestCase):
         # output results
         output_file = tmp_dir / 'ga_test_benchmark'
         solver.output_benchmark_results(output_file, auto_open=False)
-        self.assertTrue(output_file.exists(), "GA benchmark results were not produced")
+        self.assertTrue(output_file.exists(), 'GA benchmark results were not produced')
 
     def test_ga_iter(self):
         iterations = 50
@@ -104,11 +107,13 @@ class TestGA(unittest.TestCase):
         selection_size = 5
 
         solver = Solver(csv_data)
-        solver.genetic_algorithm_iter(iterations=iterations,
-                                      population=population,
-                                      population_size=population_size,
-                                      mutation_probability=mutation_probability,
-                                      selection_size=selection_size)
+        solver.genetic_algorithm_iter(
+            iterations=iterations,
+            population=population,
+            population_size=population_size,
+            mutation_probability=mutation_probability,
+            selection_size=selection_size,
+        )
 
         self.assertIsNotNone(solver.solution)
         self.assertIsNotNone(solver.ga_agent)
@@ -132,7 +137,7 @@ class TestGA(unittest.TestCase):
         # output results
         output_file = tmp_dir / 'ga_test_schedule.xlsx'
         solver.solution.create_schedule_xlsx_file(output_file)
-        self.assertTrue(output_file.exists(), "ga_test_schedule.xlsx was not produced")
+        self.assertTrue(output_file.exists(), 'ga_test_schedule.xlsx was not produced')
 
     def test_ga_iter_benchmark(self):
         iterations = 50
@@ -142,12 +147,14 @@ class TestGA(unittest.TestCase):
         selection_size = 5
 
         solver = Solver(csv_data)
-        solver.genetic_algorithm_iter(iterations=iterations,
-                                      population=population,
-                                      population_size=population_size,
-                                      mutation_probability=mutation_probability,
-                                      selection_size=selection_size,
-                                      benchmark=True)
+        solver.genetic_algorithm_iter(
+            iterations=iterations,
+            population=population,
+            population_size=population_size,
+            mutation_probability=mutation_probability,
+            selection_size=selection_size,
+            benchmark=True,
+        )
 
         self.assertIsNotNone(solver.solution)
         self.assertIsNotNone(solver.ga_agent)
@@ -176,11 +183,10 @@ class TestGA(unittest.TestCase):
         # # output results
         output_file = tmp_dir / 'ga_test_benchmark'
         solver.output_benchmark_results(output_file, auto_open=False)
-        self.assertTrue(output_file.exists(), "GA benchmark results were not produced")
+        self.assertTrue(output_file.exists(), 'GA benchmark results were not produced')
 
 
 class TestGASelectionMethods(unittest.TestCase):
-
     def test_tournament_selection(self):
         _test_selection(self, GASelectionEnum.TOURNAMENT, csv_data)
 
@@ -199,12 +205,14 @@ def _test_selection(unit_test, selection_method, instance_data):
 
     # run GA
     solver = Solver(instance_data)
-    solver.genetic_algorithm_iter(iterations=iterations,
-                                  population=population,
-                                  population_size=population_size,
-                                  selection_method_enum=selection_method,
-                                  mutation_probability=mutation_probability,
-                                  selection_size=2 if selection_method is not GASelectionEnum.TOURNAMENT else 5)
+    solver.genetic_algorithm_iter(
+        iterations=iterations,
+        population=population,
+        population_size=population_size,
+        selection_method_enum=selection_method,
+        mutation_probability=mutation_probability,
+        selection_size=2 if selection_method is not GASelectionEnum.TOURNAMENT else 5,
+    )
 
     unit_test.assertIsNotNone(solver.solution)
     unit_test.assertIsNotNone(solver.ga_agent)

@@ -25,6 +25,7 @@ class Task:
     :type pieces: int
     :param pieces: number of pieces this Task has
     """
+
     def __init__(self, job_id, task_id, sequence, usable_machines, pieces):
         """
         Initializes an instance of Task.
@@ -53,17 +54,15 @@ class Task:
         return self._pieces
 
     def __eq__(self, other):
-        return self._job_id == other.get_job_id() \
-               and self._task_id == other.get_task_id() \
-               and self._sequence == other.get_sequence() \
-               and np.array_equal(self._usable_machines, other.get_usable_machines())  # note pieces are omitted
+        return (
+            self._job_id == other.get_job_id()
+            and self._task_id == other.get_task_id()
+            and self._sequence == other.get_sequence()
+            and np.array_equal(self._usable_machines, other.get_usable_machines())
+        )  # note pieces are omitted
 
     def __str__(self):
-        return f"[{self._job_id}, " \
-            f"{self._task_id}, " \
-            f"{self._sequence}, " \
-            f"{self._usable_machines}, " \
-            f"{self._pieces}]"
+        return f'[{self._job_id}, {self._task_id}, {self._sequence}, {self._usable_machines}, {self._pieces}]'
 
 
 class Job:
@@ -73,6 +72,7 @@ class Job:
     :type job_id: int
     :param job_id: job ID of this Job
     """
+
     def __init__(self, job_id):
         """
         Initializes an instance of Job.
@@ -102,9 +102,11 @@ class Job:
         return len(self._tasks)
 
     def __eq__(self, other):
-        return self._job_id == other.get_job_id() \
-               and self._max_sequence == other.get_max_sequence() \
-               and self._tasks == other.get_tasks()
+        return (
+            self._job_id == other.get_job_id()
+            and self._max_sequence == other.get_max_sequence()
+            and self._tasks == other.get_tasks()
+        )
 
 
 class Data(ABC):
@@ -118,22 +120,22 @@ class Data(ABC):
     def __init__(self):
 
         self.sequence_dependency_matrix = None
-        "2d nparray of sequence dependency matrix"
+        '2d nparray of sequence dependency matrix'
 
         self.job_task_index_matrix = None
-        "2d nparray of (job, task): index mapping"
+        '2d nparray of (job, task): index mapping'
 
         self.usable_machines_matrix = None
-        "2d nparray of usable machines"
+        '2d nparray of usable machines'
 
         self.task_processing_times_matrix = None
-        "2d nparray of task processing times on machines"
+        '2d nparray of task processing times on machines'
 
         self.machine_speeds = None
-        "1d nparray of machine speeds"
+        '1d nparray of machine speeds'
 
         self.jobs = []
-        "list of all Job instances"
+        'list of all Job instances'
 
         self.total_number_of_jobs = 0
         self.total_number_of_tasks = 0
@@ -166,8 +168,7 @@ class Data(ABC):
             return 0
 
         return self.sequence_dependency_matrix[
-            self.job_task_index_matrix[job1_id, job1_task_id],
-            self.job_task_index_matrix[job2_id, job2_task_id]
+            self.job_task_index_matrix[job1_id, job1_task_id], self.job_task_index_matrix[job2_id, job2_task_id]
         ]
 
     def get_runtime(self, job_id, task_id, machine):
@@ -201,36 +202,44 @@ class Data(ABC):
         return self.jobs[job_id]
 
     def __str__(self):
-        result = f"total jobs = {self.total_number_of_jobs}\n" \
-                 f"total tasks = {self.total_number_of_tasks}\n" \
-                 f"total machines = {self.total_number_of_machines}\n" \
-                 f"max tasks for a job = {self.max_tasks_for_a_job}\n" \
-                 f"tasks:\n" \
-                 f"[jobId, taskId, sequence, usable_machines, pieces]\n"
+        result = (
+            f'total jobs = {self.total_number_of_jobs}\n'
+            f'total tasks = {self.total_number_of_tasks}\n'
+            f'total machines = {self.total_number_of_machines}\n'
+            f'max tasks for a job = {self.max_tasks_for_a_job}\n'
+            f'tasks:\n'
+            f'[jobId, taskId, sequence, usable_machines, pieces]\n'
+        )
 
         for job in self.jobs:
             for task in job.get_tasks():
                 result += str(task) + '\n'
 
         if self.sequence_dependency_matrix is not None:
-            result += f"sequence_dependency_matrix: {self.sequence_dependency_matrix.shape}\n\n" \
-                      f"{self.sequence_dependency_matrix}\n\n"
+            result += (
+                f'sequence_dependency_matrix: {self.sequence_dependency_matrix.shape}\n\n'
+                f'{self.sequence_dependency_matrix}\n\n'
+            )
 
         if self.job_task_index_matrix is not None:
-            result += f"dependency_matrix_index_encoding: {self.job_task_index_matrix.shape}\n\n" \
-                      f"{self.job_task_index_matrix}\n\n"
+            result += (
+                f'dependency_matrix_index_encoding: {self.job_task_index_matrix.shape}\n\n'
+                f'{self.job_task_index_matrix}\n\n'
+            )
 
         if self.usable_machines_matrix is not None:
-            result += f"usable_machines_matrix: {self.usable_machines_matrix.shape}\n\n" \
-                      f"{self.usable_machines_matrix}\n\n"
+            result += (
+                f'usable_machines_matrix: {self.usable_machines_matrix.shape}\n\n{self.usable_machines_matrix}\n\n'
+            )
 
         if self.task_processing_times_matrix is not None:
-            result += f"task_processing_times: {self.task_processing_times_matrix.shape}\n\n" \
-                      f"{self.task_processing_times_matrix}\n\n"
+            result += (
+                f'task_processing_times: {self.task_processing_times_matrix.shape}\n\n'
+                f'{self.task_processing_times_matrix}\n\n'
+            )
 
         if self.machine_speeds is not None:
-            result += f"machine_speeds: {self.machine_speeds.shape}\n\n" \
-                      f"{self.machine_speeds}"
+            result += f'machine_speeds: {self.machine_speeds.shape}\n\n{self.machine_speeds}'
 
         return result
 
@@ -259,7 +268,7 @@ class Data(ABC):
         # read .fjs input file and create jobTasks.csv
         with open(fjs_file) as fin:
             with open(output_dir / 'jobTasks.csv', 'w') as fout:
-                fout.write("Job,Task,Sequence,Usable_Machines,Pieces\n")
+                fout.write('Job,Task,Sequence,Usable_Machines,Pieces\n')
 
                 lines = [line for line in [raw_line.strip() for raw_line in fin] if line]
                 line = [int(s) for s in re.sub(r'\s+', ' ', lines[0].strip()).split(' ')[:-1]]
@@ -268,7 +277,6 @@ class Data(ABC):
 
                 # iterate over jobs
                 for job_id, tasks in enumerate(lines[1:]):
-
                     # get the tasks data
                     task_data = [int(s) for s in re.sub(r'\s+', ' ', tasks.strip()).split(' ')]
                     total_num_tasks += task_data[0]
@@ -278,14 +286,14 @@ class Data(ABC):
                     # iterate over tasks
                     i = 1
                     while i < len(task_data):
-                        usable_machines = "["
-                        output_line = f"{job_id},{task_id},{sequence},"
+                        usable_machines = '['
+                        output_line = f'{job_id},{task_id},{sequence},'
                         num_usable_machines = task_data[i]
 
                         for j in range(i + 1, i + num_usable_machines * 2 + 1, 2):
-                            usable_machines += f"{task_data[j] - 1} "
+                            usable_machines += f'{task_data[j] - 1} '
 
-                        output_line += usable_machines[:-1] + "]," + str(task_data[i + 2])
+                        output_line += usable_machines[:-1] + '],' + str(task_data[i + 2])
                         i += num_usable_machines * 2 + 1
                         task_id += 1
                         sequence += 1
@@ -293,13 +301,13 @@ class Data(ABC):
 
         # create machineRunSpeed.csv
         with open(output_dir / 'machineRunSpeed.csv', 'w') as fout:
-            fout.write("Machine,RunSpeed\n")
+            fout.write('Machine,RunSpeed\n')
             for i in range(total_num_machines):
-                fout.write(f"{i},1\n")
+                fout.write(f'{i},1\n')
 
         # create sequenceDependencyMatrix.csv
         with open(output_dir / 'sequenceDependencyMatrix.csv', 'w') as fout:
-            line = "0," * total_num_tasks + "0\n"
+            line = '0,' * total_num_tasks + '0\n'
             for _ in range(total_num_tasks + 1):
                 fout.write(line)
 
@@ -349,12 +357,12 @@ class SpreadsheetData(Data):
             :return: data frame that was read
             """
             path = Path(path)
-            if path.suffix == ".csv":
+            if path.suffix == '.csv':
                 return pd.read_csv(path)
-            elif path.suffix == ".xlsx":
+            elif path.suffix == '.xlsx':
                 return pd.read_excel(path)
             else:
-                raise UserWarning("File extension must either be .csv or .xlsx")
+                raise UserWarning('File extension must either be .csv or .xlsx')
 
         if isinstance(job_tasks, pd.DataFrame):
             self.job_tasks_df = job_tasks
@@ -385,25 +393,30 @@ class SpreadsheetData(Data):
         self.total_number_of_machines = self.machine_speeds.shape[0]
 
         self.job_task_index_matrix = np.full((self.total_number_of_jobs, self.max_tasks_for_a_job), -1, dtype=np.intc)
-        self.usable_machines_matrix = np.empty((self.total_number_of_tasks, self.total_number_of_machines), dtype=np.intc)
-        self.task_processing_times_matrix = np.full((self.total_number_of_tasks, self.total_number_of_machines), -1, dtype=np.float64)
+        self.usable_machines_matrix = np.empty(
+            (self.total_number_of_tasks, self.total_number_of_machines), dtype=np.intc
+        )
+        self.task_processing_times_matrix = np.full(
+            (self.total_number_of_tasks, self.total_number_of_machines), -1, dtype=np.float64
+        )
 
         # process all job-tasks
         task_index = 0
         for job in self.jobs:
             for task in job.get_tasks():
-
                 # create mapping of (job id, task id) to index
                 self.job_task_index_matrix[job.get_job_id(), task.get_task_id()] = task_index
 
                 # create row in usable_machines_matrix
-                self.usable_machines_matrix[task_index] = np.resize(task.get_usable_machines(),
-                                                                    self.total_number_of_machines)
+                self.usable_machines_matrix[task_index] = np.resize(
+                    task.get_usable_machines(), self.total_number_of_machines
+                )
 
                 # create row in task_processing_times
                 for machine in task.get_usable_machines():
-                    self.task_processing_times_matrix[task_index, machine] = task.get_pieces() / self.machine_speeds[
-                        machine]
+                    self.task_processing_times_matrix[task_index, machine] = (
+                        task.get_pieces() / self.machine_speeds[machine]
+                    )
 
                 task_index += 1
 
@@ -424,7 +437,7 @@ class SpreadsheetData(Data):
                 int(row['Task']),
                 int(row['Sequence']),
                 np.array([int(x) for x in row['Usable_Machines'][1:-1].strip().split(' ')], dtype=np.intc),
-                int(row['Pieces'])
+                int(row['Pieces']),
             )
             job_id = task.get_job_id()
 
@@ -495,7 +508,6 @@ class FJSData(Data):
         self.fjs_file_path = Path(input_file)
         # read .fjs input file
         with open(self.fjs_file_path) as fin:
-
             lines = [line for line in [raw_line.strip() for raw_line in fin] if line]  # read all non-blank lines
             first_line = [int(s) for s in re.sub(r'\s+', ' ', lines[0].strip()).split(' ')[:-1]]
 
@@ -513,18 +525,21 @@ class FJSData(Data):
                 self.max_tasks_for_a_job = max(num_tasks, self.max_tasks_for_a_job)
 
             # initialize matrices
-            self.task_processing_times_matrix = np.full((self.total_number_of_tasks, self.total_number_of_machines), -1,
-                                                        dtype=np.float64)
-            self.sequence_dependency_matrix = np.zeros((self.total_number_of_tasks, self.total_number_of_tasks),
-                                                       dtype=np.intc)
-            self.usable_machines_matrix = np.empty((self.total_number_of_tasks, self.total_number_of_machines),
-                                                   dtype=np.intc)
-            self.job_task_index_matrix = np.full((self.total_number_of_jobs, self.max_tasks_for_a_job), -1,
-                                                 dtype=np.intc)
+            self.task_processing_times_matrix = np.full(
+                (self.total_number_of_tasks, self.total_number_of_machines), -1, dtype=np.float64
+            )
+            self.sequence_dependency_matrix = np.zeros(
+                (self.total_number_of_tasks, self.total_number_of_tasks), dtype=np.intc
+            )
+            self.usable_machines_matrix = np.empty(
+                (self.total_number_of_tasks, self.total_number_of_machines), dtype=np.intc
+            )
+            self.job_task_index_matrix = np.full(
+                (self.total_number_of_jobs, self.max_tasks_for_a_job), -1, dtype=np.intc
+            )
 
             task_index = 0
             for job_id, task_data in enumerate(lines[1:]):  # iterate over jobs
-
                 # create and append new Job
                 self.jobs.append(Job(job_id))
 
@@ -539,7 +554,9 @@ class FJSData(Data):
                     num_usable_machines = task_data[i]
                     usable_machines = []
 
-                    for j in range(i + 1, i + num_usable_machines * 2 + 1, 2):  # iterate over machines & run times for task
+                    for j in range(
+                        i + 1, i + num_usable_machines * 2 + 1, 2
+                    ):  # iterate over machines & run times for task
                         machine = task_data[j] - 1  # machines are zero indexed
                         runtime = task_data[j + 1]
 
@@ -547,8 +564,9 @@ class FJSData(Data):
                         self.task_processing_times_matrix[task_index, machine] = runtime
 
                     self.jobs[job_id].get_tasks().append(Task(job_id, task_id, sequence, usable_machines, -1))
-                    self.usable_machines_matrix[task_index] = np.resize(np.array(usable_machines, dtype=np.intc),
-                                                                        self.total_number_of_machines)
+                    self.usable_machines_matrix[task_index] = np.resize(
+                        np.array(usable_machines, dtype=np.intc), self.total_number_of_machines
+                    )
                     self.job_task_index_matrix[job_id, task_id] = task_index
 
                     task_id += 1

@@ -33,7 +33,6 @@ class TestGASelection(unittest.TestCase):
 
 
 class TestGACrossover(unittest.TestCase):
-
     def test_crossover(self):
 
         fjs_data = get_files_with_suffix(project_root / 'data/fjs_data', '.fjs')
@@ -41,19 +40,29 @@ class TestGACrossover(unittest.TestCase):
         probability_mutation = 0.5
 
         for i, fjs_instance in enumerate(random.choices(fjs_data, k=num_choices)):
-            print(f"testing GA crossover function for fjs instance {fjs_instance} ({i + 1} of {num_choices})")
+            print(f'testing GA crossover function for fjs instance {fjs_instance} ({i + 1} of {num_choices})')
             instance_data = data.FJSData(fjs_instance)
             try:
                 factory = SolutionFactory(instance_data)
                 for _ in range(50):
                     parent1 = factory.get_solution()
                     parent2 = factory.get_solution()
-                    crossover(parent1, parent2, probability_mutation,
-                              instance_data.job_task_index_matrix, instance_data.usable_machines_matrix)
-                    crossover(parent2, parent1, probability_mutation,
-                              instance_data.job_task_index_matrix, instance_data.usable_machines_matrix)
+                    crossover(
+                        parent1,
+                        parent2,
+                        probability_mutation,
+                        instance_data.job_task_index_matrix,
+                        instance_data.usable_machines_matrix,
+                    )
+                    crossover(
+                        parent2,
+                        parent1,
+                        probability_mutation,
+                        instance_data.job_task_index_matrix,
+                        instance_data.usable_machines_matrix,
+                    )
             except InfeasibleSolutionException:
-                self.fail("Infeasible child created")
+                self.fail('Infeasible child created')
 
 
 if __name__ == '__main__':

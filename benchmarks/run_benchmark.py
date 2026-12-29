@@ -68,7 +68,7 @@ def parse_fjs(path):
     lines = [line.split() for line in Path(path).read_text().splitlines() if line.strip()]
     number_of_jobs = int(lines[0][0])
     jobs = []
-    for row in lines[1:1 + number_of_jobs]:
+    for row in lines[1 : 1 + number_of_jobs]:
         row = [int(value) for value in row]
         operations = []
         i = 1
@@ -121,11 +121,14 @@ def verify_schedule(jobs, operation_list):
 def check_result(instance_name, reference, jobs, operation_list, reported_makespan):
     verified = verify_schedule(jobs, operation_list)
     if abs(verified - reported_makespan) > 1e-9:
-        raise RuntimeError(f'{instance_name}: JSSP reported makespan {reported_makespan} '
-                           f'but the schedule evaluates to {verified}')
+        raise RuntimeError(
+            f'{instance_name}: JSSP reported makespan {reported_makespan} but the schedule evaluates to {verified}'
+        )
     if verified < reference['lower_bound']:
-        raise RuntimeError(f'{instance_name}: makespan {verified} is below the lower bound '
-                           f'{reference["lower_bound"]}, the instance or the reference value is wrong')
+        raise RuntimeError(
+            f'{instance_name}: makespan {verified} is below the lower bound '
+            f'{reference["lower_bound"]}, the instance or the reference value is wrong'
+        )
     return verified
 
 
@@ -164,10 +167,12 @@ ALGORITHMS = {'tabu_search': run_tabu_search, 'genetic_algorithm': run_genetic_a
 
 def git_commit():
     try:
-        commit = subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=REPO_ROOT, capture_output=True, text=True,
-                                check=True).stdout.strip()
-        dirty = subprocess.run(['git', 'status', '--porcelain', '--', 'src'], cwd=REPO_ROOT, capture_output=True,
-                               text=True, check=True).stdout.strip()
+        commit = subprocess.run(
+            ['git', 'rev-parse', 'HEAD'], cwd=REPO_ROOT, capture_output=True, text=True, check=True
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ['git', 'status', '--porcelain', '--', 'src'], cwd=REPO_ROOT, capture_output=True, text=True, check=True
+        ).stdout.strip()
         return commit + (' (with uncommitted changes under src/)' if dirty else '')
     except (OSError, subprocess.CalledProcessError):
         return 'unknown'
@@ -235,8 +240,11 @@ def run_benchmark(instance_names, number_of_runs, output_path):
                 runs.append({'seed': seed, 'makespan': makespan, 'seconds': round(seconds, 2)})
                 if best_schedule is None or makespan < best_schedule['makespan']:
                     best_schedule = {'makespan': makespan, 'operations': operation_list}
-                print(f'{instance_name} {algorithm} run {run_index + 1}/{number_of_runs}: '
-                      f'makespan {makespan} in {seconds:.1f}s', flush=True)
+                print(
+                    f'{instance_name} {algorithm} run {run_index + 1}/{number_of_runs}: '
+                    f'makespan {makespan} in {seconds:.1f}s',
+                    flush=True,
+                )
 
             entry['algorithms'][algorithm] = {**summarize(runs), 'runs': runs, 'best_schedule': best_schedule}
 
@@ -257,7 +265,9 @@ def verify_results(output_path):
             schedule = result['best_schedule']
             makespan = verify_schedule(jobs, schedule['operations'])
             if makespan != schedule['makespan'] or makespan != result['best']:
-                raise SystemExit(f'{instance_name} {algorithm}: stored makespan {result["best"]}, schedule gives {makespan}')
+                raise SystemExit(
+                    f'{instance_name} {algorithm}: stored makespan {result["best"]}, schedule gives {makespan}'
+                )
             if makespan < entry['lower_bound']:
                 raise SystemExit(f'{instance_name} {algorithm}: makespan {makespan} is below the lower bound')
             print(f'{instance_name} {algorithm}: best makespan {makespan} verified')
@@ -266,12 +276,21 @@ def verify_results(output_path):
 def main():
     all_instances = list(json.loads(BEST_KNOWN_FILE.read_text())['instances'])
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--instances', nargs='+', default=all_instances, choices=all_instances, metavar='NAME',
-                        help='instances to run, default: all of %(choices)s')
+    parser.add_argument(
+        '--instances',
+        nargs='+',
+        default=all_instances,
+        choices=all_instances,
+        metavar='NAME',
+        help='instances to run, default: all of %(choices)s',
+    )
     parser.add_argument('--runs', type=int, default=5, help='independent runs per algorithm and instance (default 5)')
     parser.add_argument('--output', type=Path, default=DEFAULT_OUTPUT, help='results file (default %(default)s)')
-    parser.add_argument('--verify-only', action='store_true',
-                        help='do not run anything, re-check the schedules stored in the results file')
+    parser.add_argument(
+        '--verify-only',
+        action='store_true',
+        help='do not run anything, re-check the schedules stored in the results file',
+    )
     args = parser.parse_args()
 
     if args.verify_only:

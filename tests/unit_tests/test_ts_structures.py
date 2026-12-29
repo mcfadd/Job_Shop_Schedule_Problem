@@ -6,7 +6,6 @@ from tests.util import csv_data_solution_factory
 
 
 class TestTSStructures(unittest.TestCase):
-
     def test_solution_set_add(self):
         solution_set = _SolutionSet()
 
@@ -82,12 +81,15 @@ class TestTSStructures(unittest.TestCase):
         for _ in range(heap_size):
             heap.push(csv_data_solution_factory.get_solution())
 
-        self.assertEqual(heap_size, len(heap), f"The max heap size should be equal to {heap_size}")
+        self.assertEqual(heap_size, len(heap), f'The max heap size should be equal to {heap_size}')
 
         while len(heap) > 1:
             sol = heap.pop()
-            self.assertGreaterEqual(sol, heap[0],
-                                    "The max heap solutions should be organized with the worst solutions (greatest) at the top")
+            self.assertGreaterEqual(
+                sol,
+                heap[0],
+                'The max heap solutions should be organized with the worst solutions (greatest) at the top',
+            )
 
 
 if __name__ == '__main__':

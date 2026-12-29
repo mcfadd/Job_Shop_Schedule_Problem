@@ -90,8 +90,10 @@ class SolutionFactory:
         """
         operation_list = []
         last_task_scheduled_on_machine = [None] * self.jssp_instance_data.total_number_of_machines
-        available = {job.get_job_id(): [task for task in job.get_tasks() if task.get_sequence() == 0] for job in
-                     self.jssp_instance_data.jobs}
+        available = {
+            job.get_job_id(): [task for task in job.get_tasks() if task.get_sequence() == 0]
+            for job in self.jssp_instance_data.jobs
+        }
 
         while 0 < len(available):
             get_unstuck = 0
@@ -102,10 +104,11 @@ class SolutionFactory:
             # this loop prevents scheduling a task on a machine with sequence # > last task scheduled - 1 if the tasks are apart of the same job.
             # Without this loop Infeasible solutions may be generated. The get_unstuck variable ensures that this loop doesn't run forever.
             if isinstance(self.jssp_instance_data, SpreadsheetData):
-                while last_task_scheduled_on_machine[rand_machine] is not None \
-                        and last_task_scheduled_on_machine[rand_machine].get_job_id() == rand_job_id \
-                        and last_task_scheduled_on_machine[rand_machine].get_sequence() + 1 < rand_task.get_sequence():
-
+                while (
+                    last_task_scheduled_on_machine[rand_machine] is not None
+                    and last_task_scheduled_on_machine[rand_machine].get_job_id() == rand_job_id
+                    and last_task_scheduled_on_machine[rand_machine].get_sequence() + 1 < rand_task.get_sequence()
+                ):
                     rand_job_id = random.choice(list(available.keys()))
                     rand_task = random.choice(available[rand_job_id])
                     rand_machine = np.random.choice(rand_task.get_usable_machines())
@@ -120,8 +123,11 @@ class SolutionFactory:
                     del available[rand_job_id]
                 else:
                     # add all the tasks in the same job with the next sequence number
-                    available[rand_job_id] = [t for t in self.jssp_instance_data.get_job(rand_job_id).get_tasks() if
-                                              t.get_sequence() == rand_task.get_sequence() + 1]
+                    available[rand_job_id] = [
+                        t
+                        for t in self.jssp_instance_data.get_job(rand_job_id).get_tasks()
+                        if t.get_sequence() == rand_task.get_sequence() + 1
+                    ]
 
             last_task_scheduled_on_machine[rand_machine] = rand_task
             operation_list.append([rand_job_id, rand_task.get_task_id(), rand_task.get_sequence(), rand_machine])
@@ -154,10 +160,11 @@ class SolutionFactory:
             # TODO the heap (i.e. list) is depleted in this while loop which causes an index out of bound exception.
             #  This shouldn't happen if the sequence dependency matrix is correct and accounts for wait time
             if isinstance(self.jssp_instance_data, SpreadsheetData):
-                while last_task_scheduled_on_machine[rand_machine] is not None \
-                        and last_task_scheduled_on_machine[rand_machine].get_job_id() == rand_job_id \
-                        and last_task_scheduled_on_machine[rand_machine].get_sequence() + 1 < rand_task.get_sequence():
-
+                while (
+                    last_task_scheduled_on_machine[rand_machine] is not None
+                    and last_task_scheduled_on_machine[rand_machine].get_job_id() == rand_job_id
+                    and last_task_scheduled_on_machine[rand_machine].get_sequence() + 1 < rand_task.get_sequence()
+                ):
                     # save the task that was removed but cannot be scheduled
                     tmp_task_list.append(rand_task)
 
@@ -225,13 +232,16 @@ class TaskWrapper:
     def _get_avg_processing_time(self, other):
         self_index = self.data.job_task_index_matrix[self.val.get_job_id(), self.val.get_task_id()]
         other_index = self.data.job_task_index_matrix[other.val.get_job_id(), other.val.get_task_id()]
-        self_processing_times = [processing_time for processing_time in
-                                 self.data.task_processing_times_matrix[self_index] if
-                                 processing_time != -1]
-        other_processing_times = [processing_time for processing_time in
-                                  self.data.task_processing_times_matrix[other_index]
-                                  if
-                                  processing_time != -1]
+        self_processing_times = [
+            processing_time
+            for processing_time in self.data.task_processing_times_matrix[self_index]
+            if processing_time != -1
+        ]
+        other_processing_times = [
+            processing_time
+            for processing_time in self.data.task_processing_times_matrix[other_index]
+            if processing_time != -1
+        ]
         self_avg_processing_time = sum(self_processing_times) / len(self_processing_times)
         other_avg_processing_time = sum(other_processing_times) / len(other_processing_times)
         return other_avg_processing_time, self_avg_processing_time

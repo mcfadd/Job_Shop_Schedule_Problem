@@ -5,7 +5,6 @@ from tests.util import csv_data, rm_tree, tmp_dir
 
 
 class TestTS(unittest.TestCase):
-
     def setUp(self) -> None:
         if not tmp_dir.exists():
             tmp_dir.mkdir()
@@ -23,14 +22,15 @@ class TestTS(unittest.TestCase):
         probability_change_machine = 0.8
 
         solver = Solver(csv_data)
-        solver.tabu_search_time(runtime,
-                                num_solutions_per_process=num_solutions_per_process,
-                                num_processes=num_processes,
-                                tabu_list_size=tabu_list_size,
-                                neighborhood_size=neighborhood_size,
-                                neighborhood_wait=neighborhood_wait,
-                                probability_change_machine=probability_change_machine
-                                )
+        solver.tabu_search_time(
+            runtime,
+            num_solutions_per_process=num_solutions_per_process,
+            num_processes=num_processes,
+            tabu_list_size=tabu_list_size,
+            neighborhood_size=neighborhood_size,
+            neighborhood_wait=neighborhood_wait,
+            probability_change_machine=probability_change_machine,
+        )
 
         self.assertIsNotNone(solver.solution)
         self.assertIsNotNone(solver.ts_agent_list)
@@ -50,7 +50,7 @@ class TestTS(unittest.TestCase):
         # output results
         output_file = tmp_dir / 'ts_test_schedule.xlsx'
         solver.solution.create_schedule_xlsx_file(output_file)
-        self.assertTrue(output_file.exists(), "ts_test_schedule.xlsx was not produced")
+        self.assertTrue(output_file.exists(), 'ts_test_schedule.xlsx was not produced')
 
     def test_ts_time_benchmark(self):
         runtime = 5  # seconds
@@ -62,14 +62,16 @@ class TestTS(unittest.TestCase):
         probability_change_machine = 0.8
 
         solver = Solver(csv_data)
-        solver.tabu_search_time(runtime,
-                                num_solutions_per_process=num_solutions_per_process,
-                                num_processes=num_processes,
-                                tabu_list_size=tabu_list_size,
-                                neighborhood_size=neighborhood_size,
-                                neighborhood_wait=neighborhood_wait,
-                                probability_change_machine=probability_change_machine,
-                                benchmark=True)
+        solver.tabu_search_time(
+            runtime,
+            num_solutions_per_process=num_solutions_per_process,
+            num_processes=num_processes,
+            tabu_list_size=tabu_list_size,
+            neighborhood_size=neighborhood_size,
+            neighborhood_wait=neighborhood_wait,
+            probability_change_machine=probability_change_machine,
+            benchmark=True,
+        )
 
         self.assertIsNotNone(solver.solution)
         self.assertIsNotNone(solver.ts_agent_list)
@@ -96,7 +98,7 @@ class TestTS(unittest.TestCase):
         # output results
         output_file = tmp_dir / 'ts_test_benchmark'
         solver.output_benchmark_results(output_file, auto_open=False)
-        self.assertTrue(output_file.exists(), "TS benchmark results were not produced")
+        self.assertTrue(output_file.exists(), 'TS benchmark results were not produced')
 
     def test_ts_iter(self):
         try:
@@ -109,14 +111,15 @@ class TestTS(unittest.TestCase):
             probability_change_machine = 0.8
 
             solver = Solver(csv_data)
-            solver.tabu_search_iter(iterations,
-                                    num_solutions_per_process=num_solutions_per_process,
-                                    num_processes=num_processes,
-                                    tabu_list_size=tabu_list_size,
-                                    neighborhood_size=neighborhood_size,
-                                    neighborhood_wait=neighborhood_wait,
-                                    probability_change_machine=probability_change_machine
-                                    )
+            solver.tabu_search_iter(
+                iterations,
+                num_solutions_per_process=num_solutions_per_process,
+                num_processes=num_processes,
+                tabu_list_size=tabu_list_size,
+                neighborhood_size=neighborhood_size,
+                neighborhood_wait=neighborhood_wait,
+                probability_change_machine=probability_change_machine,
+            )
         except Exception as e:
             self.fail('Unexpected exception raised:' + str(e))
 
@@ -138,7 +141,7 @@ class TestTS(unittest.TestCase):
         # output results
         output_file = tmp_dir / 'ts_test_schedule.xlsx'
         solver.solution.create_schedule_xlsx_file(output_file)
-        self.assertTrue(output_file.exists(), "ts_test_schedule.xlsx was not produced")
+        self.assertTrue(output_file.exists(), 'ts_test_schedule.xlsx was not produced')
 
     def test_ts_iter_benchmark(self):
         try:
@@ -151,14 +154,16 @@ class TestTS(unittest.TestCase):
             probability_change_machine = 0.8
 
             solver = Solver(csv_data)
-            solver.tabu_search_iter(iterations,
-                                    num_solutions_per_process=num_solutions_per_process,
-                                    num_processes=num_processes,
-                                    tabu_list_size=tabu_list_size,
-                                    neighborhood_size=neighborhood_size,
-                                    neighborhood_wait=neighborhood_wait,
-                                    probability_change_machine=probability_change_machine,
-                                    benchmark=True)
+            solver.tabu_search_iter(
+                iterations,
+                num_solutions_per_process=num_solutions_per_process,
+                num_processes=num_processes,
+                tabu_list_size=tabu_list_size,
+                neighborhood_size=neighborhood_size,
+                neighborhood_wait=neighborhood_wait,
+                probability_change_machine=probability_change_machine,
+                benchmark=True,
+            )
         except Exception as e:
             self.fail('Unexpected exception raised:' + str(e))
 
@@ -187,7 +192,7 @@ class TestTS(unittest.TestCase):
         # output results
         output_file = tmp_dir / 'ts_test_benchmark'
         solver.output_benchmark_results(output_file, auto_open=False)
-        self.assertTrue(output_file.exists(), "TS benchmark results were not produced")
+        self.assertTrue(output_file.exists(), 'TS benchmark results were not produced')
 
     def test_ts_multiple_solutions_per_process(self):
         iterations = 10
@@ -202,14 +207,15 @@ class TestTS(unittest.TestCase):
         for num_processes in num_processes_list:
             for num_solutions_per_process in num_solutions_per_process_list:
                 solver = Solver(csv_data)
-                solver.tabu_search_iter(iterations,
-                                        num_solutions_per_process=num_solutions_per_process,
-                                        num_processes=num_processes,
-                                        tabu_list_size=tabu_list_size,
-                                        neighborhood_size=neighborhood_size,
-                                        neighborhood_wait=neighborhood_wait,
-                                        probability_change_machine=probability_change_machine
-                                        )
+                solver.tabu_search_iter(
+                    iterations,
+                    num_solutions_per_process=num_solutions_per_process,
+                    num_processes=num_processes,
+                    tabu_list_size=tabu_list_size,
+                    neighborhood_size=neighborhood_size,
+                    neighborhood_wait=neighborhood_wait,
+                    probability_change_machine=probability_change_machine,
+                )
 
                 self.assertIsNotNone(solver.solution)
                 self.assertIsNotNone(solver.ts_agent_list)
@@ -230,8 +236,11 @@ class TestTS(unittest.TestCase):
                 for ts_agent in solver.ts_agent_list:
                     all_solutions += ts_agent.all_solutions
 
-                self.assertEqual(len(all_solutions), num_processes * num_solutions_per_process,
-                                 f"Parallel TS should have produced {num_processes * num_solutions_per_process} solutions")
+                self.assertEqual(
+                    len(all_solutions),
+                    num_processes * num_solutions_per_process,
+                    f'Parallel TS should have produced {num_processes * num_solutions_per_process} solutions',
+                )
 
 
 if __name__ == '__main__':

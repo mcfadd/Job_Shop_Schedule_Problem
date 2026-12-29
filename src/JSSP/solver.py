@@ -18,11 +18,11 @@ def _run_progress_bar(seconds):
 
     :returns: None
     """
-    time.sleep(.5)
+    time.sleep(0.5)
     widgets = [Bar(marker=RotatingMarker()), ' ', ETA()]
     pbar = ProgressBar(widgets=widgets, max_value=seconds).start()
     for i in range(seconds):
-        time.sleep(.98)
+        time.sleep(0.98)
         pbar.update(i)
     pbar.finish()
 
@@ -45,9 +45,21 @@ class Solver:
         self.ga_agent = None
         self.solution_factory = SolutionFactory(data)
 
-    def tabu_search_time(self, runtime, num_solutions_per_process=1, num_processes=4, tabu_list_size=50,
-                         neighborhood_size=300, neighborhood_wait=0.1, probability_change_machine=0.8,
-                         reset_threshold=100, initial_solutions=None, benchmark=False, verbose=False, progress_bar=False):
+    def tabu_search_time(
+        self,
+        runtime,
+        num_solutions_per_process=1,
+        num_processes=4,
+        tabu_list_size=50,
+        neighborhood_size=300,
+        neighborhood_wait=0.1,
+        probability_change_machine=0.8,
+        reset_threshold=100,
+        initial_solutions=None,
+        benchmark=False,
+        verbose=False,
+        progress_bar=False,
+    ):
         """
         Performs parallel tabu search for a certain number of seconds.
 
@@ -100,16 +112,36 @@ class Solver:
         else:
             runtime_seconds = runtime
 
-        return self._tabu_search(runtime_seconds, time_condition=True, num_solutions_per_process=num_solutions_per_process,
-                                 num_processes=num_processes, tabu_list_size=tabu_list_size,
-                                 neighborhood_size=neighborhood_size, neighborhood_wait=neighborhood_wait,
-                                 probability_change_machine=probability_change_machine,
-                                 reset_threshold=reset_threshold, initial_solutions=initial_solutions,
-                                 benchmark=benchmark, verbose=verbose, progress_bar=progress_bar)
+        return self._tabu_search(
+            runtime_seconds,
+            time_condition=True,
+            num_solutions_per_process=num_solutions_per_process,
+            num_processes=num_processes,
+            tabu_list_size=tabu_list_size,
+            neighborhood_size=neighborhood_size,
+            neighborhood_wait=neighborhood_wait,
+            probability_change_machine=probability_change_machine,
+            reset_threshold=reset_threshold,
+            initial_solutions=initial_solutions,
+            benchmark=benchmark,
+            verbose=verbose,
+            progress_bar=progress_bar,
+        )
 
-    def tabu_search_iter(self, iterations, num_solutions_per_process=1, num_processes=4, tabu_list_size=50,
-                         neighborhood_size=300, neighborhood_wait=0.1, probability_change_machine=0.8,
-                         reset_threshold=100, initial_solutions=None, benchmark=False, verbose=False):
+    def tabu_search_iter(
+        self,
+        iterations,
+        num_solutions_per_process=1,
+        num_processes=4,
+        tabu_list_size=50,
+        neighborhood_size=300,
+        neighborhood_wait=0.1,
+        probability_change_machine=0.8,
+        reset_threshold=100,
+        initial_solutions=None,
+        benchmark=False,
+        verbose=False,
+    ):
         """
         Performs parallel tabu search for a certain number of iterations.
 
@@ -154,16 +186,38 @@ class Solver:
         :rtype: Solution
         :returns: best solution found
         """
-        return self._tabu_search(iterations, time_condition=False, num_solutions_per_process=num_solutions_per_process,
-                                 num_processes=num_processes, tabu_list_size=tabu_list_size,
-                                 neighborhood_size=neighborhood_size, neighborhood_wait=neighborhood_wait,
-                                 probability_change_machine=probability_change_machine,
-                                 reset_threshold=reset_threshold, initial_solutions=initial_solutions,
-                                 benchmark=benchmark, verbose=verbose, progress_bar=False)
+        return self._tabu_search(
+            iterations,
+            time_condition=False,
+            num_solutions_per_process=num_solutions_per_process,
+            num_processes=num_processes,
+            tabu_list_size=tabu_list_size,
+            neighborhood_size=neighborhood_size,
+            neighborhood_wait=neighborhood_wait,
+            probability_change_machine=probability_change_machine,
+            reset_threshold=reset_threshold,
+            initial_solutions=initial_solutions,
+            benchmark=benchmark,
+            verbose=verbose,
+            progress_bar=False,
+        )
 
-    def _tabu_search(self, stopping_condition, time_condition, num_solutions_per_process, num_processes, tabu_list_size,
-                     neighborhood_size, neighborhood_wait, probability_change_machine, reset_threshold,
-                     initial_solutions, benchmark, verbose, progress_bar):
+    def _tabu_search(
+        self,
+        stopping_condition,
+        time_condition,
+        num_solutions_per_process,
+        num_processes,
+        tabu_list_size,
+        neighborhood_size,
+        neighborhood_wait,
+        probability_change_machine,
+        reset_threshold,
+        initial_solutions,
+        benchmark,
+        verbose,
+        progress_bar,
+    ):
         """
         Performs parallel tabu search until the stopping condition is met.
 
@@ -217,37 +271,41 @@ class Solver:
         if initial_solutions is None:
             initial_solutions = [self.solution_factory.get_solution() for _ in range(num_processes)]
         else:
-            initial_solutions += [self.solution_factory.get_solution() for _ in
-                                  range(max(0, num_processes - len(initial_solutions)))]
+            initial_solutions += [
+                self.solution_factory.get_solution() for _ in range(max(0, num_processes - len(initial_solutions)))
+            ]
 
-        ts_agent_list = [tabu_search.TabuSearchAgent(stopping_condition,
-                                                     time_condition,
-                                                     initial_solution,
-                                                     num_solutions_per_process,
-                                                     tabu_list_size,
-                                                     neighborhood_size,
-                                                     neighborhood_wait,
-                                                     probability_change_machine,
-                                                     reset_threshold,
-                                                     benchmark)
-                         for initial_solution in initial_solutions
-                         ]
+        ts_agent_list = [
+            tabu_search.TabuSearchAgent(
+                stopping_condition,
+                time_condition,
+                initial_solution,
+                num_solutions_per_process,
+                tabu_list_size,
+                neighborhood_size,
+                neighborhood_wait,
+                probability_change_machine,
+                reset_threshold,
+                benchmark,
+            )
+            for initial_solution in initial_solutions
+        ]
 
         if verbose:
             if benchmark:
-                print("Running benchmark of TS")
+                print('Running benchmark of TS')
             else:
-                print("Running TS")
-            print("Parameters:")
-            print(f"stopping_condition = {stopping_condition} {'seconds' if time_condition else 'iterations'}")
-            print("time_condition =", time_condition)
-            print("num_solutions_per_process =", num_solutions_per_process)
-            print("num_processes =", num_processes)
-            print("tabu_list_size =", tabu_list_size)
-            print("neighborhood_size =", neighborhood_size)
-            print("neighborhood_wait =", neighborhood_wait)
-            print("probability_change_machine =", probability_change_machine)
-            print("reset_threshold =", reset_threshold)
+                print('Running TS')
+            print('Parameters:')
+            print(f'stopping_condition = {stopping_condition} {"seconds" if time_condition else "iterations"}')
+            print('time_condition =', time_condition)
+            print('num_solutions_per_process =', num_solutions_per_process)
+            print('num_processes =', num_processes)
+            print('tabu_list_size =', tabu_list_size)
+            print('neighborhood_size =', neighborhood_size)
+            print('neighborhood_wait =', neighborhood_wait)
+            print('probability_change_machine =', probability_change_machine)
+            print('reset_threshold =', reset_threshold)
             print()
             print("Initial Solution's makespans:")
             print([round(x.makespan) for x in initial_solutions])
@@ -255,16 +313,13 @@ class Solver:
 
         # create child processes to run tabu search
         child_results_queue = mp.Queue()
-        processes = [
-            mp.Process(target=ts_agent.start, args=[child_results_queue])
-            for ts_agent in ts_agent_list
-        ]
+        processes = [mp.Process(target=ts_agent.start, args=[child_results_queue]) for ts_agent in ts_agent_list]
 
         # start child processes
         for p in processes:
             p.start()
             if verbose:
-                print(f"child TS process started. pid = {p.pid}")
+                print(f'child TS process started. pid = {p.pid}')
 
         # start progress bar
         if progress_bar and time_condition:
@@ -276,15 +331,23 @@ class Solver:
             self.ts_agent_list.append(pickle.loads(child_results_queue.get()))
 
             if verbose:
-                print(f"child TS process finished. pid = {p.pid}")
+                print(f'child TS process finished. pid = {p.pid}')
 
         self.solution = min([ts_agent.best_solution for ts_agent in self.ts_agent_list])
         return self.solution
 
-    def genetic_algorithm_time(self, runtime, population=None, population_size=200,
-                               selection_method_enum=genetic_algorithm.GASelectionEnum.TOURNAMENT,
-                               mutation_probability=0.8, selection_size=10, benchmark=False, verbose=False,
-                               progress_bar=False):
+    def genetic_algorithm_time(
+        self,
+        runtime,
+        population=None,
+        population_size=200,
+        selection_method_enum=genetic_algorithm.GASelectionEnum.TOURNAMENT,
+        mutation_probability=0.8,
+        selection_size=10,
+        benchmark=False,
+        verbose=False,
+        progress_bar=False,
+    ):
         """
         Performs the genetic algorithm for a certain number of seconds.
 
@@ -325,16 +388,30 @@ class Solver:
             runtime_seconds = runtime.total_seconds()
         else:
             runtime_seconds = runtime
-        return self._genetic_algorithm(runtime_seconds, time_condition=True, population=population,
-                                       population_size=population_size, selection_method_enum=selection_method_enum,
-                                       mutation_probability=mutation_probability,
-                                       selection_size=selection_size, benchmark=benchmark, verbose=verbose,
-                                       progress_bar=progress_bar)
+        return self._genetic_algorithm(
+            runtime_seconds,
+            time_condition=True,
+            population=population,
+            population_size=population_size,
+            selection_method_enum=selection_method_enum,
+            mutation_probability=mutation_probability,
+            selection_size=selection_size,
+            benchmark=benchmark,
+            verbose=verbose,
+            progress_bar=progress_bar,
+        )
 
-    def genetic_algorithm_iter(self, iterations, population=None, population_size=200,
-                               selection_method_enum=genetic_algorithm.GASelectionEnum.TOURNAMENT,
-                               mutation_probability=0.8,
-                               selection_size=10, benchmark=False, verbose=False):
+    def genetic_algorithm_iter(
+        self,
+        iterations,
+        population=None,
+        population_size=200,
+        selection_method_enum=genetic_algorithm.GASelectionEnum.TOURNAMENT,
+        mutation_probability=0.8,
+        selection_size=10,
+        benchmark=False,
+        verbose=False,
+    ):
         """
         Performs the genetic algorithm for a certain number of generations.
 
@@ -368,15 +445,32 @@ class Solver:
         :rtype: Solution
         :returns: best solution found
         """
-        return self._genetic_algorithm(iterations, time_condition=False, population=population,
-                                       population_size=population_size, selection_method_enum=selection_method_enum,
-                                       mutation_probability=mutation_probability,
-                                       selection_size=selection_size, benchmark=benchmark, verbose=verbose,
-                                       progress_bar=False)
+        return self._genetic_algorithm(
+            iterations,
+            time_condition=False,
+            population=population,
+            population_size=population_size,
+            selection_method_enum=selection_method_enum,
+            mutation_probability=mutation_probability,
+            selection_size=selection_size,
+            benchmark=benchmark,
+            verbose=verbose,
+            progress_bar=False,
+        )
 
-    def _genetic_algorithm(self, stopping_condition, time_condition, population=None, population_size=200,
-                           selection_method_enum=genetic_algorithm.GASelectionEnum.TOURNAMENT, mutation_probability=0.8,
-                           selection_size=5, benchmark=False, verbose=False, progress_bar=False):
+    def _genetic_algorithm(
+        self,
+        stopping_condition,
+        time_condition,
+        population=None,
+        population_size=200,
+        selection_method_enum=genetic_algorithm.GASelectionEnum.TOURNAMENT,
+        mutation_probability=0.8,
+        selection_size=5,
+        benchmark=False,
+        verbose=False,
+        progress_bar=False,
+    ):
         """
         Performs the genetic algorithm until the stopping condition is met.
 
@@ -419,30 +513,33 @@ class Solver:
         if population is None:
             population = [self.solution_factory.get_solution() for _ in range(population_size)]
         else:
-            population = population[:] + [self.solution_factory.get_solution() for _ in range(max(0, population_size - len(population)))]
+            population = population[:] + [
+                self.solution_factory.get_solution() for _ in range(max(0, population_size - len(population)))
+            ]
 
-        self.ga_agent = genetic_algorithm.GeneticAlgorithmAgent(stopping_condition,
-                                                                population,
-                                                                time_condition,
-                                                                selection_method_enum,
-                                                                mutation_probability,
-                                                                selection_size,
-                                                                benchmark
-                                                                )
+        self.ga_agent = genetic_algorithm.GeneticAlgorithmAgent(
+            stopping_condition,
+            population,
+            time_condition,
+            selection_method_enum,
+            mutation_probability,
+            selection_size,
+            benchmark,
+        )
 
         if verbose:
             if benchmark:
-                print("Running benchmark of GA")
+                print('Running benchmark of GA')
             else:
-                print("Running GA")
-            print("Parameters:")
-            print(f"stopping_condition = {stopping_condition} {'seconds' if time_condition else 'iterations'}")
-            print("time_condition =", time_condition)
-            print("population_size =", population_size)
-            print("selection_method =", selection_method_enum.__name__)
-            print("mutation_probability =", mutation_probability)
+                print('Running GA')
+            print('Parameters:')
+            print(f'stopping_condition = {stopping_condition} {"seconds" if time_condition else "iterations"}')
+            print('time_condition =', time_condition)
+            print('population_size =', population_size)
+            print('selection_method =', selection_method_enum.__name__)
+            print('mutation_probability =', mutation_probability)
             if selection_method_enum is genetic_algorithm.GASelectionEnum.TOURNAMENT:
-                print("selection_size =", selection_size)
+                print('selection_size =', selection_size)
 
         if progress_bar and time_condition:
             mp.Process(target=_run_progress_bar, args=[stopping_condition]).start()
@@ -468,8 +565,9 @@ class Solver:
         :raise UserWarning if one of the optimization functions was not ran in benchmark mode
         """
         self._check_agents()
-        benchmark_plotter.output_benchmark_results(output_dir, ts_agent_list=self.ts_agent_list, ga_agent=self.ga_agent,
-                                                   title=title, auto_open=auto_open)
+        benchmark_plotter.output_benchmark_results(
+            output_dir, ts_agent_list=self.ts_agent_list, ga_agent=self.ga_agent, title=title, auto_open=auto_open
+        )
 
     def iplot_benchmark_results(self):
         """
@@ -488,7 +586,10 @@ class Solver:
             raise UserWarning("Solver's agents were None. You need to run at least one optimization function.")
 
         # check if one agent was ran in benchmark mode
-        if not any([self.ts_agent_list is None or all(ts_agent.benchmark for ts_agent in self.ts_agent_list),
-                    self.ga_agent is None or self.ga_agent.benchmark]):
-            raise UserWarning("You must run one of the optimization functions in benchmark mode.")
-
+        if not any(
+            [
+                self.ts_agent_list is None or all(ts_agent.benchmark for ts_agent in self.ts_agent_list),
+                self.ga_agent is None or self.ga_agent.benchmark,
+            ]
+        ):
+            raise UserWarning('You must run one of the optimization functions in benchmark mode.')
