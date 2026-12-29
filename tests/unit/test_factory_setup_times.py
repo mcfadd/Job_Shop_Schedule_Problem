@@ -137,3 +137,15 @@ def test_instance_without_a_feasible_solution(generator):
     # was a RecursionError (random) or an IndexError (processing time)
     with pytest.raises(InfeasibleSolutionException, match='No feasible solution was found in 100 attempts'):
         getattr(SolutionFactory(data), generator)()
+
+
+def test_processing_time_rule_that_leads_to_a_dead_end():
+    """1_0 may not follow 0_0 on the only machine, but 0_0 is shorter. The other generators find the one feasible order."""
+    data = make_data([(0, 0, 0, '[0]', 20), (1, 0, 0, '[0]', 30)], forbidden=[('1_0', '0_0')], machines=1)
+    factory = SolutionFactory(data)
+
+    with pytest.raises(InfeasibleSolutionException, match='or none that this method can find'):
+        factory.get_shortest_process_time_first_solution()
+
+    for solution in factory.get_longest_process_time_first_solution(), factory.get_solution():
+        assert solution.operation_2d_array.tolist() == [[1, 0, 0, 0], [0, 0, 0, 0]]

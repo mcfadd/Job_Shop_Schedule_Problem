@@ -12,7 +12,7 @@ _MAX_ATTEMPTS = 100
 
 _NO_SOLUTION_MESSAGE = (
     f'No feasible solution was found in {_MAX_ATTEMPTS} attempts. The setup times of -1 in the sequence dependency '
-    'matrix may not allow any order of the tasks.'
+    'matrix may allow no order of the tasks, or none that this method can find.'
 )
 
 
@@ -20,9 +20,11 @@ class SolutionFactory:
     """
     Factory class for generating Solution instances.
 
-    The solutions are feasible: no task follows another one on a machine if the setup time for that is -1. Every method
-    raises InfeasibleSolutionException if it does not find such a solution in 100 attempts, which happens if the setup
-    times of -1 allow no order of the tasks, or almost none.
+    The solutions are feasible: no task follows another one on a machine if the setup time for that is -1. Every
+    method raises InfeasibleSolutionException if it does not find such a solution in 100 attempts. That does not prove
+    that there is none, because a method looks only at the next task and not further ahead. The methods with a
+    processing time rule fail more easily: only the machines are random there, so they cannot avoid a dead end that
+    the rule itself leads to. Use get_solution for such an instance.
 
     :type data: Data
     :param data: JSSP instance data
