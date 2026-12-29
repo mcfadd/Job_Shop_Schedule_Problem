@@ -2,6 +2,7 @@ import pytest
 
 from JSSP import data
 from JSSP.solver import Solver
+from tests.schedule_checker import check_excel_file, check_genetic_algorithm, check_tabu_search, read_fjs_instance
 from tests.util import sample_fjs_instances
 
 ts_parameters = {
@@ -49,11 +50,14 @@ def test_ts_iter(fjs_instance, tmp_path):
     solver.tabu_search_iter(50, **ts_parameters)  # keep the number of iterations small
 
     assert solver.solution is not None
+    instance = read_fjs_instance(fjs_instance)
+    check_tabu_search(instance, solver)
 
     # output results
     output_file = tmp_path / 'fjs_ts_schedule.xlsx'
     solver.solution.create_schedule_xlsx_file(output_file)
     assert output_file.exists()
+    check_excel_file(instance, solver.solution, output_file)
 
 
 @pytest.mark.parametrize('fjs_instance', sample_fjs_instances)
@@ -62,11 +66,14 @@ def test_ts_iter_benchmark(fjs_instance, tmp_path):
     solver.tabu_search_iter(50, **ts_parameters, benchmark=True)  # keep the number of iterations small
 
     assert solver.solution is not None
+    instance = read_fjs_instance(fjs_instance)
+    check_tabu_search(instance, solver)
 
     # output results
     output_dir = tmp_path / 'fjs_ts_benchmark'
     solver.output_benchmark_results(output_dir, auto_open=False)
     assert output_dir.exists()
+    check_excel_file(instance, solver.solution, output_dir / 'ts_schedule.xlsx', continuous=True)
 
 
 @pytest.mark.parametrize('fjs_instance', sample_fjs_instances)
@@ -75,11 +82,14 @@ def test_ga_iter(fjs_instance, tmp_path):
     solver.genetic_algorithm_iter(**ga_parameters)
 
     _assert_evolved(solver, benchmark=False)
+    instance = read_fjs_instance(fjs_instance)
+    check_genetic_algorithm(instance, solver)
 
     # output results
     output_file = tmp_path / 'fjs_ga_schedule.xlsx'
     solver.solution.create_schedule_xlsx_file(output_file)
     assert output_file.exists()
+    check_excel_file(instance, solver.solution, output_file)
 
 
 @pytest.mark.parametrize('fjs_instance', sample_fjs_instances)
@@ -88,8 +98,11 @@ def test_ga_iter_benchmark(fjs_instance, tmp_path):
     solver.genetic_algorithm_iter(**ga_parameters, benchmark=True)
 
     _assert_evolved(solver, benchmark=True)
+    instance = read_fjs_instance(fjs_instance)
+    check_genetic_algorithm(instance, solver)
 
     # output results
     output_dir = tmp_path / 'fjs_ga_benchmark'
     solver.output_benchmark_results(output_dir, auto_open=False)
     assert output_dir.exists()
+    check_excel_file(instance, solver.solution, output_dir / 'ga_schedule.xlsx', continuous=True)

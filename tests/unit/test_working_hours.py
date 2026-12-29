@@ -5,9 +5,7 @@ gantt chart.
 
 import datetime
 import random
-import zipfile
 from pathlib import Path
-from xml.etree import ElementTree
 
 import numpy as np
 import pandas as pd
@@ -15,6 +13,7 @@ import pytest
 
 from JSSP.data import FJSData, SpreadsheetData
 from JSSP.solution import Solution, SolutionFactory, _schedule_creator
+from tests.schedule_checker import read_first_sheet
 
 DATA_DIR = Path(__file__).parents[2] / 'data'
 START_DATE = datetime.date(2026, 12, 30)  # the schedules run into the next month and year
@@ -271,17 +270,6 @@ def test_operation_list_of_small_case(small_solution, hours, expected):
         (op.job_id, op.task_id): tuple(str(time) for time in times)
         for op, times in zip(operations, get_calendar_times(operations), strict=True)
     } == expected
-
-
-def read_first_sheet(xlsx_file):
-    """Gets the text cells of the first worksheet, e.g. {'A1': 'Machine 0'}. pandas would need openpyxl for this."""
-    namespace = {'x': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
-    with zipfile.ZipFile(xlsx_file) as archive:
-        strings = ElementTree.fromstring(archive.read('xl/sharedStrings.xml')).findall('x:si', namespace)
-        cells = ElementTree.fromstring(archive.read('xl/worksheets/sheet1.xml')).iterfind('.//x:c[@t="s"]', namespace)
-        return {
-            cell.get('r'): ''.join(strings[int(cell.find('x:v', namespace).text)].itertext()).strip() for cell in cells
-        }
 
 
 @all_variants

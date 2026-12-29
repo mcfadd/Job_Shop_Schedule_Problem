@@ -66,6 +66,7 @@ src/JSSP/
   benchmark_plotter.py, templates/     html report for runs made with benchmark=True
 tests/conftest.py            fixtures that all tests share: the csv instance and a solution factory for it
 tests/util.py                paths and the lists of .fjs instances to parametrize with
+tests/schedule_checker.py    independent checker for solutions, excel schedules and gantt charts, does not use JSSP
 tests/unit, tests/functional
 data/setup_times_example     the csv instance with setup times that most tests use
 data/fjs_data                public flexible job shop instances (Brandimarte, Hurink, Barnes, Dauzere)
@@ -94,6 +95,10 @@ tools/check_examples.py      runs the README, docs and notebook examples against
   `tmp_path` (pytest deletes it unless the test fails), do not modify the shared `csv_data` fixture (it is compared
   with the files at the end of the session), and never choose parameters at random: all pytest-xdist workers have to
   collect the same tests.
+- **A result that exists is not a result that is right.** A test that runs a search or writes a schedule checks what
+  comes out with `tests/schedule_checker.py`. It reads the instance files itself and rebuilds the schedule with
+  `rebuild_schedule` from `benchmarks/run_benchmark.py`, including setup times and shared sequence numbers. Do not
+  import JSSP in it or take values from `solution.data`, else a mistake in the package is on both sides.
 - **Do not make slow tests fast by asserting less.** The functional tests and notebooks run real, time-boxed
   searches on purpose.
 - **Generated text.** The block between `<!-- benchmark:start -->` and `<!-- benchmark:end -->` in `README.md`
@@ -117,7 +122,8 @@ An improvement to solution quality or speed is a claim, and it needs evidence a 
    difference on one instance or within the spread of five runs is not a result. Report all instances you ran,
    including the ones that got worse.
 4. `run_benchmark.py` refuses to record a schedule that its independent checker cannot reproduce. If that
-   check fails after your change, the change is wrong, not the checker. Do not weaken `verify_schedule`.
+   check fails after your change, the change is wrong, not the checker. Do not weaken `verify_schedule`
+   and `rebuild_schedule`, the test suite relies on them too.
 5. The published numbers in `benchmarks/results/` change only through a full run of `run_benchmark.py`
    followed by `make_report.py`, in a pull request that says so. Never edit the results by hand. If you change
    the benchmark's parameters, say that the new numbers are not comparable with the old ones.

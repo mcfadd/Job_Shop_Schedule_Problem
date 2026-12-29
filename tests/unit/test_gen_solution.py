@@ -5,6 +5,7 @@ import pytest
 
 from JSSP import data
 from JSSP.solution.factory import SolutionFactory, TaskWrapper, _JobTaskHeap
+from tests.schedule_checker import check_solution, read_fjs_instance
 from tests.util import sample_fjs_instances
 
 
@@ -43,17 +44,30 @@ def test_heap(csv_data, max_heap, in_order):
 
 
 # The factory raises InfeasibleSolutionException if it generates an infeasible solution, which fails these tests.
+# The independent checker also finds what JSSP does not notice, e.g. a task on a machine that cannot run it.
 
 
-def test_generate_feasible_solution(csv_data):
-    SolutionFactory(csv_data).get_n_solutions(500)
+def test_generate_feasible_solution(csv_data, csv_instance):
+    for solution in SolutionFactory(csv_data).get_n_solutions(500):
+        check_solution(csv_instance, solution)
+
+
+@pytest.mark.parametrize('fjs_instance', sample_fjs_instances)
+def test_generate_feasible_solution_fjs(fjs_instance):
+    instance = read_fjs_instance(fjs_instance)
+    for solution in SolutionFactory(data.FJSData(fjs_instance)).get_n_solutions(20):
+        check_solution(instance, solution)
 
 
 @pytest.mark.parametrize('fjs_instance', sample_fjs_instances)
 def test_generate_feasible_solution_spt(fjs_instance):  # Note this test fails on data/setup_times_example
-    SolutionFactory(data.FJSData(fjs_instance)).get_n_shortest_process_time_first_solution(50)
+    instance = read_fjs_instance(fjs_instance)
+    for solution in SolutionFactory(data.FJSData(fjs_instance)).get_n_shortest_process_time_first_solution(50):
+        check_solution(instance, solution)
 
 
 @pytest.mark.parametrize('fjs_instance', sample_fjs_instances)
 def test_generate_feasible_solution_lpt(fjs_instance):  # Note this test fails on data/setup_times_example
-    SolutionFactory(data.FJSData(fjs_instance)).get_n_longest_process_time_first_solution(50)
+    instance = read_fjs_instance(fjs_instance)
+    for solution in SolutionFactory(data.FJSData(fjs_instance)).get_n_longest_process_time_first_solution(50):
+        check_solution(instance, solution)

@@ -4,15 +4,18 @@ import pytest
 from JSSP import SolutionFactory, Solver, SpreadsheetData
 from JSSP.genetic_algorithm import GeneticAlgorithmAgent
 from JSSP.tabu_search import TabuSearchAgent
+from tests.schedule_checker import read_csv_instance
 from tests.util import setup_times_example
+
+CSV_FILES = (
+    setup_times_example / 'sequenceDependencyMatrix.csv',
+    setup_times_example / 'machineRunSpeed.csv',
+    setup_times_example / 'jobTasks.csv',
+)
 
 
 def _read_csv_data():
-    return SpreadsheetData(
-        setup_times_example / 'sequenceDependencyMatrix.csv',
-        setup_times_example / 'machineRunSpeed.csv',
-        setup_times_example / 'jobTasks.csv',
-    )
+    return SpreadsheetData(*CSV_FILES)
 
 
 @pytest.fixture(scope='session')
@@ -42,6 +45,14 @@ def csv_data():
 @pytest.fixture(scope='session')
 def csv_data_solution_factory(csv_data):
     return SolutionFactory(csv_data)
+
+
+@pytest.fixture(scope='session')
+def csv_instance():
+    """
+    The instance of csv_data as the independent checker reads it, for the check functions in schedule_checker.py.
+    """
+    return read_csv_instance(*CSV_FILES)
 
 
 @pytest.fixture

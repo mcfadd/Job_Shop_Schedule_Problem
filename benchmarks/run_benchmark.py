@@ -83,39 +83,78 @@ def parse_fjs(path):
     return jobs
 
 
+def rebuild_schedule(jobs, operation_list, sequences=None, setup_times=None):
+    """
+    Rebuilds the schedule that an operation list describes.
+
+    Operations are scheduled in list order. Each one starts with its setup, as soon as its machine is free and all
+    tasks of its job with a lower sequence number have ended. Tasks of a job with the same sequence number may overlap.
+    Raises ValueError if the list is not a feasible, complete solution.
+
+    The benchmark instances have neither shared sequence numbers nor setup times. The test suite uses this function
+    too, and its csv instances have both.
+
+    :param jobs: instance as returned by parse_fjs
+    :param operation_list: rows of [job, task, sequence, machine]
+    :param sequences: sequence number of every task, one list per job. None: the tasks of a job run one after the other
+    :param setup_times: setup_times[job, task][previous_job, previous_task] is the setup time of a task that runs
+        directly after the previous one on a machine, negative if that is not allowed. None: there are no setup times
+    :returns: list of (start of the setup, end of the setup, end) in the order of operation_list
+    """
+    if sequences is None:
+        sequences = [range(len(tasks)) for tasks in jobs]
+    ends = [{} for _ in jobs]  # ends[job][task] of the tasks that are scheduled
+    last_on_machine = {}  # machine: (job, task, end)
+    schedule = []
+
+    for job, task, sequence, machine in operation_list:
+        if not (0 <= job < len(jobs) and 0 <= task < len(jobs[job])):
+            raise ValueError(f'job {job} task {task} is not in the instance')
+        if task in ends[job]:
+            raise ValueError(f'job {job}: task {task} is scheduled twice')
+        if sequence != sequences[job][task]:
+            raise ValueError(f'job {job} task {task} has sequence number {sequences[job][task]}, not {sequence}')
+        if machine not in jobs[job][task]:
+            raise ValueError(f'job {job} task {task} cannot run on machine {machine}')
+
+        start = 0
+        for other_task, other_sequence in enumerate(sequences[job]):
+            if other_sequence < sequence:
+                if other_task not in ends[job]:
+                    raise ValueError(f'job {job}: task {task} is scheduled out of order, before task {other_task}')
+                start = max(start, ends[job][other_task])
+
+        setup = 0
+        if machine in last_on_machine:
+            previous_job, previous_task, machine_free = last_on_machine[machine]
+            start = max(start, machine_free)
+            if setup_times is not None:
+                setup = setup_times[job, task][previous_job, previous_task]
+            if setup < 0:
+                raise ValueError(
+                    f'job {job} task {task} must not run directly after job {previous_job} task {previous_task}, '
+                    f'as it does on machine {machine}'
+                )
+
+        end = start + setup + jobs[job][task][machine]
+        schedule.append((start, start + setup, end))
+        ends[job][task] = end
+        last_on_machine[machine] = (job, task, end)
+
+    for job, tasks in enumerate(jobs):
+        if len(ends[job]) != len(tasks):
+            raise ValueError(f'job {job}: only {len(ends[job])} of {len(tasks)} tasks are scheduled')
+
+    return schedule
+
+
 def verify_schedule(jobs, operation_list):
     """
     Rebuilds the schedule that an operation list describes and returns its makespan.
 
-    Operations are scheduled in list order, each one as early as its machine and the previous
-    operation of its job allow. Raises ValueError if the list is not a feasible, complete solution.
-
-    :param jobs: instance as returned by parse_fjs
-    :param operation_list: rows of [job, task, sequence, machine]
+    Raises ValueError if the list is not a feasible, complete solution, see rebuild_schedule.
     """
-    next_task_of_job = [0] * len(jobs)
-    job_ready = [0] * len(jobs)
-    machine_ready = {}
-    makespan = 0
-
-    for job, task, _sequence, machine in operation_list:
-        if task != next_task_of_job[job]:
-            raise ValueError(f'job {job}: task {task} is scheduled out of order')
-        if machine not in jobs[job][task]:
-            raise ValueError(f'job {job} task {task} cannot run on machine {machine}')
-
-        start = max(job_ready[job], machine_ready.get(machine, 0))
-        end = start + jobs[job][task][machine]
-        job_ready[job] = end
-        machine_ready[machine] = end
-        next_task_of_job[job] += 1
-        makespan = max(makespan, end)
-
-    for job, operations in enumerate(jobs):
-        if next_task_of_job[job] != len(operations):
-            raise ValueError(f'job {job}: only {next_task_of_job[job]} of {len(operations)} tasks are scheduled')
-
-    return makespan
+    return max(end for _, _, end in rebuild_schedule(jobs, operation_list))
 
 
 def check_result(instance_name, reference, jobs, operation_list, reported_makespan):
