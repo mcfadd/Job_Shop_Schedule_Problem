@@ -138,6 +138,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   `selection_method_enum=GASelectionEnum.TOURNAMENT` for the old pairing.
 - `mutation_probability` of the genetic algorithm is the probability of each of two mutations: putting an operation on
   one of the machines that can run it, and (new) moving an operation to another place in the schedule.
+- The docs show current output: an Excel schedule, a Gantt chart and a benchmark report that
+  `tools/make_docs_output.py` makes. The report from 2020 is gone.
+- `docs/make.bat` has the target `buildapi`, as the Makefile.
 
 ### Deprecated
 
