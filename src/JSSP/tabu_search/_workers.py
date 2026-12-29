@@ -14,11 +14,24 @@ import contextlib
 import multiprocessing as mp
 import pickle
 import signal
+import sys
 import time
 import traceback
+from collections.abc import Callable, Iterator, Sequence
 from multiprocessing.connection import wait
+from typing import Any, TypeAlias
 
 from ..exception import TabuSearchWorkerException
+from .ts import TabuSearchAgent
+
+# one end of a pipe, for which Windows has a class of its own
+if sys.platform == 'win32':
+    from multiprocessing.connection import PipeConnection as _Connection
+else:
+    from multiprocessing.connection import Connection as _Connection
+
+# a worker process, and the end of its pipe that the main process has
+_Worker: TypeAlias = tuple[mp.Process, _Connection]
 
 # time in seconds between two looks at the workers
 _POLL_INTERVAL = 0.05
@@ -27,7 +40,7 @@ _POLL_INTERVAL = 0.05
 _EXIT_TIMEOUT = 5
 
 
-def _get_agent(connection):
+def _get_agent(connection: _Connection) -> bytes | None:
     """
     Tells the main process that this worker is ready and waits for its agent.
 
@@ -37,7 +50,9 @@ def _get_agent(connection):
     :rtype: bytes
     :returns: the pickled agent, or None if the main process is gone, e.g. because it was ended while it started workers
     """
-    main_process = mp.parent_process().sentinel
+    parent_process = mp.parent_process()
+    assert parent_process is not None  # it is None only in the main process
+    main_process = parent_process.sentinel
     try:
         connection.send_bytes(pickle.dumps(('ready', None)))
         # The pipe alone does not tell a forked worker that the main process is gone, because the worker has a copy of the
@@ -49,7 +64,7 @@ def _get_agent(connection):
     return None
 
 
-def _run_worker(connection):
+def _run_worker(connection: _Connection) -> None:
     """
     Runs in the worker process. Every message it sends is a pickled tuple (result, traceback of an error or None).
 
@@ -75,7 +90,7 @@ def _run_worker(connection):
 
 
 @contextlib.contextmanager
-def start_workers(ts_agents, verbose=False):
+def start_workers(ts_agents: Sequence[TabuSearchAgent], verbose: bool = False) -> Iterator[list[_Worker]]:
     """
     Context manager which starts a worker process for each agent.
 
@@ -94,7 +109,7 @@ def start_workers(ts_agents, verbose=False):
     """
     # before the first process is started, in case an agent cannot be pickled
     pickled_agents = [pickle.dumps(ts_agent, protocol=-1) for ts_agent in ts_agents]
-    workers = []
+    workers: list[_Worker] = []
     try:
         for _ in pickled_agents:
             connection, connection_of_worker = mp.Pipe()
@@ -132,7 +147,9 @@ def start_workers(ts_agents, verbose=False):
             connection.close()
 
 
-def collect_results(workers, callback, verbose=False):
+def collect_results(
+    workers: Sequence[_Worker], callback: Callable[[], object], verbose: bool = False
+) -> list[TabuSearchAgent]:
     """
     Waits for the results of all workers.
 
@@ -150,7 +167,7 @@ def collect_results(workers, callback, verbose=False):
 
     :raise: TabuSearchWorkerException if a worker failed
     """
-    results = [None] * len(workers)
+    results: list[Any] = [None] * len(workers)
     for index, ts_agent in _receive_from_all(workers, callback):
         results[index] = ts_agent
         if verbose:
@@ -158,7 +175,7 @@ def collect_results(workers, callback, verbose=False):
     return results
 
 
-def _receive_from_all(workers, callback):
+def _receive_from_all(workers: Sequence[_Worker], callback: Callable[[], object]) -> Iterator[tuple[int, Any]]:
     """
     Waits for one message from each worker and yields them in the order in which they arrive.
 
@@ -188,7 +205,7 @@ def _receive_from_all(workers, callback):
         time.sleep(_POLL_INTERVAL)
 
 
-def _receive(process, connection):
+def _receive(process: mp.Process, connection: _Connection) -> Any:
     """
     Gets a message of a worker if there is one.
 
@@ -224,7 +241,7 @@ def _receive(process, connection):
     return result
 
 
-def _worker_died(process):
+def _worker_died(process: mp.Process) -> TabuSearchWorkerException:
     """
     Returns the exception for a worker that is gone and did not say why.
 

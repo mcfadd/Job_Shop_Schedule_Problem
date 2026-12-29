@@ -15,7 +15,7 @@ import pytest
 import JSSP
 
 PACKAGE = Path(JSSP.__file__).parent
-MODULES = ['JSSP._rng', 'JSSP.solution._makespan']
+MODULES = ['JSSP._rng', 'JSSP.solution._makespan', 'JSSP.tabu_search._critical_path']
 
 
 def get_stub(module_name):

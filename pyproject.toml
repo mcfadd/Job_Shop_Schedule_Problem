@@ -153,7 +153,6 @@ ignore_missing_imports = true
 module = [
     "JSSP.genetic_algorithm.*",
     "JSSP.solver",
-    "JSSP.tabu_search.*",
 ]
 ignore_errors = true
 # else mypy takes the type of an attribute from the None that __init__ gives it
