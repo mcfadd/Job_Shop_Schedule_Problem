@@ -1,73 +1,46 @@
-import random
-import string
-import tempfile
+"""
+Paths and instance lists that the tests share. Shared objects are fixtures, see conftest.py.
+"""
+
 from pathlib import Path
 
-from JSSP import SolutionFactory, data
+import pytest
 
 project_root = Path(__file__).parent.parent
-tmp_dir = Path(tempfile.mkdtemp())
+setup_times_example = project_root / 'data/setup_times_example'
+fjs_data = project_root / 'data/fjs_data'
 
-csv_data = data.SpreadsheetData(
-    project_root / 'data/setup_times_example/sequenceDependencyMatrix.csv',
-    project_root / 'data/setup_times_example/machineRunSpeed.csv',
-    project_root / 'data/setup_times_example/jobTasks.csv',
-)
+# Both lists are meant for `pytest.mark.parametrize('fjs_instance', ...)`. Their order must not depend on the file
+# system or on a random choice, because all pytest-xdist workers have to collect the same tests in the same order.
 
-csv_data_solution_factory = SolutionFactory(csv_data)
+all_fjs_instances = [
+    pytest.param(path, id=path.stem) for path in sorted(fjs_data.rglob('*.fjs'), key=lambda path: path.name)
+]
 
-
-def path_walk(top, topdown=False, followlinks=False):
-    names = list(top.iterdir())
-
-    dirs = (node for node in names if node.is_dir())
-    nondirs = (node for node in names if not node.is_dir())
-
-    if topdown:
-        yield top, dirs, nondirs
-
-    for name in dirs:
-        if followlinks or not name.is_symlink():
-            yield from path_walk(name, topdown, followlinks)
-
-    if not topdown:
-        yield top, dirs, nondirs
-
-
-def rm_tree(pth):
-    pth = Path(pth)
-    for child in pth.glob('*'):
-        if child.is_file():
-            child.unlink()
-        else:
-            rm_tree(child)
-    pth.rmdir()
-
-
-def get_files_with_suffix(dir_path, suffix):
-    """
-    Gets a list of file paths under dir_path with suffix equal to suffix parameter.
-
-    :type dir_path: Path | str
-    :param dir_path: path to directory to look into
-
-    :type suffix: str
-    :param suffix: suffix to look for
-
-    :rtype: list
-    :returns: A list of file paths
-    """
-    dir_path = Path(dir_path)
-    result = []
-    for dirpath, _, files in path_walk(dir_path):
-        for filename in files:
-            fname = dirpath / filename
-            if fname.suffix == suffix:
-                result.append(fname)
-
-    return result
-
-
-def random_string(length=8):
-    letters = string.ascii_lowercase
-    return ''.join(random.choice(letters) for _ in range(length))
+# For tests that take too long to run on every instance: 20 instances from all of the public sets, from the smallest
+# (36 tasks) to the largest (387 tasks), with 1 to 6.6 usable machines per task on average.
+sample_fjs_instances = [
+    pytest.param(fjs_data / name.split('_')[0] / f'{name}.fjs', id=name)
+    for name in (
+        'Barnes_mt10x',
+        'Barnes_setb4xyz',
+        'Barnes_seti5c12',
+        'Brandimarte_Mk01',
+        'Brandimarte_Mk05',
+        'Brandimarte_Mk10',
+        'Dauzere_02a',
+        'Dauzere_09a',
+        'Dauzere_18a',
+        'Hurink_edata_abz7',
+        'Hurink_edata_mt06',
+        'Hurink_rdata_car2',
+        'Hurink_rdata_la16',
+        'Hurink_rdata_la40',
+        'Hurink_sdata_la01',
+        'Hurink_sdata_mt20',
+        'Hurink_sdata_orb10',
+        'Hurink_vdata_abz9',
+        'Hurink_vdata_la05',
+        'Hurink_vdata_la27',
+    )
+]

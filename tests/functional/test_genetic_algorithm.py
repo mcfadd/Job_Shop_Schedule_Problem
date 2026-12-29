@@ -1,242 +1,90 @@
-import unittest
+import pytest
 
 from JSSP.genetic_algorithm import GASelectionEnum
 from JSSP.solver import Solver
-from tests.util import csv_data, rm_tree, tmp_dir
+
+parameters = {
+    'population_size': 100,
+    'mutation_probability': 0.8,
+}
+
+# runtime is in seconds
+limits = pytest.mark.parametrize('limit_name, limit', [('runtime', 5), ('iterations', 50)])
 
 
-class TestGA(unittest.TestCase):
-    def setUp(self) -> None:
-        if not tmp_dir.exists():
-            tmp_dir.mkdir()
-
-    def tearDown(self) -> None:
-        rm_tree(tmp_dir)
-
-    def test_ga_time(self):
-        runtime = 5  # seconds
-        population = None
-        population_size = 100
-        mutation_probability = 0.8
-        selection_size = 5
-
-        solver = Solver(csv_data)
-        solver.genetic_algorithm_time(
-            runtime=runtime,
-            population=population,
-            population_size=population_size,
-            mutation_probability=mutation_probability,
-            selection_size=selection_size,
-        )
-
-        self.assertIsNotNone(solver.solution)
-        self.assertIsNotNone(solver.ga_agent)
-
-        # test parameters were set
-        self.assertEqual(runtime, solver.ga_agent.runtime)
-        self.assertTrue(solver.ga_agent.time_condition)
-        self.assertFalse(solver.ga_agent.benchmark)
-        self.assertEqual(population_size, solver.ga_agent.population_size)
-        self.assertEqual(mutation_probability, solver.ga_agent.mutation_probability)
-        self.assertEqual(selection_size, solver.ga_agent.selection_size)
-
-        self.assertNotEqual(0, len(solver.ga_agent.initial_population))
-        self.assertNotEqual(0, len(solver.ga_agent.result_population))
-        self.assertEqual(len(solver.ga_agent.initial_population), len(solver.ga_agent.result_population))
-
-        # test that the result solution is better than all the solutions in the initial population
-        for initial_sol in solver.ga_agent.initial_population:
-            self.assertLessEqual(solver.solution, initial_sol)
-
-        # output results
-        output_file = tmp_dir / 'ga_test_schedule.xlsx'
-        solver.solution.create_schedule_xlsx_file(output_file)
-        self.assertTrue(output_file.exists(), 'ga_test_schedule.xlsx was not produced')
-
-    def test_ga_time_benchmark(self):
-        runtime = 5  # seconds
-        population = None
-        population_size = 100
-        mutation_probability = 0.8
-        selection_size = 5
-
-        solver = Solver(csv_data)
-        solver.genetic_algorithm_time(
-            runtime=runtime,
-            population=population,
-            population_size=population_size,
-            mutation_probability=mutation_probability,
-            selection_size=selection_size,
-            benchmark=True,
-        )
-
-        self.assertIsNotNone(solver.solution)
-        self.assertIsNotNone(solver.ga_agent)
-
-        # test parameters were set
-        self.assertEqual(runtime, solver.ga_agent.runtime)
-        self.assertTrue(solver.ga_agent.time_condition)
-        self.assertTrue(solver.ga_agent.benchmark)
-        self.assertEqual(population_size, solver.ga_agent.population_size)
-        self.assertEqual(mutation_probability, solver.ga_agent.mutation_probability)
-        self.assertEqual(selection_size, solver.ga_agent.selection_size)
-
-        self.assertNotEqual(0, len(solver.ga_agent.initial_population))
-        self.assertNotEqual(0, len(solver.ga_agent.result_population))
-        self.assertEqual(len(solver.ga_agent.initial_population), len(solver.ga_agent.result_population))
-
-        # test that the result solution is better than all the solutions in the initial population
-        for initial_sol in solver.ga_agent.initial_population:
-            self.assertLessEqual(solver.solution, initial_sol)
-
-        # test benchmark results were produced
-        self.assertNotEqual(0, len(solver.ga_agent.best_solution_makespan_v_iter))
-        self.assertNotEqual(0, len(solver.ga_agent.avg_population_makespan_v_iter))
-        self.assertNotEqual(0, len(solver.ga_agent.min_makespan_coordinates))
-
-        # output results
-        output_file = tmp_dir / 'ga_test_benchmark'
-        solver.output_benchmark_results(output_file, auto_open=False)
-        self.assertTrue(output_file.exists(), 'GA benchmark results were not produced')
-
-    def test_ga_iter(self):
-        iterations = 50
-        population = None
-        population_size = 100
-        mutation_probability = 0.8
-        selection_size = 5
-
-        solver = Solver(csv_data)
-        solver.genetic_algorithm_iter(
-            iterations=iterations,
-            population=population,
-            population_size=population_size,
-            mutation_probability=mutation_probability,
-            selection_size=selection_size,
-        )
-
-        self.assertIsNotNone(solver.solution)
-        self.assertIsNotNone(solver.ga_agent)
-
-        # test parameters were set
-        self.assertEqual(iterations, solver.ga_agent.iterations)
-        self.assertFalse(solver.ga_agent.time_condition)
-        self.assertFalse(solver.ga_agent.benchmark)
-        self.assertEqual(population_size, solver.ga_agent.population_size)
-        self.assertEqual(mutation_probability, solver.ga_agent.mutation_probability)
-        self.assertEqual(selection_size, solver.ga_agent.selection_size)
-
-        self.assertNotEqual(0, len(solver.ga_agent.initial_population))
-        self.assertNotEqual(0, len(solver.ga_agent.result_population))
-        self.assertEqual(len(solver.ga_agent.initial_population), len(solver.ga_agent.result_population))
-
-        # test that the result solution is better than all the solutions in the initial population
-        for initial_sol in solver.ga_agent.initial_population:
-            self.assertLessEqual(solver.solution, initial_sol)
-
-        # output results
-        output_file = tmp_dir / 'ga_test_schedule.xlsx'
-        solver.solution.create_schedule_xlsx_file(output_file)
-        self.assertTrue(output_file.exists(), 'ga_test_schedule.xlsx was not produced')
-
-    def test_ga_iter_benchmark(self):
-        iterations = 50
-        population = None
-        population_size = 100
-        mutation_probability = 0.8
-        selection_size = 5
-
-        solver = Solver(csv_data)
-        solver.genetic_algorithm_iter(
-            iterations=iterations,
-            population=population,
-            population_size=population_size,
-            mutation_probability=mutation_probability,
-            selection_size=selection_size,
-            benchmark=True,
-        )
-
-        self.assertIsNotNone(solver.solution)
-        self.assertIsNotNone(solver.ga_agent)
-
-        # test parameters were set
-        self.assertEqual(iterations, solver.ga_agent.iterations)
-        self.assertFalse(solver.ga_agent.time_condition)
-        self.assertTrue(solver.ga_agent.benchmark)
-        self.assertEqual(population_size, solver.ga_agent.population_size)
-        self.assertEqual(mutation_probability, solver.ga_agent.mutation_probability)
-        self.assertEqual(selection_size, solver.ga_agent.selection_size)
-
-        self.assertNotEqual(0, len(solver.ga_agent.initial_population))
-        self.assertNotEqual(0, len(solver.ga_agent.result_population))
-        self.assertEqual(len(solver.ga_agent.initial_population), len(solver.ga_agent.result_population))
-
-        # test that the result solution is better than all the solutions in the initial population
-        for initial_sol in solver.ga_agent.initial_population:
-            self.assertLessEqual(solver.solution, initial_sol)
-
-        # test benchmark results were produced
-        self.assertNotEqual(0, len(solver.ga_agent.best_solution_makespan_v_iter))
-        self.assertNotEqual(0, len(solver.ga_agent.avg_population_makespan_v_iter))
-        self.assertNotEqual(0, len(solver.ga_agent.min_makespan_coordinates))
-
-        # # output results
-        output_file = tmp_dir / 'ga_test_benchmark'
-        solver.output_benchmark_results(output_file, auto_open=False)
-        self.assertTrue(output_file.exists(), 'GA benchmark results were not produced')
+def _evolve(solver, limit_name, limit, **kwargs):
+    evolve = solver.genetic_algorithm_time if limit_name == 'runtime' else solver.genetic_algorithm_iter
+    evolve(**{limit_name: limit}, population=None, **parameters, **kwargs)
 
 
-class TestGASelectionMethods(unittest.TestCase):
-    def test_tournament_selection(self):
-        _test_selection(self, GASelectionEnum.TOURNAMENT, csv_data)
-
-    def test_fitness_proportionate_selection(self):
-        _test_selection(self, GASelectionEnum.FITNESS_PROPORTIONATE, csv_data)
-
-    def test_random_selection(self):
-        _test_selection(self, GASelectionEnum.RANDOM, csv_data)
-
-
-def _test_selection(unit_test, selection_method, instance_data):
-    iterations = 50
-    population = None
-    population_size = 100
-    mutation_probability = 0.8
-
-    # run GA
-    solver = Solver(instance_data)
-    solver.genetic_algorithm_iter(
-        iterations=iterations,
-        population=population,
-        population_size=population_size,
-        selection_method_enum=selection_method,
-        mutation_probability=mutation_probability,
-        selection_size=2 if selection_method is not GASelectionEnum.TOURNAMENT else 5,
-    )
-
-    unit_test.assertIsNotNone(solver.solution)
-    unit_test.assertIsNotNone(solver.ga_agent)
+def _assert_evolved(solver, limit_name, limit, benchmark):
+    assert solver.solution is not None
+    assert solver.ga_agent is not None
 
     # test parameters were set
-    unit_test.assertEqual(iterations, solver.ga_agent.iterations)
-    unit_test.assertFalse(solver.ga_agent.time_condition)
-    unit_test.assertFalse(solver.ga_agent.benchmark)
-    unit_test.assertEqual(population_size, solver.ga_agent.population_size)
-    unit_test.assertEqual(mutation_probability, solver.ga_agent.mutation_probability)
-    unit_test.assertEqual(selection_method, solver.ga_agent.selection_method)
+    assert getattr(solver.ga_agent, limit_name) == limit
+    assert solver.ga_agent.time_condition == (limit_name == 'runtime')
+    assert solver.ga_agent.benchmark == benchmark
+    for name, value in parameters.items():
+        assert getattr(solver.ga_agent, name) == value, name
 
-    unit_test.assertNotEqual(0, len(solver.ga_agent.initial_population))
-    unit_test.assertNotEqual(0, len(solver.ga_agent.result_population))
-    unit_test.assertEqual(len(solver.ga_agent.initial_population), len(solver.ga_agent.result_population))
+    assert len(solver.ga_agent.initial_population) != 0
+    assert len(solver.ga_agent.result_population) != 0
+    assert len(solver.ga_agent.initial_population) == len(solver.ga_agent.result_population)
 
     # test that the result solution is better than all the solutions in the initial population
     for initial_sol in solver.ga_agent.initial_population:
-        unit_test.assertLessEqual(solver.solution, initial_sol)
+        assert solver.solution <= initial_sol
+
+
+@limits
+def test_ga(csv_data, tmp_path, limit_name, limit):
+    solver = Solver(csv_data)
+    _evolve(solver, limit_name, limit, selection_size=5)
+
+    _assert_evolved(solver, limit_name, limit, benchmark=False)
+    assert solver.ga_agent.selection_size == 5
+
+    # output results
+    output_file = tmp_path / 'ga_test_schedule.xlsx'
+    solver.solution.create_schedule_xlsx_file(output_file)
+    assert output_file.exists()
+
+
+@limits
+def test_ga_benchmark(csv_data, tmp_path, limit_name, limit):
+    solver = Solver(csv_data)
+    _evolve(solver, limit_name, limit, selection_size=5, benchmark=True)
+
+    _assert_evolved(solver, limit_name, limit, benchmark=True)
+    assert solver.ga_agent.selection_size == 5
+
+    # test benchmark results were produced
+    assert len(solver.ga_agent.best_solution_makespan_v_iter) != 0
+    assert len(solver.ga_agent.avg_population_makespan_v_iter) != 0
+    assert len(solver.ga_agent.min_makespan_coordinates) != 0
+
+    # output results
+    output_dir = tmp_path / 'ga_test_benchmark'
+    solver.output_benchmark_results(output_dir, auto_open=False)
+    assert output_dir.exists()
+
+
+@pytest.mark.parametrize(
+    'selection_method, selection_size',
+    [
+        pytest.param(GASelectionEnum.TOURNAMENT, 5, id='tournament'),
+        pytest.param(GASelectionEnum.FITNESS_PROPORTIONATE, 2, id='fitness_proportionate'),
+        pytest.param(GASelectionEnum.RANDOM, 2, id='random'),
+    ],
+)
+def test_ga_selection_methods(csv_data, selection_method, selection_size):
+    solver = Solver(csv_data)
+    _evolve(solver, 'iterations', 50, selection_method_enum=selection_method, selection_size=selection_size)
+
+    _assert_evolved(solver, 'iterations', 50, benchmark=False)
+    assert solver.ga_agent.selection_method == selection_method
 
     # test that the result population does not have duplicate solutions
     seen = []
-    unit_test.assertFalse(any(sol in seen or seen.append(sol) for sol in solver.ga_agent.result_population))
-
-
-if __name__ == '__main__':
-    unittest.main()
+    assert not any(sol in seen or seen.append(sol) for sol in solver.ga_agent.result_population)

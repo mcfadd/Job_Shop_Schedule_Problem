@@ -55,11 +55,14 @@ jobs:
       - name: Install
         run: python -m pip install -e ".[test]"
 
+      # Three workers, because the smallest runner (macOS) has three cores. The tabu search tests
+      # start up to four processes of their own, so more workers would mostly wait for each other.
+      # The order is random (pytest-randomly); the seed that repeats it is printed at the top.
       - name: Unit tests
-        run: python -m pytest tests/unit
+        run: python -m pytest -n 3 tests/unit
 
       - name: Functional tests
-        run: python -m pytest tests/functional
+        run: python -m pytest -n 3 tests/functional
 
   minimum-dependencies:
     # Proves the lower bounds declared in pyproject.toml are real: installs the oldest
@@ -84,7 +87,7 @@ jobs:
         run: uv pip list --system
 
       - name: Tests
-        run: python -m pytest
+        run: python -m pytest -n 3
 
   examples:
     # Keeps the documentation honest: installs JSSP the way a user would (not editable) and

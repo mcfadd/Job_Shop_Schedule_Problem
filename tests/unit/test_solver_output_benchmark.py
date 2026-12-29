@@ -1,77 +1,50 @@
-import unittest
+import shutil
+
+import pytest
 
 from JSSP import Solver
-from tests.util import csv_data, random_string, rm_tree, tmp_dir
 
 
-class TestSolverOutputBenchmark(unittest.TestCase):
-    def setUp(self) -> None:
-        self.solver = Solver(csv_data)
-        self.output_dir = tmp_dir / random_string()
-
-    @classmethod
-    def tearDownClass(cls) -> None:
-        if tmp_dir.exists():
-            rm_tree(tmp_dir)
-
-    def test_no_run(self):
-        try:
-            self.solver.output_benchmark_results(self.output_dir)
-            self.fail('UserWarning should have been raised')
-        except UserWarning as e:
-            self.assertEqual(
-                "Solver's agents were None. You need to run at least one optimization function.",
-                str(e),
-                'warning message does not match',
-            )
-
-    def test_no_benchmark_run(self):
-        try:
-            self.solver.genetic_algorithm_iter(1)
-            self.solver.tabu_search_iter(1)
-            self.solver.output_benchmark_results(self.output_dir)
-            self.fail('UserWarning should have been raised')
-        except UserWarning as e:
-            self.assertEqual(
-                'You must run one of the optimization functions in benchmark mode.',
-                str(e),
-                'warning message does not match',
-            )
-
-    def test_ga_benchmark_ts_None(self):
-        self.assertFalse(self.output_dir.exists())
-
-        self.solver.genetic_algorithm_iter(1, benchmark=True)
-        self.solver.output_benchmark_results(self.output_dir, auto_open=False)
-
-        self.assertTrue(self.output_dir.exists())
-
-    def test_ts_benchmark_ga_None(self):
-        self.assertFalse(self.output_dir.exists())
-
-        self.solver.tabu_search_iter(1, benchmark=True)
-        self.solver.output_benchmark_results(self.output_dir, auto_open=False)
-
-        self.assertTrue(self.output_dir.exists())
-
-    def test_ga_benchmark_ts_not_None(self):
-        self.assertFalse(self.output_dir.exists())
-
-        self.solver.genetic_algorithm_iter(1, benchmark=True)
-        self.solver.tabu_search_iter(1)
-        self.solver.output_benchmark_results(self.output_dir, auto_open=False)
-
-        self.assertTrue(self.output_dir.exists())
-
-    def test_ts_benchmark_ga_not_None(self):
-        self.assertFalse(self.output_dir.exists())
-
-        self.solver.genetic_algorithm_iter(1)
-        self.solver.tabu_search_iter(1, benchmark=True)
-        self.solver.output_benchmark_results(self.output_dir, auto_open=False)
-
-        self.assertTrue(self.output_dir.exists())
+@pytest.fixture
+def solver(csv_data):
+    return Solver(csv_data)
 
 
-if __name__ == '__main__':
-    unittest.main()
+def test_no_run(solver, tmp_path):
+    with pytest.raises(UserWarning) as exc_info:
+        solver.output_benchmark_results(tmp_path / 'benchmark')
+
+    assert str(exc_info.value) == "Solver's agents were None. You need to run at least one optimization function."
+
+
+def test_no_benchmark_run(solver, tmp_path):
+    solver.genetic_algorithm_iter(1)
+    solver.tabu_search_iter(1)
+
+    with pytest.raises(UserWarning) as exc_info:
+        solver.output_benchmark_results(tmp_path / 'benchmark')
+
+    assert str(exc_info.value) == 'You must run one of the optimization functions in benchmark mode.'
+
+
+@pytest.mark.parametrize(
+    'ga_options, ts_options',
+    [
+        pytest.param({'benchmark': True}, None, id='ga_benchmark-ts_None'),
+        pytest.param(None, {'benchmark': True}, id='ts_benchmark-ga_None'),
+        pytest.param({'benchmark': True}, {}, id='ga_benchmark-ts_not_None'),
+        pytest.param({}, {'benchmark': True}, id='ts_benchmark-ga_not_None'),
+    ],
+)
+def test_output_benchmark_results(solver, tmp_path, ga_options, ts_options):
+    output_dir = tmp_path / 'benchmark'
+    assert not output_dir.exists()
+
+    if ga_options is not None:
+        solver.genetic_algorithm_iter(1, **ga_options)
+    if ts_options is not None:
+        solver.tabu_search_iter(1, **ts_options)
+    solver.output_benchmark_results(output_dir, auto_open=False)
+
+    assert output_dir.exists()
+    shutil.rmtree(output_dir)  # fails on Windows if the package left a file open

@@ -68,5 +68,5 @@ To run the checks locally, install everything they need and see the command tabl
 pip install -e ".[dev]"
 ruff check .
 ruff format .
-pytest
+pytest -n 3
 ```
