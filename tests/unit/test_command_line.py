@@ -386,11 +386,14 @@ def test_infeasible_instance(run, tmp_path):
     assert stderr.count('\n') == 1
 
 
-def test_instance_that_is_too_small_for_the_genetic_algorithm(run, tmp_path):
+@pytest.mark.parametrize('algorithm', [[], ['--genetic-algorithm']], ids=['tabu search', 'genetic algorithm'])
+def test_instance_with_a_single_operation(run, tmp_path, algorithm):
     instance = write(tmp_path / 'a.fjs', '1 1\n1 1 1 5\n')
 
-    message = 'jssp: error: crossover needs solutions with at least two operations\n'
-    assert run('solve', instance, '--genetic-algorithm', '--iterations', 1) == (1, '', message)
+    exit_code, stdout, stderr = run('solve', instance, *algorithm, '--iterations', 1)
+
+    assert (exit_code, stderr) == (0, '')
+    assert 'makespan: 5 minutes' in stdout
 
 
 def test_stdout_that_nobody_reads():
