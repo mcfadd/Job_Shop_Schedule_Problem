@@ -77,10 +77,10 @@ def create_schedule_xlsx_file(
     :param start_time: start time of the work day
 
     :type end_time: datetime.time
-    :param end_time: end time of the work day
+    :param end_time: end time of the work day, on the next day if it is earlier than start_time
 
     :type continuous: bool
-    :param continuous: if true a continuous schedule is created. (i.e. start_time and end_time are not used)
+    :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
 
     :returns: None
     """
@@ -170,7 +170,7 @@ def create_gantt_chart(
     :param start_time: start time of the work day
 
     :type end_time: datetime.time
-    :param end_time: end time of the work day
+    :param end_time: end time of the work day, on the next day if it is earlier than start_time
 
     :type iplot_bool: bool
     :param iplot_bool: if true plots the gantt chart in an ipyton notebook
@@ -179,7 +179,7 @@ def create_gantt_chart(
     :param auto_open: if true the gantt chart html file is automatically opened in a browser
 
     :type continuous: bool
-    :param continuous: if true a continuous schedule is created. (i.e. start_time and end_time are not used)
+    :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
 
     :returns: None
     """
@@ -220,10 +220,10 @@ def make_gantt_chart_figure(
     :param start_time: start time of the work day
 
     :type end_time: datetime.time
-    :param end_time: end time of the work day
+    :param end_time: end time of the work day, on the next day if it is earlier than start_time
 
     :type continuous: bool
-    :param continuous: if true a continuous schedule is created. (i.e. start_time and end_time are not used)
+    :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
 
     :rtype: plotly.graph_objects.Figure
     :returns: gantt chart with one row per machine and one color per job

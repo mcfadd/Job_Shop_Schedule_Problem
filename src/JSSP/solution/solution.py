@@ -6,8 +6,18 @@ from ..exception import IncompleteSolutionException
 from ._makespan import compute_machine_makespans
 from ._schedule_creator import create_gantt_chart, create_schedule_xlsx_file
 
+_ONE_DAY = datetime.timedelta(days=1)
+
 
 class Operation:
+    """
+    An operation of a schedule with its calendar times.
+
+    The setup starts at setup_start_time and ends at setup_end_time, which is also when the run starts.
+    The run ends at runtime_end_time. setup and runtime are in minutes. wait is the time in minutes that the machine
+    is idle before the setup starts, which includes the time outside the working hours.
+    """
+
     def __init__(self, job_id, task_id, machine, wait, setup, runtime, start_time):
         self.job_id = job_id
         self.task_id = task_id
@@ -24,6 +34,33 @@ class Operation:
             f'job_id={self.job_id}, task_id={self.task_id}, machine={self.machine}, '
             f'wait={self.wait}, setup={self.setup}, runtime={self.runtime}\n'
         )
+
+
+def _get_start_within_working_hours(earliest_start, duration, first_day_start, day_length):
+    """
+    Gets the time at which an operation that is not interrupted can start.
+
+    :type earliest_start: datetime.datetime
+    :param earliest_start: time from which on the machine is free and the job is ready
+
+    :type duration: datetime.timedelta
+    :param duration: setup time plus run time of the operation
+
+    :type first_day_start: datetime.datetime
+    :param first_day_start: start of the first working day of the schedule
+
+    :type day_length: datetime.timedelta
+    :param day_length: length of a working day
+
+    :rtype: datetime.datetime
+    :returns: earliest_start if the operation fits into what is left of that working day or if it is the start of a
+        working day, else the start of the next working day
+    """
+    # a working day belongs to the date it starts on, so this also holds for a shift that ends after midnight
+    time_since_day_start = (earliest_start - first_day_start) % _ONE_DAY
+    if not time_since_day_start or time_since_day_start + duration <= day_length:
+        return earliest_start
+    return earliest_start - time_since_day_start + _ONE_DAY
 
 
 class Solution:
@@ -165,6 +202,8 @@ class Solution:
         """
         Creates an excel file that contains the schedule for each machine of this Solution.
 
+        See get_operation_list_for_machine for how operations are placed within the working hours.
+
         :type output_path: Path | str
         :param output_path: path to the excel file to create
 
@@ -175,10 +214,10 @@ class Solution:
         :param start_time: start time of the work day
 
         :type end_time: datetime.time
-        :param end_time: end time of the work day
+        :param end_time: end time of the work day, on the next day if it is earlier than start_time
 
         :type continuous: bool
-        :param continuous: if true a continuous schedule is created. (i.e. start_time and end_time are not used)
+        :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
 
         :returns: None
         """
@@ -197,6 +236,8 @@ class Solution:
         """
         Plots a gantt chart of this Solution in an ipython notebook.
 
+        See get_operation_list_for_machine for how operations are placed within the working hours.
+
         :type title: str
         :param title: name of the gantt chart
 
@@ -207,10 +248,10 @@ class Solution:
         :param start_time: start time of the work day
 
         :type end_time: datetime.time
-        :param end_time: end time of the work day
+        :param end_time: end time of the work day, on the next day if it is earlier than start_time
 
         :type continuous: bool
-        :param continuous: if true a continuous schedule is created. (i.e. start_time and end_time are not used)
+        :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
 
         :returns: None
         """
@@ -238,6 +279,8 @@ class Solution:
         """
         Creates a gantt chart html file of the solution.
 
+        See get_operation_list_for_machine for how operations are placed within the working hours.
+
         :type output_path: Path | str
         :param output_path: path to the gantt chart html file to create
 
@@ -251,13 +294,13 @@ class Solution:
         :param start_time: start time of the work day
 
         :type end_time: datetime.time
-        :param end_time: end time of the work day
+        :param end_time: end time of the work day, on the next day if it is earlier than start_time
 
         :type auto_open: bool
         :param auto_open: if true the gantt chart html file is automatically opened in a browser
 
         :type continuous: bool
-        :param continuous: if true a continuous schedule is created. (i.e. start_time and end_time are not used)
+        :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
 
         :returns: None
         """
@@ -284,6 +327,21 @@ class Solution:
         """
         Gets a list of Operations for a machine or set of machines.
 
+        The operations are scheduled in the order of this Solution. Each one starts as soon as its machine is free and
+        all operations of its job with a lower sequence number are finished. If continuous is false it is also kept
+        within the working hours, which are from start_time to end_time on every day of the week:
+
+        - The setup and the run of an operation are one block that is not interrupted. If the block does not fit into
+          what is left of the working day, the operation starts at the beginning of the next working day.
+        - An operation that is longer than a whole working day starts at the beginning of a working day and runs past
+          end_time until it is finished. The operations after it start within the working hours again.
+        - If end_time is earlier than start_time the working day is a shift that ends on the next day,
+          e.g. 22:00 to 06:00.
+        - If end_time is equal to start_time work goes on around the clock, which is the same as continuous=True.
+
+        The makespan of this Solution is that of the continuous schedule, a schedule within working hours can take
+        longer.
+
         :type start_date: datetime.date
         :param start_date: date to start the schedule from, defaults to today
 
@@ -291,10 +349,10 @@ class Solution:
         :param start_time: start time of the work day
 
         :type end_time: datetime.time
-        :param end_time: end time of the work day
+        :param end_time: end time of the work day, on the next day if it is earlier than start_time
 
         :type continuous: bool
-        :param continuous: if true a continuous schedule is created. (i.e. start_time and end_time are not used)
+        :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
 
         :type machines: [int]
         :param machines: list of machine ids, or None
@@ -302,9 +360,6 @@ class Solution:
         :rtype: [Operation]
         :returns: list of Operations
         """
-        result = []
-        num_jobs = self.data.total_number_of_jobs
-        num_machines = self.data.total_number_of_machines
         if start_date is None:
             # resolved here, at call time: a default of datetime.date.today() in the signature
             # is evaluated once at import and goes stale in a long running process
@@ -318,79 +373,119 @@ class Solution:
             minute=start_time.minute,
             second=start_time.second,
         )
-        machine_datetime_dict = {machine_id: start_datetime for machine_id in range(num_machines)}
-
-        # memory for keeping track of all machine's make span times
-        machine_makespan_memory = [0] * num_machines
-
-        # memory for keeping track of all machine's latest (job, task) that was processed
-        machine_jobs_memory = [(-1, -1)] * num_machines
-
-        # memory for keeping track of all job's latest task's sequence that was processed
-        job_seq_memory = [0] * num_jobs
-
-        # memory for keeping track of all job's previous sequence end time (used for calculating wait times)
-        prev_job_seq_end_memory = [0] * num_jobs
-
-        # memory for keeping track of all job's latest end time (used for updating prev_job_seq_end_memory)
-        job_end_memory = [0] * num_jobs
-
-        for row in range(self.operation_2d_array.shape[0]):
-            job_id = self.operation_2d_array[row, 0]
-            task_id = self.operation_2d_array[row, 1]
-            sequence = self.operation_2d_array[row, 2]
-            machine = self.operation_2d_array[row, 3]
-
-            setup = self.data.get_setup_time(
-                job_id, task_id, machine_jobs_memory[machine][0], machine_jobs_memory[machine][1]
+        if not continuous:
+            # the difference is negative if the working day ends after midnight, the modulo corrects that
+            day_length = (
+                datetime.timedelta(
+                    hours=end_time.hour - start_time.hour,
+                    minutes=end_time.minute - start_time.minute,
+                    seconds=end_time.second - start_time.second,
+                )
+                % _ONE_DAY
             )
 
-            if job_seq_memory[job_id] < sequence:
-                prev_job_seq_end_memory[job_id] = job_end_memory[job_id]
+        if continuous or not day_length:
+            operations = self._schedule_continuously(start_datetime)
+        else:
+            operations = self._schedule_within_working_hours(start_datetime, day_length)
 
-            if prev_job_seq_end_memory[job_id] <= machine_makespan_memory[machine]:
-                wait = 0
-            else:
-                wait = prev_job_seq_end_memory[job_id] - machine_makespan_memory[machine]
+        return [operation for operation in operations if machines is None or operation.machine in machines]
 
+    def _iterate_with_durations(self):
+        """
+        Iterates over the operations of this Solution in scheduling order.
+
+        :rtype: iterator
+        :returns: tuples (job_id, task_id, sequence, machine, setup, runtime), where setup and runtime are in minutes
+        """
+        # latest (job, task) that was processed on each machine
+        previous_on_machine = [(-1, -1)] * self.data.total_number_of_machines
+
+        for job_id, task_id, sequence, machine in self.operation_2d_array:
+            setup = self.data.get_setup_time(job_id, task_id, *previous_on_machine[machine])
             runtime = self.data.get_runtime(job_id, task_id, machine)
+            previous_on_machine[machine] = (job_id, task_id)
+            yield job_id, task_id, sequence, machine, setup, runtime
 
-            tmp_dt = machine_datetime_dict[machine] + datetime.timedelta(minutes=wait)
-            if not continuous and (tmp_dt.time() > end_time or tmp_dt.day != machine_datetime_dict[machine].day):
-                machine_datetime_dict[machine] += datetime.timedelta(days=1)
-                machine_datetime_dict[machine].replace(
-                    hour=start_time.hour, minute=start_time.minute, second=start_time.second
-                )
-            else:
-                machine_datetime_dict[machine] += datetime.timedelta(minutes=wait)
+    def _schedule_continuously(self, start_datetime):
+        """
+        Schedules the operations of this Solution without regard to working hours.
 
-            tmp_dt = machine_datetime_dict[machine] + datetime.timedelta(minutes=setup + runtime)
-            if not continuous and (tmp_dt.time() > end_time or tmp_dt.day != machine_datetime_dict[machine].day):
-                machine_datetime_dict[machine] += datetime.timedelta(days=1)
-                machine_datetime_dict[machine].replace(
-                    hour=start_time.hour, minute=start_time.minute, second=start_time.second
-                )
-                setup = 0
+        :type start_datetime: datetime.datetime
+        :param start_datetime: start of the schedule
 
-            if machines is None or machine in machines:
-                result.append(
-                    Operation(
-                        job_id,
-                        task_id,
-                        machine,
-                        float(wait),
-                        float(setup),
-                        float(runtime),
-                        machine_datetime_dict[machine],
-                    )
-                )  # start time
+        :rtype: [Operation]
+        :returns: list of Operations in scheduling order
+        """
+        result = []
+        num_jobs = self.data.total_number_of_jobs
+        num_machines = self.data.total_number_of_machines
 
-            machine_datetime_dict[machine] += datetime.timedelta(minutes=setup + runtime)
+        # Waiting times are computed in minutes, exactly as the makespan is, and not from the datetimes,
+        # which are rounded to microseconds.
+        machine_makespans = [0] * num_machines
+        job_end = [0] * num_jobs  # latest end of an operation of the job
+        job_ready = [0] * num_jobs  # end of all operations of the job with a lower sequence number
+        job_sequence = [0] * num_jobs
+        machine_datetimes = [start_datetime] * num_machines
 
-            # compute total added time and update memory modules
-            machine_makespan_memory[machine] += runtime + wait + setup
-            job_end_memory[job_id] = max(machine_makespan_memory[machine], job_end_memory[job_id])
-            job_seq_memory[job_id] = sequence
-            machine_jobs_memory[machine] = (job_id, task_id)
+        for job_id, task_id, sequence, machine, setup, runtime in self._iterate_with_durations():
+            if job_sequence[job_id] < sequence:
+                job_ready[job_id] = job_end[job_id]
+                job_sequence[job_id] = sequence
+
+            wait = max(job_ready[job_id] - machine_makespans[machine], 0)
+            operation_start = machine_datetimes[machine] + datetime.timedelta(minutes=wait)
+            result.append(
+                Operation(job_id, task_id, machine, float(wait), float(setup), float(runtime), operation_start)
+            )
+
+            machine_datetimes[machine] = operation_start + datetime.timedelta(minutes=setup + runtime)
+            machine_makespans[machine] += runtime + wait + setup
+            job_end[job_id] = max(machine_makespans[machine], job_end[job_id])
+
+        return result
+
+    def _schedule_within_working_hours(self, start_datetime, day_length):
+        """
+        Schedules the operations of this Solution within the working hours.
+
+        :type start_datetime: datetime.datetime
+        :param start_datetime: start of the schedule and of the first working day
+
+        :type day_length: datetime.timedelta
+        :param day_length: length of a working day
+
+        :rtype: [Operation]
+        :returns: list of Operations in scheduling order
+        """
+        result = []
+        num_jobs = self.data.total_number_of_jobs
+
+        # Everything is in calendar time: an operation that was moved to the next day also delays
+        # the operations of its job on other machines.
+        machine_free = [start_datetime] * self.data.total_number_of_machines
+        job_end = [start_datetime] * num_jobs  # latest end of an operation of the job
+        job_ready = [start_datetime] * num_jobs  # end of all operations of the job with a lower sequence number
+        job_sequence = [0] * num_jobs
+
+        for job_id, task_id, sequence, machine, setup, runtime in self._iterate_with_durations():
+            if job_sequence[job_id] < sequence:
+                job_ready[job_id] = job_end[job_id]
+                job_sequence[job_id] = sequence
+
+            operation_start = _get_start_within_working_hours(
+                max(machine_free[machine], job_ready[job_id]),
+                # added up the way Operation does it, a single timedelta can be rounded to a different microsecond
+                datetime.timedelta(minutes=float(setup)) + datetime.timedelta(minutes=float(runtime)),
+                start_datetime,
+                day_length,
+            )
+            wait = (operation_start - machine_free[machine]) / datetime.timedelta(minutes=1)
+            operation = Operation(job_id, task_id, machine, wait, float(setup), float(runtime), operation_start)
+            result.append(operation)
+
+            machine_free[machine] = operation.runtime_end_time
+            job_end[job_id] = max(operation.runtime_end_time, job_end[job_id])
 
         return result
