@@ -151,6 +151,9 @@ The gantt chart looks like this one of another schedule for the same instance:
 
 ![Gantt chart of a schedule for data/setup_times_example](docs/_static/gantt_chart.png)
 
+The numbers in a bar are the job and, below it, the task. Zoom in on the html file to see the labels of narrow bars too, and move the mouse over a bar for its details.
+`highlight_jobs=[3, 18]` shows these two jobs in color and the others in gray.
+
 **Flexible Job Shop**
 
 To read in a flexible job shop problem instance from a .fjs file (see [data/fjs_data](https://github.com/mcfadd/Job_Shop_Schedule_Problem/tree/master/data/fjs_data)) do the following:

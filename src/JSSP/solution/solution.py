@@ -232,6 +232,7 @@ class Solution:
         start_time=datetime.time(hour=8, minute=0),
         end_time=datetime.time(hour=20, minute=0),
         continuous=False,
+        highlight_jobs=None,
     ):
         """
         Creates a gantt chart of this Solution as a plotly figure, without showing or saving it.
@@ -241,12 +242,19 @@ class Solution:
         .. code-block:: python
 
             figure = solution.create_gantt_chart_figure(title='Schedule', continuous=True)
-            figure.update_layout(showlegend=False, plot_bgcolor='white')
+            figure.update_layout(height=600, font_size=16)
             figure.write_image('schedule.svg')  # needs the package kaleido
 
-        The chart has one row per machine. It has one trace per job, which is named after the job (``Job 0``), and one
-        for all setups, which is named ``setup``. create_gantt_chart_html_file and iplot_gantt_chart draw the same
-        figure.
+        The chart has one row per machine and is as high as the number of machines needs. The numbers in a bar are the job
+        and, below it, the task. A bar that is too narrow for them has none until you zoom in. The details of an
+        operation are shown when the mouse is over its bar. The gray bars without numbers are the setups.
+
+        There are eight colors, which can also be told apart with a color vision deficiency. With more than eight jobs
+        some jobs share a color. Which ones depends on the schedule, so that jobs next to each other differ. The legend
+        only lists the jobs if each of them has its own color.
+
+        The chart has one trace per job, which is named after the job (``Job 0``), and one for all setups, which is named
+        ``setup``. create_gantt_chart_html_file and iplot_gantt_chart draw the same figure.
 
         See get_operation_list_for_machine for how operations are placed within the working hours.
 
@@ -265,11 +273,23 @@ class Solution:
         :type continuous: bool
         :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
 
+        :type highlight_jobs: [int]
+        :param highlight_jobs: ids of the jobs to highlight, all other jobs are gray and have no labels. None or an empty
+            list draws every job in color.
+
         :rtype: plotly.graph_objects.Figure
         :returns: gantt chart, a new figure for every call
+
+        :raise: ValueError if highlight_jobs has an id that is not in the data
         """
         return make_gantt_chart_figure(
-            self, title=title, start_date=start_date, start_time=start_time, end_time=end_time, continuous=continuous
+            self,
+            title=title,
+            start_date=start_date,
+            start_time=start_time,
+            end_time=end_time,
+            continuous=continuous,
+            highlight_jobs=highlight_jobs,
         )
 
     def iplot_gantt_chart(
@@ -279,6 +299,7 @@ class Solution:
         start_time=datetime.time(hour=8, minute=0),
         end_time=datetime.time(hour=20, minute=0),
         continuous=False,
+        highlight_jobs=None,
     ):
         """
         Plots a gantt chart of this Solution in an ipython notebook.
@@ -300,7 +321,12 @@ class Solution:
         :type continuous: bool
         :param continuous: if true work goes on around the clock from start_time of the first day, end_time is not used
 
+        :type highlight_jobs: [int]
+        :param highlight_jobs: ids of the jobs to highlight, see create_gantt_chart_figure
+
         :returns: None
+
+        :raise: ValueError if highlight_jobs has an id that is not in the data
         """
         create_gantt_chart(
             self,
@@ -311,6 +337,7 @@ class Solution:
             end_time=end_time,
             iplot_bool=True,
             continuous=continuous,
+            highlight_jobs=highlight_jobs,
         )
 
     def create_gantt_chart_html_file(
@@ -323,6 +350,7 @@ class Solution:
         auto_open=False,
         continuous=False,
         include_plotlyjs=True,
+        highlight_jobs=None,
     ):
         """
         Creates a gantt chart html file of the solution.
@@ -363,9 +391,12 @@ class Solution:
         :type include_plotlyjs: bool | str
         :param include_plotlyjs: True, 'cdn' or 'directory', see above
 
+        :type highlight_jobs: [int]
+        :param highlight_jobs: ids of the jobs to highlight, see create_gantt_chart_figure
+
         :returns: None
 
-        :raise: ValueError if include_plotlyjs has another value
+        :raise: ValueError if include_plotlyjs has another value or highlight_jobs has an id that is not in the data
         """
         create_gantt_chart(
             self,
@@ -378,6 +409,7 @@ class Solution:
             auto_open=auto_open,
             continuous=continuous,
             include_plotlyjs=include_plotlyjs,
+            highlight_jobs=highlight_jobs,
         )
 
     def get_operation_list_for_machine(
