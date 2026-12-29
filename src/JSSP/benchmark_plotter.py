@@ -1,4 +1,5 @@
 import datetime
+import math
 import statistics
 import webbrowser
 from pathlib import Path
@@ -9,6 +10,7 @@ from jinja2 import Environment, PackageLoader
 from plotly.offline import iplot, plot
 
 from .exception import NoBenchmarkResultsException
+from .solution._schedule_creator import _JOB_COLORS
 from .util import check_include_plotlyjs
 
 template_env = Environment(loader=PackageLoader('JSSP', 'templates'), autoescape=True)
@@ -18,6 +20,14 @@ benchmark_template = 'benchmark.html'
 # Most points of the trace of a tabu search in a plot. A search makes tens of thousands of iterations per second, and a
 # plot with millions of points takes a browser minutes to open, if it opens.
 MAX_POINTS_PER_TRACE = 2000
+
+# Most points of the line that shows the mean of a series. The values go up and down from one iteration to the next, and
+# only smooth lines of several searches can be told apart.
+MAX_POINTS_PER_MEAN = 100
+
+# Colors of the searches, the same in all plots. The colors of the Gantt chart can be told apart with a color vision
+# deficiency, the blue and the purple of plotly cannot.
+_TRACE_COLORS = [color for color, _ in _JOB_COLORS]
 
 
 def _select_agents(ts_agent_list, ga_agent):
@@ -304,42 +314,50 @@ def _make_ts_traces(ts_agent_list):
     :rtype: [trace, layout]
     :returns: list of traces and layouts
     """
-    # create traces for plots
-    makespans_traces = [
+    makespans, evaluations, tabu_moves = [], [], []
+    for ts_agent in ts_agent_list:
+        makespans.append((_thin_out(ts_agent.seed_solution_makespan_v_iter), _get_best_so_far(ts_agent)))
+        evaluations.append(
+            (_thin_out(ts_agent.neighborhood_size_v_iter), _get_means(ts_agent.neighborhood_size_v_iter))
+        )
+        tabu_moves.append((_thin_out(ts_agent.tabu_size_v_iter), _get_means(ts_agent.tabu_size_v_iter)))
+
+    makespans_traces = _make_pale_and_strong_traces(makespans, strong_shape='hv')
+    nh_sizes_traces = _make_pale_and_strong_traces(evaluations)
+    tl_sizes_traces = _make_pale_and_strong_traces(tabu_moves)
+
+    # the last trace, so that the lines do not hide it
+    makespans_traces.append(
         go.Scatter(
             x=[ts_agent.min_makespan_coordinates[0] for ts_agent in ts_agent_list],
             y=[ts_agent.min_makespan_coordinates[1] for ts_agent in ts_agent_list],
             mode='markers',
+            marker=dict(size=9, color=_get_colors(len(ts_agent_list)), line=dict(width=1.5, color='black')),
             name='best makespans',
         )
-    ]
-
-    nh_sizes_traces = []
-    tl_sizes_traces = []
-    thinned_out = False
-
-    for i, ts_agent in enumerate(ts_agent_list):
-        for traces, series in (
-            (makespans_traces, ts_agent.seed_solution_makespan_v_iter),
-            (nh_sizes_traces, ts_agent.neighborhood_size_v_iter),
-            (tl_sizes_traces, ts_agent.tabu_size_v_iter),
-        ):
-            iterations, values = _thin_out(series)
-            thinned_out = thinned_out or len(iterations) < len(series)
-            traces.append(go.Scatter(x=iterations, y=values, name=f'TS trace {i}'))
+    )
 
     # create layouts for plots
-    note = (
-        f'<br><sub>a trace has at most {MAX_POINTS_PER_TRACE} points: of every stretch of iterations '
-        'its lowest and its highest value</sub>'
-        if thinned_out
-        else ''
-    )
+    iterations = max(ts_agent.benchmark_iterations for ts_agent in ts_agent_list)
+    pale = 'every iteration'
+    if iterations > MAX_POINTS_PER_TRACE:
+        # two points per stretch, see _thin_out
+        pale = f'lowest and highest of about {math.ceil(2 * iterations / MAX_POINTS_PER_TRACE)} iterations'
+    note = ''
+    if iterations > MAX_POINTS_PER_MEAN:
+        mean = f'mean of about {math.ceil(iterations / MAX_POINTS_PER_MEAN)} iterations'
+        note = f'<br><sub>line: {mean}; pale: {pale}</sub>'
+
     makespans_layout = dict(
-        title='Makespan of the current solution vs Iteration' + note,
+        title=f'Makespan vs Iteration<br><sub>line: best so far; pale: current solution, {pale}</sub>',
         xaxis=dict(title='Iteration'),
         yaxis=dict(title='Makespans (minutes)'),
     )
+    makespans_range = _get_makespans_range(ts_agent_list)
+    if makespans_range is not None:
+        makespans_layout['title'] += '<br><sub>the first iterations are higher, double-click to see them</sub>'
+        makespans_layout['margin'] = dict(t=130)
+        makespans_layout['yaxis']['range'] = makespans_range
     nh_sizes_layout = dict(
         title='Evaluations vs Iteration' + note,
         xaxis=dict(title='Iteration'),
@@ -352,6 +370,110 @@ def _make_ts_traces(ts_agent_list):
     )
 
     return makespans_traces, makespans_layout, nh_sizes_traces, nh_sizes_layout, tl_sizes_traces, tl_sizes_layout
+
+
+def _get_colors(number_of_searches):
+    """
+    Gets a color for every search. They repeat if there are more than eight searches.
+    """
+    return [_TRACE_COLORS[i % len(_TRACE_COLORS)] for i in range(number_of_searches)]
+
+
+def _make_pale_and_strong_traces(points_per_search, strong_shape='linear'):
+    """
+    Makes two traces per search in the same color: a pale one with the values of the iterations, and a line that can be
+    followed when many iterations are close together. A click on a search in the legend hides or shows both.
+
+    :type points_per_search: [((nparray, nparray), (nparray, nparray))]
+    :param points_per_search: iterations and values of the pale trace, then those of the line, for every search
+
+    :type strong_shape: str
+    :param strong_shape: how plotly connects the points of the lines
+
+    :rtype: [go.Scatter]
+    :returns: all pale traces, then all lines, so that no line is covered by the values of another search
+    """
+    colors = _get_colors(len(points_per_search))
+    pale_traces, strong_traces = [], []
+    for i, ((x, y), (strong_x, strong_y)) in enumerate(points_per_search):
+        name = f'TS trace {i}'
+        # no line goes through a single point, so a search of one iteration needs markers to be visible
+        shared = dict(mode='lines' if len(x) > 1 else 'lines+markers', name=name, legendgroup=name)
+        pale_traces.append(
+            go.Scatter(x=x, y=y, line=dict(width=1, color=colors[i]), opacity=0.35, showlegend=False, **shared)
+        )
+        strong_traces.append(
+            go.Scatter(x=strong_x, y=strong_y, line=dict(width=2, color=colors[i], shape=strong_shape), **shared)
+        )
+    return pale_traces + strong_traces
+
+
+def _get_best_so_far(ts_agent):
+    """
+    Gets the lowest makespan that a search has seen up to every iteration, the initial solution included.
+
+    :type ts_agent: TabuSearchAgent
+    :param ts_agent: TabuSearchAgent instance with benchmark results
+
+    :rtype: (nparray, nparray)
+    :returns: the first and the last iteration and those with a new best makespan, at most MAX_POINTS_PER_TRACE of
+        them, and the makespans
+    """
+    best = np.minimum(ts_agent.seed_solution_makespan_v_iter, ts_agent.initial_solution.makespan)
+    iterations, best = _thin_out(np.minimum.accumulate(best))
+    is_new = np.ones(len(best), dtype=bool)
+    is_new[1:-1] = best[1:-1] < best[:-2]
+    return iterations[is_new], best[is_new]
+
+
+def _get_means(series, max_points=MAX_POINTS_PER_MEAN):
+    """
+    Cuts a series into stretches of about the same length and gets the mean of each of them.
+
+    :type series: sequence
+    :param series: one value per iteration
+
+    :type max_points: int
+    :param max_points: most stretches to make
+
+    :rtype: (nparray, nparray)
+    :returns: the iteration in the middle of every stretch, counted from 0, and the means
+    """
+    values = np.asarray(series, dtype=float)
+    if len(values) <= max_points:
+        return np.arange(len(values)), values
+
+    edges = np.linspace(0, len(values), max_points + 1).astype(np.int64)
+    return (edges[:-1] + edges[1:] - 1) / 2, np.add.reduceat(values, edges[:-1]) / np.diff(edges)
+
+
+def _get_makespans_range(ts_agent_list):
+    """
+    Gets the makespans that the plot shows when it is opened.
+
+    A search starts far above the makespans that it spends most of its time with, and an axis for all of them flattens
+    these to a line. So the axis ends at the highest makespan after the first tenth of the iterations, if everything
+    above that would take more than half of the height.
+
+    :type ts_agent_list: [TabuSearchAgent]
+    :param ts_agent_list: list of TabuSearchAgent instances with benchmark results
+
+    :rtype: [float]
+    :returns: lowest and highest value of the axis, or None if everything fits
+    """
+    all_series = [np.asarray(ts_agent.seed_solution_makespan_v_iter) for ts_agent in ts_agent_list]
+    all_series = [series for series in all_series if len(series) > 0]
+    if not all_series:
+        return None
+
+    lowest = min(ts_agent.min_makespan_coordinates[1] for ts_agent in ts_agent_list)
+    highest = max(series.max() for series in all_series)
+    highest_later = max(series[len(series) // 10 :].max() for series in all_series)
+    if highest - lowest <= 2 * (highest_later - lowest):
+        return None
+    # if the makespan did not change any more there is only a line to show
+    margin = 0.05 * ((highest_later - lowest) or (highest - lowest))
+    return [lowest - margin, highest_later + margin]
 
 
 def _thin_out(series, max_points=MAX_POINTS_PER_TRACE):
