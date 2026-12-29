@@ -160,7 +160,7 @@ class GASelectionEnum(Enum):
 
 # A selection method of the user, which gets the population and selection_size as it was passed in. With AnyInt for the
 # second one, a function with the parameter `selection_size: int` would be a type error.
-_SelectionFunction: TypeAlias = Callable[[list[Solution], int], Solution]
+SelectionFunction: TypeAlias = Callable[[list[Solution], int], Solution]
 
 """
 GA agent class
@@ -230,7 +230,7 @@ class GeneticAlgorithmAgent:
         stopping_condition: AnyFloat,
         population: list[Solution],
         time_condition: bool = False,
-        selection_method_enum: GASelectionEnum | _SelectionFunction = GASelectionEnum.RANDOM,
+        selection_method_enum: GASelectionEnum | SelectionFunction = GASelectionEnum.RANDOM,
         mutation_probability: AnyFloat = 0.8,
         selection_size: AnyInt = 2,
         benchmark: bool = False,
@@ -359,7 +359,7 @@ class GeneticAlgorithmAgent:
             smallest_population_to_select_from = self.selection_size + 1
 
             def select(population: list[Solution]) -> Solution:
-                # selection_size may be a numpy integer, see _SelectionFunction
+                # selection_size may be a numpy integer, see SelectionFunction
                 return self.selection_method(population, self.selection_size)  # type: ignore[arg-type]
 
         # variables used for benchmarks

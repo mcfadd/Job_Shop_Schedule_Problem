@@ -54,6 +54,11 @@ def test_every_stub_is_checked_and_installed():
     assert sorted('.'.join(path.parts) for path in stubs) == MODULES
 
 
+def test_type_checkers_of_other_projects_use_the_annotations():
+    # they look for this file, see PEP 561, and without it they ignore the annotations
+    assert (PACKAGE / 'py.typed').is_file()
+
+
 @pytest.mark.parametrize('module_name', MODULES)
 def test_stub_has_what_the_module_has(module_name):
     module = importlib.import_module(module_name)

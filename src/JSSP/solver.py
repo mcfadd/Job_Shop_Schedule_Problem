@@ -1,17 +1,22 @@
 import contextlib
 import datetime
+from collections.abc import Callable, Iterator
 from time import monotonic
+from typing import cast
 
 from progressbar import ETA, Bar, ProgressBar
 
 from . import benchmark_plotter, genetic_algorithm, tabu_search
-from .solution import SolutionFactory
+from ._types import AnyFloat, AnyInt, DeprecatedFloat, IncludePlotlyjs, Seed, StrPath
+from .data import Data
+from .genetic_algorithm.ga import GASelectionEnum, SelectionFunction
+from .solution import Solution, SolutionFactory
 from .tabu_search._workers import collect_results, start_workers
 from .util import get_seed_sequence, get_seed_to_repeat
 
 
 @contextlib.contextmanager
-def _progress_bar(seconds):
+def _progress_bar(seconds: AnyFloat | None) -> Iterator[Callable[[], None]]:
     """
     Context manager which shows a progress bar on stderr that fills up in the given number of seconds.
 
@@ -39,7 +44,7 @@ def _progress_bar(seconds):
     bar = ProgressBar(widgets=[Bar(), ' ', ETA()], max_value=seconds).start()
     start_time = last_time = monotonic()
 
-    def update():
+    def update() -> None:
         nonlocal last_time
         now = monotonic()
         is_full = last_time - start_time >= seconds
@@ -80,33 +85,33 @@ class Solver:
     :param data: JSSP instance data
     """
 
-    def __init__(self, data):
+    def __init__(self, data: Data) -> None:
         """
         Initializes an instance of Solver.
         """
         self.data = data
-        self.solution = None
-        self.ts_agent_list = None
-        self.ga_agent = None
-        self.seed = None
+        self.solution: Solution | None = None
+        self.ts_agent_list: list[tabu_search.TabuSearchAgent] | None = None
+        self.ga_agent: genetic_algorithm.GeneticAlgorithmAgent | None = None
+        self.seed: Seed = None
         self.solution_factory = SolutionFactory(data)
 
     def tabu_search_time(
         self,
-        runtime,
-        num_solutions_per_process=1,
-        num_processes=4,
-        tabu_list_size=20,
-        neighborhood_size=300,
-        neighborhood_wait=None,
-        probability_change_machine=0.8,
-        reset_threshold=100,
-        initial_solutions=None,
-        benchmark=False,
-        verbose=False,
-        progress_bar=False,
-        seed=None,
-    ):
+        runtime: AnyFloat | datetime.timedelta,
+        num_solutions_per_process: AnyInt = 1,
+        num_processes: AnyInt = 4,
+        tabu_list_size: AnyInt = 20,
+        neighborhood_size: AnyInt = 300,
+        neighborhood_wait: DeprecatedFloat | None = None,
+        probability_change_machine: AnyFloat = 0.8,
+        reset_threshold: AnyInt = 100,
+        initial_solutions: list[Solution] | None = None,
+        benchmark: bool = False,
+        verbose: bool = False,
+        progress_bar: bool = False,
+        seed: Seed = None,
+    ) -> Solution:
         """
         Performs parallel tabu search for a certain number of seconds.
 
@@ -166,6 +171,7 @@ class Solver:
         :raise: ValueError if a parameter of the search is out of range
         """
         tabu_search.ts._warn_neighborhood_wait(neighborhood_wait, stacklevel=2)
+        runtime_seconds: AnyFloat
         if isinstance(runtime, datetime.timedelta):
             runtime_seconds = runtime.total_seconds()
         else:
@@ -189,19 +195,19 @@ class Solver:
 
     def tabu_search_iter(
         self,
-        iterations,
-        num_solutions_per_process=1,
-        num_processes=4,
-        tabu_list_size=20,
-        neighborhood_size=300,
-        neighborhood_wait=None,
-        probability_change_machine=0.8,
-        reset_threshold=100,
-        initial_solutions=None,
-        benchmark=False,
-        verbose=False,
-        seed=None,
-    ):
+        iterations: AnyFloat,
+        num_solutions_per_process: AnyInt = 1,
+        num_processes: AnyInt = 4,
+        tabu_list_size: AnyInt = 20,
+        neighborhood_size: AnyInt = 300,
+        neighborhood_wait: DeprecatedFloat | None = None,
+        probability_change_machine: AnyFloat = 0.8,
+        reset_threshold: AnyInt = 100,
+        initial_solutions: list[Solution] | None = None,
+        benchmark: bool = False,
+        verbose: bool = False,
+        seed: Seed = None,
+    ) -> Solution:
         """
         Performs parallel tabu search for a certain number of iterations.
 
@@ -276,20 +282,20 @@ class Solver:
 
     def _tabu_search(
         self,
-        stopping_condition,
-        time_condition,
-        num_solutions_per_process,
-        num_processes,
-        tabu_list_size,
-        neighborhood_size,
-        probability_change_machine,
-        reset_threshold,
-        initial_solutions,
-        benchmark,
-        verbose,
-        progress_bar,
-        seed,
-    ):
+        stopping_condition: AnyFloat,
+        time_condition: bool,
+        num_solutions_per_process: AnyInt,
+        num_processes: AnyInt,
+        tabu_list_size: AnyInt,
+        neighborhood_size: AnyInt,
+        probability_change_machine: AnyFloat,
+        reset_threshold: AnyInt,
+        initial_solutions: list[Solution] | None,
+        benchmark: bool,
+        verbose: bool,
+        progress_bar: bool,
+        seed: Seed,
+    ) -> Solution:
         """
         Performs parallel tabu search until the stopping condition is met.
 
@@ -354,7 +360,7 @@ class Solver:
         # Every process has a seed for its initial solution and one for its search. They depend only on the seed of
         # the search and the position of the process, not on how many processes there are or which finishes first.
         initial_solutions = [] if initial_solutions is None else initial_solutions[:]
-        number_of_agents = max(num_processes, len(initial_solutions))
+        number_of_agents = cast(int, max(num_processes, len(initial_solutions)))
         initial_solution_seed, search_seed = seed_sequence.spawn(2)
         initial_solution_seeds = initial_solution_seed.spawn(number_of_agents)
         initial_solutions += [
@@ -405,22 +411,23 @@ class Solver:
         ):
             self.ts_agent_list = collect_results(workers, update, verbose)
 
-        self.solution = min([ts_agent.best_solution for ts_agent in self.ts_agent_list])
+        # every agent has finished its search
+        self.solution = min([cast(Solution, ts_agent.best_solution) for ts_agent in self.ts_agent_list])
         return self.solution
 
     def genetic_algorithm_time(
         self,
-        runtime,
-        population=None,
-        population_size=200,
-        selection_method_enum=genetic_algorithm.GASelectionEnum.RANDOM,
-        mutation_probability=0.8,
-        selection_size=10,
-        benchmark=False,
-        verbose=False,
-        progress_bar=False,
-        seed=None,
-    ):
+        runtime: AnyFloat | datetime.timedelta,
+        population: list[Solution] | None = None,
+        population_size: AnyInt = 200,
+        selection_method_enum: GASelectionEnum | SelectionFunction = GASelectionEnum.RANDOM,
+        mutation_probability: AnyFloat = 0.8,
+        selection_size: AnyInt = 10,
+        benchmark: bool = False,
+        verbose: bool = False,
+        progress_bar: bool = False,
+        seed: Seed = None,
+    ) -> Solution:
         """
         Performs the genetic algorithm for a certain number of seconds.
 
@@ -465,6 +472,7 @@ class Solver:
         :rtype: Solution
         :returns: best solution found
         """
+        runtime_seconds: AnyFloat
         if isinstance(runtime, datetime.timedelta):
             runtime_seconds = runtime.total_seconds()
         else:
@@ -485,16 +493,16 @@ class Solver:
 
     def genetic_algorithm_iter(
         self,
-        iterations,
-        population=None,
-        population_size=200,
-        selection_method_enum=genetic_algorithm.GASelectionEnum.RANDOM,
-        mutation_probability=0.8,
-        selection_size=10,
-        benchmark=False,
-        verbose=False,
-        seed=None,
-    ):
+        iterations: AnyFloat,
+        population: list[Solution] | None = None,
+        population_size: AnyInt = 200,
+        selection_method_enum: GASelectionEnum | SelectionFunction = GASelectionEnum.RANDOM,
+        mutation_probability: AnyFloat = 0.8,
+        selection_size: AnyInt = 10,
+        benchmark: bool = False,
+        verbose: bool = False,
+        seed: Seed = None,
+    ) -> Solution:
         """
         Performs the genetic algorithm for a certain number of generations.
 
@@ -552,18 +560,18 @@ class Solver:
 
     def _genetic_algorithm(
         self,
-        stopping_condition,
-        time_condition,
-        population=None,
-        population_size=200,
-        selection_method_enum=genetic_algorithm.GASelectionEnum.RANDOM,
-        mutation_probability=0.8,
-        selection_size=5,
-        benchmark=False,
-        verbose=False,
-        progress_bar=False,
-        seed=None,
-    ):
+        stopping_condition: AnyFloat,
+        time_condition: bool,
+        population: list[Solution] | None = None,
+        population_size: AnyInt = 200,
+        selection_method_enum: GASelectionEnum | SelectionFunction = GASelectionEnum.RANDOM,
+        mutation_probability: AnyFloat = 0.8,
+        selection_size: AnyInt = 5,
+        benchmark: bool = False,
+        verbose: bool = False,
+        progress_bar: bool = False,
+        seed: Seed = None,
+    ) -> Solution:
         """
         Performs the genetic algorithm until the stopping condition is met.
 
@@ -642,7 +650,7 @@ class Solver:
             # not every callable has a __name__, e.g. functools.partial objects do not
             print('selection_method =', getattr(selection_method_enum, '__name__', selection_method_enum))
             print('mutation_probability =', mutation_probability)
-            if selection_method_enum is genetic_algorithm.GASelectionEnum.TOURNAMENT:
+            if selection_method_enum is GASelectionEnum.TOURNAMENT:
                 print('selection_size =', selection_size)
             print('seed =', self.seed)
 
@@ -650,7 +658,13 @@ class Solver:
             self.solution = self.ga_agent.start(callback=update)
         return self.solution
 
-    def output_benchmark_results(self, output_dir, title=None, auto_open=True, include_plotlyjs=True):
+    def output_benchmark_results(
+        self,
+        output_dir: StrPath,
+        title: str | None = None,
+        auto_open: bool = True,
+        include_plotlyjs: IncludePlotlyjs = True,
+    ) -> None:
         """
         Outputs html files containing benchmark results in the output directory specified.
 
@@ -690,7 +704,7 @@ class Solver:
             include_plotlyjs=include_plotlyjs,
         )
 
-    def iplot_benchmark_results(self):
+    def iplot_benchmark_results(self) -> None:
         """
         Plots the benchmark results in an ipython notebook.
 

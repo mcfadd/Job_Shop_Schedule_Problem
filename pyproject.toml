@@ -31,6 +31,7 @@ classifiers = [
     "Programming Language :: Cython",
     "Topic :: Scientific/Engineering :: Mathematics",
     "Topic :: Office/Business :: Scheduling",
+    "Typing :: Typed",
 ]
 # Lower bounds are the oldest releases the test suite is run against.
 # There are deliberately no upper bounds: exact pins are what stopped this
@@ -137,23 +138,13 @@ files = ["src/JSSP"]
 # numpy 2.6 even the sum of two integers was an error.
 strict = true
 enable_error_code = ["ignore-without-code"]
-# the command line calls Solver, which is on the list of modules without annotations below
-untyped_calls_exclude = ["JSSP.solver"]
+# progressbar2 has types, but not for its widgets
+untyped_calls_exclude = ["progressbar"]
 
 [[tool.mypy.overrides]]
 # These packages have no types, everything that comes from them is Any. pandas has none either, hence pandas-stubs.
 module = ["plotly.*", "xlsxwriter.*"]
 ignore_missing_imports = true
-
-[[tool.mypy.overrides]]
-# These modules have no annotations yet. To have one checked, annotate it and take it out of the list. If it imports a
-# compiled module, that one needs a .pyi file. When the list is empty, delete this section and untyped_calls_exclude, and
-# add the empty file src/JSSP/py.typed, which makes the type checkers of other projects use the annotations. It is not
-# there yet, because Solver would be without types for them.
-module = ["JSSP.solver"]
-ignore_errors = true
-# else mypy takes the type of an attribute from the None that __init__ gives it
-check_untyped_defs = false
 
 [tool.cibuildwheel]
 # CPython 3.11+ (from requires-python), 64-bit only: manylinux x86_64/aarch64,
