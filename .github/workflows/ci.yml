@@ -131,3 +131,25 @@ jobs:
 
       - name: Build the docs, warnings are errors
         run: python -m sphinx -b html -W --keep-going docs docs/_build/html
+
+  benchmark-results:
+    # The benchmark itself takes hours and is not run here. This checks that what the
+    # repository publishes about it is consistent: every stored best schedule is feasible
+    # and has the makespan that is reported, and the README table matches the results file.
+    # Neither step needs JSSP or any other package installed.
+    name: Published benchmark results are consistent
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Re-derive the makespan of every stored schedule
+        run: python benchmarks/run_benchmark.py --verify-only
+
+      - name: README table matches the results file
+        run: python benchmarks/make_report.py --check
