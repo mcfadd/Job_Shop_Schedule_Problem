@@ -152,15 +152,12 @@ module = [
     "JSSP",
     "JSSP.__main__",
     "JSSP._cli",
-    "JSSP._deprecation",
     "JSSP.benchmark_plotter",
     "JSSP.data",
-    "JSSP.exception",
     "JSSP.genetic_algorithm.*",
     "JSSP.solution.*",
     "JSSP.solver",
     "JSSP.tabu_search.*",
-    "JSSP.util",
 ]
 ignore_errors = true
 # else mypy takes the type of an attribute from the None that __init__ gives it

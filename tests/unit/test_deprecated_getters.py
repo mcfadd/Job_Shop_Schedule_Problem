@@ -68,7 +68,9 @@ def test_old_getter_is_documented(make, name, value):
     cls = type(make())
     getter = getattr(cls, f'get_{name}')
 
-    assert str(inspect.signature(getter)) == '(self)'
+    # that includes the type of the value
+    assert inspect.signature(getter) == inspect.signature(getattr(cls, name).fget)
+    assert inspect.signature(getter).return_annotation is not inspect.Signature.empty
     assert getter.__doc__ == f'Deprecated, use the property {name}.'
     assert f'get_{name}(self)' in pydoc.plain(pydoc.render_doc(cls))
     assert getattr(cls, name).__doc__

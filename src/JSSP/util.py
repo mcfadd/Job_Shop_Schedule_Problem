@@ -1,11 +1,15 @@
 import copy
 import heapq
 import time
+from collections.abc import Callable
+from typing import Any, Generic, Protocol, TypeVar, cast
 
 import numpy as np
 
+from ._types import Seed
 
-def get_seed_sequence(seed):
+
+def get_seed_sequence(seed: Seed) -> np.random.SeedSequence:
     """
     Gets a SeedSequence for a seed parameter.
 
@@ -30,7 +34,7 @@ def get_seed_sequence(seed):
     return np.random.SeedSequence(copy.deepcopy(seed))
 
 
-def get_seed_to_repeat(seed_sequence):
+def get_seed_to_repeat(seed_sequence: np.random.SeedSequence) -> Seed:
     """
     Gets a value for a seed parameter that stands for a SeedSequence as it is now.
 
@@ -45,7 +49,9 @@ def get_seed_to_repeat(seed_sequence):
     return get_seed_sequence(seed_sequence)
 
 
-def get_stop_condition(time_condition, runtime, max_iterations):
+def get_stop_condition(
+    time_condition: bool, runtime: float | None, max_iterations: float | None
+) -> Callable[[int], bool]:
     """
     Gets a function for checking the stopping condition of an optimization function.
 
@@ -61,20 +67,22 @@ def get_stop_condition(time_condition, runtime, max_iterations):
     :rtype: function
     :return: function which returns True if the stopping condition is met
     """
+    # only the one that time_condition asks for has to be a number
     if time_condition:
-        stop_time = time.time() + runtime
+        stop_time = time.time() + cast(float, runtime)
 
-        def stop_condition(_):
+        def stop_condition(iterations: int) -> bool:
             return time.time() >= stop_time
     else:
+        limit = cast(float, max_iterations)
 
-        def stop_condition(iterations):
-            return iterations >= max_iterations
+        def stop_condition(iterations: int) -> bool:
+            return iterations >= limit
 
     return stop_condition
 
 
-def check_include_plotlyjs(include_plotlyjs):
+def check_include_plotlyjs(include_plotlyjs: object) -> None:
     """
     Checks the include_plotlyjs parameter of the functions that write html files.
 
@@ -95,41 +103,53 @@ def check_include_plotlyjs(include_plotlyjs):
         )
 
 
-class Heap:
+class _Comparable(Protocol):
+    def __lt__(self, other: Any, /) -> bool: ...
+    def __gt__(self, other: Any, /) -> bool: ...
+
+
+_T = TypeVar('_T', bound=_Comparable)
+
+
+class Heap(Generic[_T]):
     """
     Heap data structure.
     """
 
-    def __init__(self, max_heap=False):
-        self._heap = []
+    def __init__(self, max_heap: bool = False) -> None:
+        # the objects, or a MaxHeapObj for each of them
+        self._heap: list[Any] = []
         self._is_max_heap = max_heap
 
-    def push(self, obj):
+    def push(self, obj: _T) -> None:
         if self._is_max_heap:
             heapq.heappush(self._heap, MaxHeapObj(obj))
         else:
             heapq.heappush(self._heap, obj)
 
-    def pop(self):
+    def pop(self) -> _T:
+        obj: _T
         if self._is_max_heap:
-            return heapq.heappop(self._heap).val
+            obj = heapq.heappop(self._heap).val
         else:
-            return heapq.heappop(self._heap)
+            obj = heapq.heappop(self._heap)
+        return obj
 
-    def __getitem__(self, i):
-        return self._heap[i].val
+    def __getitem__(self, i: int) -> _T:
+        obj: _T = self._heap[i].val
+        return obj
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self._heap)
 
 
-class MaxHeapObj:
+class MaxHeapObj(Generic[_T]):
     """
     Wrapper class used for max heaps.
     """
 
-    def __init__(self, val):
+    def __init__(self, val: _T) -> None:
         self.val = val
 
-    def __lt__(self, other):
+    def __lt__(self, other: 'MaxHeapObj[_T]') -> bool:
         return self.val > other.val

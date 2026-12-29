@@ -2,10 +2,17 @@
 Keeps the old getters working, e.g. ``task.get_job_id()``, which were replaced by properties, e.g. ``task.job_id``.
 """
 
+import functools
 import warnings
+from collections.abc import Callable
+from typing import Any, TypeVar
+
+_T = TypeVar('_T')
 
 
-def deprecated_getter(prop):
+# Called in the body of a class, where mypy takes a property for the function that it is made from. That is the second
+# type of the parameter, it is never passed.
+def deprecated_getter(prop: property | Callable[[Any], _T]) -> Callable[[Any], _T]:
     """
     Makes the old getter of a property. It is called get_ and then the name of the property.
 
@@ -15,22 +22,25 @@ def deprecated_getter(prop):
     :rtype: function
     :returns: method that gives a DeprecationWarning and returns the value of the property
     """
-    class_name, name = prop.fget.__qualname__.rsplit('.', 1)
+    assert isinstance(prop, property) and prop.fget is not None
+    get_value = prop.fget
+    class_name, name = get_value.__qualname__.rsplit('.', 1)
 
-    def getter(self):
+    def getter(self: Any) -> Any:
         warnings.warn(
             f'{class_name}.get_{name}() is deprecated, use the property {name}', DeprecationWarning, stacklevel=2
         )
         if getattr(type(self), getter.__name__) is getter:
             return getattr(self, name)
         # A subclass overrides this method and called it with super(). Its property calls the override, see below.
-        return prop.fget(self)
+        return get_value(self)
 
+    # with the annotations, so that help() and Sphinx show what the getter returns
+    functools.update_wrapper(getter, get_value)
     getter.__name__ = f'get_{name}'
     getter.__qualname__ = f'{class_name}.get_{name}'
-    getter.__module__ = prop.fget.__module__
     getter.__doc__ = f'Deprecated, use the property {name}.'
-    getter.replaced_by = name
+    getter.replaced_by = name  # type: ignore[attr-defined]
     return getter
 
 
@@ -42,10 +52,10 @@ class HasDeprecatedGetters:
     subclass returns what the override returns, so that JSSP still uses it.
     """
 
-    def __init_subclass__(cls, **kwargs):
+    def __init_subclass__(cls, **kwargs: Any) -> None:
         super().__init_subclass__(**kwargs)
 
-        def find(name):
+        def find(name: str) -> int:
             # position of the class that has the attribute, which can also be a mixin
             return next(i for i, base in enumerate(cls.__mro__) if name in vars(base))
 
