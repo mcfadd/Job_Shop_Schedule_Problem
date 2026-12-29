@@ -1,5 +1,7 @@
 import shutil
 from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 import pytest
 
@@ -55,10 +57,13 @@ def test_report_opens_in_the_browser_unless_told_otherwise(benchmark_solver, tmp
     opened = []
     monkeypatch.setattr(benchmark_plotter.webbrowser, 'open', opened.append)
 
-    benchmark_solver.output_benchmark_results(tmp_path / 'benchmark', title='Two short runs')
+    # a browser would cut the address at the #
+    folder = tmp_path / 'benchmark #1 100%'
+    benchmark_solver.output_benchmark_results(folder, title='Two short runs')
 
     (url,) = opened
-    assert url.startswith('file://')
-    report = Path(url.removeprefix('file://'))
-    assert report == (tmp_path / 'benchmark' / 'index.html').resolve()
-    assert '<title>Two short runs</title>' in report.read_text()
+    parts = urlsplit(url)
+    assert (parts.scheme, parts.netloc, parts.fragment) == ('file', '', '')
+    report = Path(url2pathname(parts.path))
+    assert report == (folder / 'index.html').resolve()
+    assert '<title>Two short runs</title>' in report.read_text(encoding='utf-8')

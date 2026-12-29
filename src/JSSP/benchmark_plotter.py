@@ -158,7 +158,7 @@ def output_benchmark_results(
         output_file.write(rendered_template)
 
     if auto_open:
-        webbrowser.open(f'file://{output_dir.resolve()}/index.html')
+        webbrowser.open((output_dir.resolve() / 'index.html').as_uri())
 
 
 def _create_ts_plots(ts_agent_list, output_directory, include_plotlyjs):
