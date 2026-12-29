@@ -33,7 +33,8 @@ def _progress_bar(seconds):
         yield lambda: None
         return
 
-    seconds = max(0, seconds)
+    # progressbar2 does not understand all types of numbers that work as a runtime, e.g. those of numpy
+    seconds = max(0.0, float(seconds))
     # about 20 steps, but not more than 10 and not less than one per second
     interval = min(max(seconds / 20, 0.1), 1)
     bar = ProgressBar(widgets=[Bar(), ' ', ETA()], max_value=seconds).start()
@@ -45,7 +46,8 @@ def _progress_bar(seconds):
         is_full = last_time - start_time >= seconds
         if not is_full and now - last_time >= interval:
             last_time = now
-            bar.update(min(now - start_time, seconds))
+            # not forced, progressbar2 leaves out every update that is less than one whole second after the last one
+            bar.update(min(now - start_time, seconds), force=True)
 
     try:
         yield update

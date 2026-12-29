@@ -1,13 +1,19 @@
 import datetime
 import io
+import itertools
+import multiprocessing
 import subprocess
 import sys
+import time
 from pathlib import Path
 
+import numpy as np
 import progressbar
 import pytest
 
 from JSSP import FJSData, Solver, solver
+from JSSP.genetic_algorithm import GeneticAlgorithmAgent
+from JSSP.solution import Solution
 
 instance = Path(__file__).parents[2] / 'data/fjs_data/Brandimarte/Brandimarte_Mk01.fjs'
 
@@ -84,6 +90,36 @@ def test_bar_follows_the_clock(bars, clock):
     assert bar.dirty is False
 
 
+def drawn_lengths(bar):
+    return [line.count('#') for line in bar.fd.getvalue().splitlines()]
+
+
+def test_every_step_is_drawn(bars, clock):
+    # What the bar was told does not say what it shows, because progressbar2 can leave out updates.
+    with solver._progress_bar(1) as update:
+        for _ in range(8):
+            clock[0] += 0.125
+            update()
+
+    empty, *steps, full = drawn_lengths(bars[0])
+    assert empty == 0
+    assert len(steps) == 8
+    assert steps == sorted(set(steps)), 'the bar has to grow with every step'
+    assert steps[-1] == full
+
+
+@pytest.mark.parametrize(
+    'seconds', [np.int64(2), np.float32(2), np.float64(2)], ids=lambda seconds: type(seconds).__name__
+)
+def test_runtime_from_numpy(bars, clock, seconds):
+    with solver._progress_bar(seconds) as update:
+        clock[0] += 1
+        update()
+
+    empty, half, full = drawn_lengths(bars[0])
+    assert empty < half < full
+
+
 def test_bar_fills_up(bars):
     with solver._progress_bar(8):
         pass
@@ -106,9 +142,6 @@ def assert_bar_was_shown(bars, seconds):
     assert [bar.max_value for bar in bars] == [seconds]
     assert bars[0].dirty is False
     assert bars[0].value == seconds
-    if seconds:
-        # drawn at least once between the empty and the full bar
-        assert len(bars[0].values) > 2
 
 
 @pytest.mark.parametrize(
@@ -131,6 +164,79 @@ def test_tabu_search_time(bars, runtime, seconds):
 
     assert solution is not None
     assert_bar_was_shown(bars, seconds)
+
+
+def test_genetic_algorithm_moves_the_bar(bars, clock, monkeypatch):
+    def start(self, callback=None):
+        clock[0] += 900
+        callback()
+        assert bars[0].value == 900
+        return self.initial_population[0]
+
+    monkeypatch.setattr(solver.genetic_algorithm.GeneticAlgorithmAgent, 'start', start)
+    Solver(FJSData(instance)).genetic_algorithm_time(3600, population_size=20, progress_bar=True)
+
+    assert bars[0].value == 3600
+
+
+def test_genetic_algorithm_calls_back_for_every_pair():
+    factory = Solver(FJSData(instance)).solution_factory
+    calls = []
+
+    # one generation, which takes pairs out of the population until only selection_size solutions are left
+    agent = GeneticAlgorithmAgent(1, [factory.get_solution() for _ in range(20)], selection_size=2)
+    agent.start(callback=lambda: calls.append(None))
+
+    assert len(calls) == 9
+
+
+class WaitsForFile(Solution):
+    """
+    Initial solution that keeps its worker from searching until a file exists.
+    """
+
+    path = None
+
+    @property
+    def data(self):
+        if multiprocessing.parent_process() is not None and self.path is not None:
+            # gives up after a while, so that a bar that does not move is a failed test and not a test that hangs
+            stop_time = time.monotonic() + 30
+            while not self.path.exists() and time.monotonic() < stop_time:
+                time.sleep(0.01)
+            self.path = None
+        return self._data
+
+    @data.setter
+    def data(self, data):
+        self._data = data
+
+    def __getstate__(self):
+        return {**super().__getstate__(), 'path': self.path}
+
+    def __setstate__(self, state):
+        super().__setstate__(state)
+        self.path = state['path']
+
+
+def test_tabu_search_moves_the_bar(bars, monkeypatch, tmp_path):
+    ticks = itertools.count(step=0.125)
+    path = tmp_path / 'the bar has moved'
+
+    def tick():
+        now = next(ticks)
+        if now == 0.375:
+            path.touch()
+        return now
+
+    monkeypatch.setattr(solver, 'monotonic', tick)
+    search = Solver(FJSData(instance))
+    initial_solution = WaitsForFile(search.data, search.solution_factory.get_solution().operation_2d_array)
+    initial_solution.path = path
+    search.tabu_search_time(1, num_processes=1, initial_solutions=[initial_solution], progress_bar=True)
+
+    # one step for every look at the worker
+    assert bars[0].values[:4] == [0, 0.125, 0.25, 0.375]
 
 
 def test_failing_search_ends_its_bar(bars, monkeypatch):
