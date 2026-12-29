@@ -9,18 +9,6 @@ Finished items are removed. The numbers of the others stay the same, because ite
 
 ## 1. Bugs
 
-### 1.1 Working-hours schedules ignore the working hours
-`Solution.get_operation_list_for_machine(..., continuous=False)` is meant to keep operations between
-`start_time` and `end_time` and move to the next day otherwise. It calls `datetime.replace(...)` and throws the
-result away, so the reset to the start of the next day never happens.
-- Evidence: for a random solution of `data/setup_times_example` with an 08:00 to 20:00 day, 125 of 222 operations started
-  or ended outside those hours.
-- Affects `create_schedule_xlsx_file`, `create_gantt_chart_html_file` and `iplot_gantt_chart` whenever
-  `continuous=False`, which is their default.
-- Decide first what should happen to an operation longer than one working day, and write that down in the docstring.
-- Done when: a test asserts that no operation starts or ends outside the working hours (for operations that fit
-  in a day), and it fails on the current code.
-
 ### 1.2 `Data.convert_fjs_to_csv` loses processing times
 The converter writes one `Pieces` value per task (the time on the first listed machine) and gives every machine
 speed 1, so every machine ends up with the same processing time for a task.

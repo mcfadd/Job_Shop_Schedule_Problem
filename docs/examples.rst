@@ -66,7 +66,9 @@ Lastly, an excel file of the production schedule (i.e. solution) is created in t
 
 **Output**
 
-`Schedule.xlsx <_static/Schedule.xlsx>`_ (a schedule that was produced this way in 2020)
+`Schedule.xlsx <_static/Schedule.xlsx>`_ (a schedule that was made with this script)
+
+The operations are within the default working hours, 08:00 to 20:00. See :doc:`getting_started` for how to change them.
 
 Alternatively you can run either the genetic algorithm or parallel tabu search for a certain number of iterations instead of time - just use ``solver.tabu_search_iter()`` and/or ``solver.genetic_algorithm_iter()``.
 
@@ -82,6 +84,9 @@ The example below demonstrates how to create a gantt chart given a Solution, suc
 
     # alternatively you can plot a gantt chart in an ipython notebook
     solution.iplot_gantt_chart(continuous=True)
+
+With ``continuous=True`` work goes on around the clock. Without it the chart is made for a working day from ``start_time`` to ``end_time``
+(08:00 to 20:00 by default), like the excel file.
 
 **Output**
 
