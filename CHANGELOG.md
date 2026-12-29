@@ -109,6 +109,7 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
 - `tabu_list_size`, `neighborhood_size`, `reset_threshold`, `num_solutions_per_process` and `num_solutions_to_find`
   raise a `ValueError` if they are too small or not whole numbers, and so do a `probability_change_machine` outside
   [0, 1] and an initial solution that does not have every operation exactly once.
+- `SpreadsheetData` raises a `ValueError` for setup times below -1. They used to mean the same as -1, not allowed.
 
 ### Deprecated
 
@@ -169,6 +170,7 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   workers.
 - Tabu search never returned for an instance in which no operation can move, such as a single operation or a single
   job on fixed machines.
+- A `.fjs` file that starts with a byte order mark, which some editors on Windows write, was refused.
 
 ## 2.2.0 (2026-12-28)
 
