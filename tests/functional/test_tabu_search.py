@@ -1,247 +1,87 @@
-import unittest
+import pytest
 
 from JSSP.solver import Solver
-from tests.util import csv_data, rm_tree, tmp_dir
+
+parameters = {
+    'tabu_list_size': 50,
+    'neighborhood_size': 200,
+    'neighborhood_wait': 0.1,
+    'probability_change_machine': 0.8,
+}
 
 
-class TestTS(unittest.TestCase):
-    def setUp(self) -> None:
-        if not tmp_dir.exists():
-            tmp_dir.mkdir()
+def _assert_searched(solver, limit_name, limit, num_processes, num_solutions_per_process, benchmark):
+    assert solver.solution is not None
+    assert solver.ts_agent_list is not None
 
-    def tearDown(self) -> None:
-        rm_tree(tmp_dir)
-
-    def test_ts_time(self):
-        runtime = 5  # seconds
-        num_solutions_per_process = 1
-        num_processes = 2
-        tabu_list_size = 50
-        neighborhood_size = 200
-        neighborhood_wait = 0.1
-        probability_change_machine = 0.8
-
-        solver = Solver(csv_data)
-        solver.tabu_search_time(
-            runtime,
-            num_solutions_per_process=num_solutions_per_process,
-            num_processes=num_processes,
-            tabu_list_size=tabu_list_size,
-            neighborhood_size=neighborhood_size,
-            neighborhood_wait=neighborhood_wait,
-            probability_change_machine=probability_change_machine,
-        )
-
-        self.assertIsNotNone(solver.solution)
-        self.assertIsNotNone(solver.ts_agent_list)
-
-        # test parameters were set
-        self.assertEqual(len(solver.ts_agent_list), num_processes)
-        for ts_agent in solver.ts_agent_list:
-            self.assertEqual(runtime, ts_agent.runtime)
-            self.assertTrue(ts_agent.time_condition)
-            self.assertFalse(ts_agent.benchmark)
-            self.assertEqual(num_solutions_per_process, ts_agent.num_solutions_to_find)
-            self.assertEqual(tabu_list_size, ts_agent.tabu_list_size)
-            self.assertEqual(neighborhood_size, ts_agent.neighborhood_size)
-            self.assertEqual(neighborhood_wait, ts_agent.neighborhood_wait)
-            self.assertEqual(probability_change_machine, ts_agent.probability_change_machine)
-
-        # output results
-        output_file = tmp_dir / 'ts_test_schedule.xlsx'
-        solver.solution.create_schedule_xlsx_file(output_file)
-        self.assertTrue(output_file.exists(), 'ts_test_schedule.xlsx was not produced')
-
-    def test_ts_time_benchmark(self):
-        runtime = 5  # seconds
-        num_solutions_per_process = 1
-        num_processes = 2
-        tabu_list_size = 50
-        neighborhood_size = 200
-        neighborhood_wait = 0.1
-        probability_change_machine = 0.8
-
-        solver = Solver(csv_data)
-        solver.tabu_search_time(
-            runtime,
-            num_solutions_per_process=num_solutions_per_process,
-            num_processes=num_processes,
-            tabu_list_size=tabu_list_size,
-            neighborhood_size=neighborhood_size,
-            neighborhood_wait=neighborhood_wait,
-            probability_change_machine=probability_change_machine,
-            benchmark=True,
-        )
-
-        self.assertIsNotNone(solver.solution)
-        self.assertIsNotNone(solver.ts_agent_list)
-
-        # test parameters were set
-        self.assertEqual(len(solver.ts_agent_list), num_processes)
-        for ts_agent in solver.ts_agent_list:
-            self.assertEqual(runtime, ts_agent.runtime)
-            self.assertTrue(ts_agent.time_condition)
-            self.assertTrue(ts_agent.benchmark)
-            self.assertEqual(num_solutions_per_process, ts_agent.num_solutions_to_find)
-            self.assertEqual(tabu_list_size, ts_agent.tabu_list_size)
-            self.assertEqual(neighborhood_size, ts_agent.neighborhood_size)
-            self.assertEqual(neighborhood_wait, ts_agent.neighborhood_wait)
-            self.assertEqual(probability_change_machine, ts_agent.probability_change_machine)
-
-            # test benchmark results were produced
-            self.assertNotEqual(0, ts_agent.benchmark_iterations)
-            self.assertNotEqual(0, len(ts_agent.neighborhood_size_v_iter))
-            self.assertNotEqual(0, len(ts_agent.seed_solution_makespan_v_iter))
-            self.assertNotEqual(0, len(ts_agent.tabu_size_v_iter))
-            self.assertNotEqual((0, 0), ts_agent.min_makespan_coordinates)
-
-        # output results
-        output_file = tmp_dir / 'ts_test_benchmark'
-        solver.output_benchmark_results(output_file, auto_open=False)
-        self.assertTrue(output_file.exists(), 'TS benchmark results were not produced')
-
-    def test_ts_iter(self):
-        try:
-            iterations = 50
-            num_solutions_per_process = 1
-            num_processes = 2
-            tabu_list_size = 50
-            neighborhood_size = 200
-            neighborhood_wait = 0.1
-            probability_change_machine = 0.8
-
-            solver = Solver(csv_data)
-            solver.tabu_search_iter(
-                iterations,
-                num_solutions_per_process=num_solutions_per_process,
-                num_processes=num_processes,
-                tabu_list_size=tabu_list_size,
-                neighborhood_size=neighborhood_size,
-                neighborhood_wait=neighborhood_wait,
-                probability_change_machine=probability_change_machine,
-            )
-        except Exception as e:
-            self.fail('Unexpected exception raised:' + str(e))
-
-        self.assertIsNotNone(solver.solution)
-        self.assertIsNotNone(solver.ts_agent_list)
-
-        # test parameters were set
-        self.assertEqual(len(solver.ts_agent_list), num_processes)
-        for ts_agent in solver.ts_agent_list:
-            self.assertEqual(iterations, ts_agent.iterations)
-            self.assertFalse(ts_agent.time_condition)
-            self.assertFalse(ts_agent.benchmark)
-            self.assertEqual(num_solutions_per_process, ts_agent.num_solutions_to_find)
-            self.assertEqual(tabu_list_size, ts_agent.tabu_list_size)
-            self.assertEqual(neighborhood_size, ts_agent.neighborhood_size)
-            self.assertEqual(neighborhood_wait, ts_agent.neighborhood_wait)
-            self.assertEqual(probability_change_machine, ts_agent.probability_change_machine)
-
-        # output results
-        output_file = tmp_dir / 'ts_test_schedule.xlsx'
-        solver.solution.create_schedule_xlsx_file(output_file)
-        self.assertTrue(output_file.exists(), 'ts_test_schedule.xlsx was not produced')
-
-    def test_ts_iter_benchmark(self):
-        try:
-            iterations = 50
-            num_solutions_per_process = 1
-            num_processes = 2
-            tabu_list_size = 50
-            neighborhood_size = 200
-            neighborhood_wait = 0.1
-            probability_change_machine = 0.8
-
-            solver = Solver(csv_data)
-            solver.tabu_search_iter(
-                iterations,
-                num_solutions_per_process=num_solutions_per_process,
-                num_processes=num_processes,
-                tabu_list_size=tabu_list_size,
-                neighborhood_size=neighborhood_size,
-                neighborhood_wait=neighborhood_wait,
-                probability_change_machine=probability_change_machine,
-                benchmark=True,
-            )
-        except Exception as e:
-            self.fail('Unexpected exception raised:' + str(e))
-
-        self.assertIsNotNone(solver.solution)
-        self.assertIsNotNone(solver.ts_agent_list)
-
-        # test parameters were set
-        self.assertEqual(len(solver.ts_agent_list), num_processes)
-        for ts_agent in solver.ts_agent_list:
-            self.assertEqual(iterations, ts_agent.iterations)
-            self.assertFalse(ts_agent.time_condition)
-            self.assertTrue(ts_agent.benchmark)
-            self.assertEqual(num_solutions_per_process, ts_agent.num_solutions_to_find)
-            self.assertEqual(tabu_list_size, ts_agent.tabu_list_size)
-            self.assertEqual(neighborhood_size, ts_agent.neighborhood_size)
-            self.assertEqual(neighborhood_wait, ts_agent.neighborhood_wait)
-            self.assertEqual(probability_change_machine, ts_agent.probability_change_machine)
-
-            # test benchmark results were produced
-            self.assertNotEqual(0, ts_agent.benchmark_iterations)
-            self.assertNotEqual(0, len(ts_agent.neighborhood_size_v_iter))
-            self.assertNotEqual(0, len(ts_agent.seed_solution_makespan_v_iter))
-            self.assertNotEqual(0, len(ts_agent.tabu_size_v_iter))
-            self.assertNotEqual((0, 0), ts_agent.min_makespan_coordinates)
-
-        # output results
-        output_file = tmp_dir / 'ts_test_benchmark'
-        solver.output_benchmark_results(output_file, auto_open=False)
-        self.assertTrue(output_file.exists(), 'TS benchmark results were not produced')
-
-    def test_ts_multiple_solutions_per_process(self):
-        iterations = 10
-        tabu_list_size = 50
-        neighborhood_size = 200
-        neighborhood_wait = 0.1
-        probability_change_machine = 0.8
-
-        num_processes_list = [1, 2, 3, 4]
-        num_solutions_per_process_list = [1, 2, 3, 4, 5]
-
-        for num_processes in num_processes_list:
-            for num_solutions_per_process in num_solutions_per_process_list:
-                solver = Solver(csv_data)
-                solver.tabu_search_iter(
-                    iterations,
-                    num_solutions_per_process=num_solutions_per_process,
-                    num_processes=num_processes,
-                    tabu_list_size=tabu_list_size,
-                    neighborhood_size=neighborhood_size,
-                    neighborhood_wait=neighborhood_wait,
-                    probability_change_machine=probability_change_machine,
-                )
-
-                self.assertIsNotNone(solver.solution)
-                self.assertIsNotNone(solver.ts_agent_list)
-
-                # test parameters were set
-                self.assertEqual(len(solver.ts_agent_list), num_processes)
-                for ts_agent in solver.ts_agent_list:
-                    self.assertEqual(iterations, ts_agent.iterations)
-                    self.assertFalse(ts_agent.time_condition)
-                    self.assertFalse(ts_agent.benchmark)
-                    self.assertEqual(num_solutions_per_process, ts_agent.num_solutions_to_find)
-                    self.assertEqual(tabu_list_size, ts_agent.tabu_list_size)
-                    self.assertEqual(neighborhood_size, ts_agent.neighborhood_size)
-                    self.assertEqual(neighborhood_wait, ts_agent.neighborhood_wait)
-                    self.assertEqual(probability_change_machine, ts_agent.probability_change_machine)
-
-                all_solutions = []
-                for ts_agent in solver.ts_agent_list:
-                    all_solutions += ts_agent.all_solutions
-
-                self.assertEqual(
-                    len(all_solutions),
-                    num_processes * num_solutions_per_process,
-                    f'Parallel TS should have produced {num_processes * num_solutions_per_process} solutions',
-                )
+    # test parameters were set
+    assert len(solver.ts_agent_list) == num_processes
+    for ts_agent in solver.ts_agent_list:
+        assert getattr(ts_agent, limit_name) == limit
+        assert ts_agent.time_condition == (limit_name == 'runtime')
+        assert ts_agent.benchmark == benchmark
+        assert ts_agent.num_solutions_to_find == num_solutions_per_process
+        for name, value in parameters.items():
+            assert getattr(ts_agent, name) == value, name
 
 
-if __name__ == '__main__':
-    unittest.main()
+# runtime is in seconds
+limits = pytest.mark.parametrize('limit_name, limit', [('runtime', 5), ('iterations', 50)])
+
+
+def _search(solver, limit_name, limit, **kwargs):
+    search = solver.tabu_search_time if limit_name == 'runtime' else solver.tabu_search_iter
+    search(limit, num_solutions_per_process=1, num_processes=2, **parameters, **kwargs)
+
+
+@limits
+def test_ts(csv_data, tmp_path, limit_name, limit):
+    solver = Solver(csv_data)
+    _search(solver, limit_name, limit)
+
+    _assert_searched(solver, limit_name, limit, num_processes=2, num_solutions_per_process=1, benchmark=False)
+
+    # output results
+    output_file = tmp_path / 'ts_test_schedule.xlsx'
+    solver.solution.create_schedule_xlsx_file(output_file)
+    assert output_file.exists()
+
+
+@limits
+def test_ts_benchmark(csv_data, tmp_path, limit_name, limit):
+    solver = Solver(csv_data)
+    _search(solver, limit_name, limit, benchmark=True)
+
+    _assert_searched(solver, limit_name, limit, num_processes=2, num_solutions_per_process=1, benchmark=True)
+
+    # test benchmark results were produced
+    for ts_agent in solver.ts_agent_list:
+        assert ts_agent.benchmark_iterations != 0
+        assert len(ts_agent.neighborhood_size_v_iter) != 0
+        assert len(ts_agent.seed_solution_makespan_v_iter) != 0
+        assert len(ts_agent.tabu_size_v_iter) != 0
+        assert ts_agent.min_makespan_coordinates != (0, 0)
+
+    # output results
+    output_dir = tmp_path / 'ts_test_benchmark'
+    solver.output_benchmark_results(output_dir, auto_open=False)
+    assert output_dir.exists()
+
+
+@pytest.mark.parametrize('num_processes', [1, 2, 3, 4])
+@pytest.mark.parametrize('num_solutions_per_process', [1, 2, 3, 4, 5])
+def test_ts_multiple_solutions_per_process(csv_data, num_processes, num_solutions_per_process):
+    iterations = 10
+
+    solver = Solver(csv_data)
+    solver.tabu_search_iter(
+        iterations, num_solutions_per_process=num_solutions_per_process, num_processes=num_processes, **parameters
+    )
+
+    _assert_searched(solver, 'iterations', iterations, num_processes, num_solutions_per_process, benchmark=False)
+
+    all_solutions = []
+    for ts_agent in solver.ts_agent_list:
+        all_solutions += ts_agent.all_solutions
+
+    assert len(all_solutions) == num_processes * num_solutions_per_process
