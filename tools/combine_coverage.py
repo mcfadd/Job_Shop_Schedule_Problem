@@ -9,6 +9,7 @@ Puts the data files that `coverage run` leaves behind together, one per process.
 
 Usage:
     JSSP_LINETRACE=1 pip install -e ".[coverage]"
+    coverage erase    # else the data of a run that was not combined is mixed into this one
     coverage run -m pytest -n 3
     python tools/combine_coverage.py
     coverage report

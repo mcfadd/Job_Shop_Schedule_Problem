@@ -74,5 +74,7 @@ pytest -n 3
 ```
 
 To see which lines the tests miss, build the extensions with line tracing (`JSSP_LINETRACE=1 pip install -e ".[coverage]"`),
-run `coverage run -m pytest -n 3`, `python tools/combine_coverage.py` and `coverage html`, and then `pip install -e .`
-to get the fast extensions back.
+run `coverage erase`, `coverage run -m pytest -n 3`, `python tools/combine_coverage.py` and `coverage html`, and then
+`pip install -e .` to get the fast extensions back. `coverage erase` deletes the data of a run that failed or was stopped,
+which would otherwise be mixed into the next one. In PowerShell set the variable with `$env:JSSP_LINETRACE = '1'`, and
+remove it with `Remove-Item Env:JSSP_LINETRACE` before the last step.
