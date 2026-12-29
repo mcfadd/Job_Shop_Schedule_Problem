@@ -86,6 +86,9 @@ Notable changes to JSSP. Versions follow [Semantic Versioning](https://semver.or
   every operation.
 - `SolutionFactory` respects every setup time of -1, also between tasks of different jobs, instead of raising
   `InfeasibleSolutionException` for a solution it built itself.
+- `genetic_algorithm_time` and `genetic_algorithm_iter` no longer run forever if two parents have no child that
+  differs from both, e.g. on an instance with only two solutions. The search for a child ends after 100 crossovers or
+  when the time is up.
 
 ## 2.2.0 (2026-12-28)
 
