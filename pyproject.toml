@@ -61,6 +61,9 @@ notebooks = ["ipykernel>=6", "nbclient>=0.10"]
 # pinned exactly so that a new ruff release cannot turn CI red on its own
 lint = ["ruff==0.17.8"]
 
+[project.scripts]
+jssp = "JSSP._cli:main"
+
 [project.urls]
 Homepage = "https://github.com/mcfadd/Job_Shop_Schedule_Problem"
 Issues = "https://github.com/mcfadd/Job_Shop_Schedule_Problem/issues"

@@ -32,6 +32,7 @@ How to Use
 ----------
 
 After installation, JSSP can be imported as a normal python module.
+To solve an instance without writing Python use the command ``jssp``, see :doc:`command_line`.
 
 **Important Note** |br|
 Job-tasks in jobTasks.csv and sequenceDependencyMatrix.csv need to be in ascending order according to (job_id, task_id),

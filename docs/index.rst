@@ -5,6 +5,7 @@
    problem_description
    input_data
    getting_started
+   command_line
    examples
    api
 
@@ -29,6 +30,7 @@ Features
 3. Plot tabu search and/or genetic algorithm optimization using `plotly <https://plotly.com/python/>`_.
 4. Create gantt charts using `plotly <https://plotly.com/python/>`_, as html files or as figures that you can restyle and export.
 5. Create production schedule excel file.
+6. Solve an instance with one command, see :doc:`command_line`.
 
 Indices and Tables
 ==================
