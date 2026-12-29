@@ -131,3 +131,21 @@ def test_links_work_after_the_folder_was_moved(benchmark_solver, tmp_path):
     )
     for link in links:
         assert (moved / link.path).is_file()
+
+
+@pytest.mark.parametrize('with_benchmark', LINKS)
+def test_report_leaves_out_an_algorithm_without_benchmark_data(
+    benchmark_solver, csv_data_solution_factory, tmp_path, with_benchmark
+):
+    if with_benchmark == 'Tabu Search':
+        benchmark_solver.genetic_algorithm_iter(1, population_size=10)
+    else:
+        ts_agent = TabuSearchAgent(1, False, csv_data_solution_factory.get_solution(), neighborhood_size=5)
+        ts_agent.start()
+        benchmark_solver.ts_agent_list = [ts_agent]
+
+    benchmark_solver.output_benchmark_results(tmp_path, auto_open=False)
+
+    index = Index(tmp_path / 'index.html')
+    assert [line for line in index.lines if line in LINKS] == [with_benchmark]
+    assert sorted(link.removeprefix('./') for link in index.links) == LINKS[with_benchmark]
