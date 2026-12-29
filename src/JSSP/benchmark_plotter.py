@@ -397,7 +397,8 @@ def _make_pale_and_strong_traces(points_per_search, strong_shape='linear'):
     pale_traces, strong_traces = [], []
     for i, ((x, y), (strong_x, strong_y)) in enumerate(points_per_search):
         name = f'TS trace {i}'
-        shared = dict(mode='lines', name=name, legendgroup=name)
+        # no line goes through a single point, so a search of one iteration needs markers to be visible
+        shared = dict(mode='lines' if len(x) > 1 else 'lines+markers', name=name, legendgroup=name)
         pale_traces.append(
             go.Scatter(x=x, y=y, line=dict(width=1, color=colors[i]), opacity=0.35, showlegend=False, **shared)
         )

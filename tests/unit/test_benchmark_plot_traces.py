@@ -164,6 +164,18 @@ def test_line_of_the_best_makespan_if_the_search_found_nothing_better():
     assert (best.x[0], best.y[0]) == (0, 6)
 
 
+def test_search_of_one_iteration_can_be_seen():
+    makespans, _, evaluations, _, tabu_moves, _ = _make_ts_traces([make_agent([9]), make_agent([9, 8])])
+
+    for traces in (makespans, evaluations, tabu_moves):
+        pale, lines, _ = split(traces, 2)
+        for one_point, two_points in (pale, lines):
+            assert len(one_point.x) == 1
+            # a line needs two points
+            assert one_point.mode == 'lines+markers'
+            assert two_points.mode == 'lines'
+
+
 @pytest.mark.parametrize('length', [0, 1, MAX_POINTS_PER_MEAN, MAX_POINTS_PER_MEAN + 1, 1234])
 def test_means(length):
     series = [index % 7 for index in range(length)]
