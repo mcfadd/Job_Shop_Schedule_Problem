@@ -301,6 +301,8 @@ class Solver:
         # the search and the position of the process, not on how many processes there are or which finishes first.
         initial_solutions = [] if initial_solutions is None else initial_solutions[:]
         number_of_agents = cast(int, max(num_processes, len(initial_solutions)))
+        if number_of_agents < 1:
+            raise ValueError(f'num_processes must be at least 1, not {num_processes}')
         initial_solution_seed, search_seed = seed_sequence.spawn(2)
         initial_solution_seeds = initial_solution_seed.spawn(number_of_agents)
         initial_solutions += [
@@ -394,7 +396,7 @@ class Solver:
         :returns: best solution found
 
         :raise: InfeasibleSolutionException if no random solution was found, see SolutionFactory
-        :raise: ValueError if selection_size is less than 2
+        :raise: ValueError if a parameter of the search is out of range
         """
         runtime_seconds: AnyFloat
         if isinstance(runtime, datetime.timedelta):
@@ -452,7 +454,7 @@ class Solver:
         :returns: best solution found
 
         :raise: InfeasibleSolutionException if no random solution was found, see SolutionFactory
-        :raise: ValueError if selection_size is less than 2
+        :raise: ValueError if a parameter of the search is out of range
         """
         return self._genetic_algorithm(
             iterations,
@@ -509,7 +511,7 @@ class Solver:
         :returns: best solution found
 
         :raise: InfeasibleSolutionException if no random solution was found, see SolutionFactory
-        :raise: ValueError if selection_size is less than 2
+        :raise: ValueError if a parameter of the search is out of range
         """
         seed_sequence = get_seed_sequence(seed)
         self.seed = get_seed_to_repeat(seed_sequence)
@@ -517,6 +519,8 @@ class Solver:
 
         population_factory = SolutionFactory(self.data, seed=population_seed)
         population = [] if population is None else population[:]
+        if max(len(population), population_size) < 1:
+            raise ValueError(f'population_size must be at least 1, not {population_size}')
         # no difference of the two sizes, because an unsigned integer of numpy cannot be negative
         population += [
             population_factory.get_solution() for _ in range(len(population), max(len(population), population_size))

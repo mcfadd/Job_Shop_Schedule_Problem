@@ -9,6 +9,7 @@ import numpy as np
 from .._rng import Rng
 from .._types import AnyFloat, AnyInt, DeprecatedFloat, FloatArray, IntcArray, Seed
 from ..solution import Solution
+from ..util import check_stopping_condition
 from ._critical_path import CriticalPathSearch
 
 # A search that is bounded by time makes this many seconds worth of iterations between two looks at the clock.
@@ -153,6 +154,7 @@ class TabuSearchAgent:
         See help(TabuSearchAgent)
         """
         _warn_neighborhood_wait(neighborhood_wait, stacklevel=2)
+        check_stopping_condition(stopping_condition, time_condition)
         _check_parameters(
             num_solutions_to_find, tabu_list_size, neighborhood_size, probability_change_machine, reset_threshold
         )

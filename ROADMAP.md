@@ -56,6 +56,7 @@ of instance or budget, or if it says something that they cannot.
   every selection makes a list of all makespans.
 - `Solver.output_benchmark_results` has no start date. The schedules in a report start on the current day, so a report of a
   search with a seed is not the same on another day.
+- Start and end in the Excel schedule are text, so Excel cannot calculate with them.
 - Done when: each is fixed with a test, or deleted here with a reason. These can be separate pull requests.
 
 ## 6. Project

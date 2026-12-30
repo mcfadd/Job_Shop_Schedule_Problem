@@ -300,12 +300,15 @@ def make_empty_csv_folder(folder):
         (lambda folder: folder / 'missing.fjs', '{instance}: No such file or directory'),
         (lambda folder: folder, os.path.join('{instance}', 'machineRunSpeed.csv: No such file or directory')),
         (lambda folder: write(folder / 'a.fjs', '1 1\n1 1 1 x'), "{instance}, line 2: found 'x', expected an integer"),
-        # the messages of numpy and pandas do not name a file
+        # the messages of numpy do not name a file
         (
             lambda folder: write(folder / 'a.fjs', f'1 1\n1 1 1 {10**400}'),
             '{instance}: int too ',
         ),
-        (make_empty_csv_folder, '{instance}: No columns to parse from file'),
+        (
+            make_empty_csv_folder,
+            os.path.join('{instance}', 'machineRunSpeed.csv cannot be read: No columns to parse from'),
+        ),
         (lambda folder: make_empty_csv_folder(folder) / 'jobTasks.csv', '{instance} is only one table of an instance'),
     ],
     ids=[

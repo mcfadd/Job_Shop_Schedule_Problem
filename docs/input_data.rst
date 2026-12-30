@@ -2,6 +2,8 @@ Input Data
 ==========
 
 The input data for partial flexible job shop schedule problem instances with sequence dependent setup times is encoded in three csv files.
+``SpreadsheetData`` also takes ``.xlsx`` files, for which ``openpyxl`` has to be installed, and pandas DataFrames with the same columns.
+Pass ``None`` in place of the setup times if there are none. The command ``jssp`` reads csv files only.
 The input data for flexible job shop schedule problem instances is encoded in a ``.fjs`` file.
 
 To see the full example files, view them on `GitHub <https://github.com/mcfadd/Job_Shop_Schedule_Problem/tree/master/data>`_.
@@ -45,7 +47,6 @@ Job Task Sequence Usable_Machines Pieces
 2   0    0        [0 3 4]         19368
 2   1    1        [1 4 5 6]       20875
 2   2    1        [1 2 4 6]       12997
-2   3    1        [2 3 4 6]       6134
 === ==== ======== =============== ======
 
 The processing time of a task on a machine is its pieces divided by the machine's run speed. |br|

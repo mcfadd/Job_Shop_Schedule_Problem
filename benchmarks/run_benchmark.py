@@ -50,8 +50,7 @@ TABU_SEARCH_PARAMETERS = {
 GENETIC_ALGORITHM_PARAMETERS = {
     'iterations': 1000,
     'population_size': 200,
-    'selection_method_enum': 'TOURNAMENT',
-    'selection_size': 5,
+    'selection_method_enum': 'RANDOM',
     'mutation_probability': 0.8,
 }
 

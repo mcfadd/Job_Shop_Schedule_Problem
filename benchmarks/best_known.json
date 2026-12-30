@@ -1,28 +1,24 @@
 {
   "description": "Reference makespan bounds for the Brandimarte (1993) flexible job shop instances Mk01-Mk10.",
   "source": {
-    "name": "SchedulingLab/fjsp-instances, instances.json",
-    "url": "https://github.com/SchedulingLab/fjsp-instances/blob/ac4c3402312bfbeafcf4472d78be567d4e6b46ab/instances.json",
-    "commit": "ac4c3402312bfbeafcf4472d78be567d4e6b46ab",
-    "retrieved": "2026-12-28",
-    "license": "MIT",
-    "bounds_taken_from": [
-      "D. Behnke and M. J. Geiger. Test instances for the flexible job shop scheduling problem with work centers. Research report, Helmut-Schmidt-Universitaet Hamburg, 2012.",
-      "A. Schutt, T. Feydy and P. J. Stuckey. Scheduling Optional Tasks with Explanation. CP 2013, LNCS 8124, pp. 628-644."
-    ],
-    "caveat": "The source repository warns that its data may not be accurate and that the original papers are authoritative. More recent papers may report better upper bounds for the instances that are not solved to optimality."
+    "name": "FJSPLib of ScheduleOpt/benchmarks, bks.json",
+    "url": "https://github.com/ScheduleOpt/benchmarks/blob/2adefbc20149698a0f2bb2699ca84ec96f5ee6cd/flexible-jobshop/solutions/bks.json",
+    "commit": "2adefbc20149698a0f2bb2699ca84ec96f5ee6cd",
+    "retrieved": "2026-12-29",
+    "license": "CC BY-SA 4.0",
+    "caveat": "The source has no certificates for the lower bounds: they rest on the solvers that found them. A lower bound of 192 for Mk10, which would make 192 the optimum, was under review there on 2026-12-29."
   },
-  "notes": "lower_bound == upper_bound means the source records the value as a proven optimum. The operations of all ten instance files in data/fjs_data/Brandimarte were compared with the source's copies and are identical; Mk06 only differs in the machine count declared in its header line (15 here, 10 in the source), which cannot change a makespan.",
+  "notes": "lower_bound == upper_bound means that the source lists the instance as closed, i.e. the makespan as optimal. The operations of all ten instance files in data/fjs_data/Brandimarte were compared with the source's copies and are identical. The makespan 192 of Mk10 was found in December 2026 (https://github.com/ScheduleOpt/benchmarks/issues/32). verify_schedule of run_benchmark.py confirms the published schedule on the instance file of this repository. JSSP 2.2.0 and older used the values of SchedulingLab/fjsp-instances, which were older for Mk02, Mk05, Mk06, Mk07 and Mk10.",
   "instances": {
     "Mk01": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk01.fjs", "lower_bound": 40, "upper_bound": 40},
-    "Mk02": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk02.fjs", "lower_bound": 24, "upper_bound": 26},
+    "Mk02": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk02.fjs", "lower_bound": 26, "upper_bound": 26},
     "Mk03": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk03.fjs", "lower_bound": 204, "upper_bound": 204},
     "Mk04": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk04.fjs", "lower_bound": 60, "upper_bound": 60},
-    "Mk05": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk05.fjs", "lower_bound": 168, "upper_bound": 172},
-    "Mk06": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk06.fjs", "lower_bound": 33, "upper_bound": 58},
-    "Mk07": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk07.fjs", "lower_bound": 133, "upper_bound": 139},
+    "Mk05": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk05.fjs", "lower_bound": 172, "upper_bound": 172},
+    "Mk06": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk06.fjs", "lower_bound": 57, "upper_bound": 57},
+    "Mk07": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk07.fjs", "lower_bound": 139, "upper_bound": 139},
     "Mk08": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk08.fjs", "lower_bound": 523, "upper_bound": 523},
     "Mk09": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk09.fjs", "lower_bound": 307, "upper_bound": 307},
-    "Mk10": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk10.fjs", "lower_bound": 175, "upper_bound": 197}
+    "Mk10": {"file": "data/fjs_data/Brandimarte/Brandimarte_Mk10.fjs", "lower_bound": 189, "upper_bound": 192}
   }
 }

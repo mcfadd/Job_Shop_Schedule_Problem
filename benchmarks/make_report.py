@@ -87,6 +87,13 @@ def table_markdown(results):
     return '\n'.join(lines)
 
 
+def seconds_text(seconds):
+    shortest, longest = f'{min(seconds):.0f}', f'{max(seconds):.0f}'
+    if shortest == longest:
+        return f'about {shortest} s per run'
+    return f'{shortest}–{longest} s per run, depending on the instance'
+
+
 def run_details(results):
     environment = results['environment']
     ts = results['parameters']['tabu_search']
@@ -95,26 +102,30 @@ def run_details(results):
         algorithm: [entry['algorithms'][algorithm]['median_seconds'] for entry in results['instances'].values()]
         for algorithm in ALGORITHMS
     }
+    selection = f'{ga["selection_method_enum"].lower()} selection'
+    if 'selection_size' in ga:
+        selection += f' of size {ga["selection_size"]}'
+
     return '\n'.join(
         [
             f'- **Best known** is the best makespan recorded in [{results["reference"]["name"]}]({results["reference"]["url"]}); '
-            f'`*` marks a value recorded there as proven optimal. {results["reference"]["caveat"]}',
+            f'`*` marks a value listed there as optimal. {results["reference"]["caveat"]}',
             '- **gap** = (best − best known) / best known. A makespan in **bold** matches the best known value.',
             f'- **best** and **mean** are over {results["runs_per_algorithm"]} independent runs per instance and algorithm.',
             f'- Tabu search: {ts["num_processes"]} parallel searches × {ts["iterations"]} iterations, '
             f'neighborhood size {ts["neighborhood_size"]}, tabu list size {ts["tabu_list_size"]} '
-            f'({min(seconds["tabu_search"]):.0f}–{max(seconds["tabu_search"]):.0f} s per run, depending on the instance).',
+            f'({seconds_text(seconds["tabu_search"])}).',
             f'- Genetic algorithm: population {ga["population_size"]}, {ga["iterations"]} generations, '
-            f'{ga["selection_method_enum"].lower()} selection of size {ga["selection_size"]}, mutation probability {ga["mutation_probability"]} '
-            f'({min(seconds["genetic_algorithm"]):.0f}–{max(seconds["genetic_algorithm"]):.0f} s per run).',
+            f'{selection}, mutation probability {ga["mutation_probability"]} '
+            f'({seconds_text(seconds["genetic_algorithm"])}).',
             f'- Run on {environment["date_utc"]} with JSSP {environment["jssp_version"]} (commit `{environment["git_commit"][:7]}`), '
             f'Python {environment["python"]}, NumPy {environment["numpy"]}, {environment["platform"]}, '
             f'{environment["logical_cpus"]} logical CPUs. Run times are wall clock on a machine that was also doing other work, '
             'so read them as rough.',
             '- Every makespan was re-derived from the stored schedule by a checker that shares no code with JSSP '
             '(`python benchmarks/run_benchmark.py --verify-only`).',
-            '- The algorithms are randomized. The genetic algorithm runs are reproducible from their seeds; the tabu search runs are not, '
-            'because its worker processes seed themselves.',
+            '- The algorithms are randomized. Every run has a seed, which is stored with it, and the same version of JSSP '
+            'repeats the run exactly.',
         ]
     )
 
@@ -140,16 +151,18 @@ def gantt_caption(results):
     entry = results['instances'][GANTT_INSTANCE]
     makespan = entry['algorithms'][GANTT_ALGORITHM]['best_schedule']['makespan']
     if makespan == entry['lower_bound']:
-        quality = ', which is the proven optimum'
+        quality = ', which is optimal'
     elif makespan <= entry['upper_bound']:
         quality = ', which matches the best known value'
     else:
         quality = f' (best known: {entry["upper_bound"]})'
     jobs, machines = declared_size(entry)
+    # the Gantt chart has eight colors
+    colors = 'one color per job' if jobs <= 8 else 'the numbers on a bar are the job and, below it, the task'
     return (
         f'*{ALGORITHMS[GANTT_ALGORITHM]} schedule for the {GANTT_INSTANCE} instance ({jobs} jobs, {machines} machines, '
         f'{entry["operations"]} operations): makespan {makespan}{quality}. '
-        "One row per machine, one color per job. Drawn by JSSP's own Gantt chart function and exported as an image.*"
+        f"One row per machine, {colors}. Drawn by JSSP's own Gantt chart function and exported as an image.*"
     )
 
 

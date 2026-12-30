@@ -45,6 +45,21 @@ def get_seed_to_repeat(seed_sequence: np.random.SeedSequence) -> Seed:
     return get_seed_sequence(seed_sequence)
 
 
+def check_stopping_condition(stopping_condition: AnyFloat, time_condition: bool) -> None:
+    """
+    Checks the runtime or the number of iterations of a search.
+
+    :param stopping_condition: seconds or iterations
+    :param time_condition: if true stopping_condition is a runtime, else a number of iterations
+
+    :raise: ValueError if stopping_condition is negative or nan
+    """
+    # nan is not less than 0 either, and a search that waits for it never ends
+    if not stopping_condition >= 0:
+        name = 'runtime' if time_condition else 'iterations'
+        raise ValueError(f'{name} must be 0 or more, not {stopping_condition}')
+
+
 def get_stop_condition(
     time_condition: bool, runtime: AnyFloat | None, max_iterations: AnyFloat | None
 ) -> Callable[[int], bool]:

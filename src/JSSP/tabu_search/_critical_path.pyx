@@ -142,7 +142,7 @@ cdef class CriticalPathSearch:
         gprev = np.full(g, -1, dtype=np.intc)
         gprev[1:][same_job] = np.arange(g - 1, dtype=np.intc)[same_job]
         gnext = np.full(g, -1, dtype=np.intc)
-        gnext[:-1][same_job] = np.arange(1, g, dtype=np.intc)[same_job]
+        gnext[:g - 1][same_job] = np.arange(1, g, dtype=np.intc)[same_job]
         self.n_groups = g
         self.grp = grp.astype(np.intc)
         self.gprev = gprev
