@@ -52,7 +52,7 @@ Result as JSON
 Key                       Value
 ========================  ==============================================================================================
 ``jssp_version``          version of JSSP
-``instance``              path of the instance as it was given
+``instance``              path of the instance, on Windows with backslashes
 ``algorithm``             ``tabu-search`` or ``genetic-algorithm``
 ``parameters``            ``time`` in seconds or ``iterations``, the other one is null, and the number of ``processes``
 ``seed``                  seed of the search, also if none was given

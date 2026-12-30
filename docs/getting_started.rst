@@ -113,7 +113,8 @@ Every process searches on its own, from a random initial solution, and the best 
 ``neighborhood_wait`` has no effect any more and is deprecated; passing it raises a ``DeprecationWarning``.
 
 The genetic algorithm (``solver.genetic_algorithm_time``, ``solver.genetic_algorithm_iter``) improves a population of
-solutions and is explained in :doc:`how_it_works` too. It starts slowly: run it for 1000 generations or more, which takes a
+solutions and is explained in :doc:`how_it_works` too. It starts slowly: run it for 1000 generations or more (several
+thousand if there are setup times), which takes a
 few seconds. The parameters:
 
 ``selection_method_enum``

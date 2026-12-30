@@ -230,7 +230,7 @@ already, the loser goes on instead, or a new random solution if that is there to
 
 This is called deterministic crowding. If the best two of parents and children went on instead, the solutions would
 become alike much sooner, and the crossover would find little new. The price is a slow start: give the algorithm about
-1000 generations or more.
+1000 generations or more, and several thousand if there are setup times.
 
 Seeds
 -----
