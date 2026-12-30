@@ -7,7 +7,7 @@ from .._rng import Rng
 from .._types import AnyFloat, AnyInt, IntcArray, Seed
 from ..exception import InfeasibleSolutionException
 from ..solution import Solution, SolutionFactory
-from ..util import get_stop_condition
+from ..util import check_stopping_condition, get_stop_condition
 from ._ga_helpers import children_resemble_own_parents, crossover
 
 """
@@ -194,7 +194,8 @@ class GeneticAlgorithmAgent:
     :param seed: seed of the random number generator, None takes entropy from the operating system for every start.
         With the same seed, a search that is bounded by iterations finds the same solutions again.
 
-    :raise: ValueError if selection_size is less than 2
+    :raise: ValueError if stopping_condition is negative, selection_size is less than 2, mutation_probability is not in
+        [0, 1] or the population is empty
     """
 
     def __init__(
@@ -215,6 +216,11 @@ class GeneticAlgorithmAgent:
         """
         if selection_size is None or selection_size <= 1:
             raise ValueError(f'selection_size is {selection_size}, expected an integer greater than 1')
+        if not 0 <= mutation_probability <= 1:
+            raise ValueError(f'mutation_probability must be in range [0, 1], not {mutation_probability}')
+        if len(population) == 0:
+            raise ValueError('population must have at least one solution')
+        check_stopping_condition(stopping_condition, time_condition)
 
         # parameters
         self.runtime: AnyFloat | None = None

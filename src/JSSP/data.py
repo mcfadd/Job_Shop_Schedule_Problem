@@ -5,6 +5,7 @@ from collections.abc import Callable, Iterable, Sequence
 from functools import cached_property
 from pathlib import Path
 from typing import Any, TypeAlias, TypeVar
+from zipfile import BadZipFile
 
 import numpy as np
 import numpy.typing as npt
@@ -32,6 +33,9 @@ class Task(HasDeprecatedGetters):
     :param processing_times: minutes on each of the usable machines, in the same order,
         or None if they follow from the number of pieces and the machine speeds
     """
+
+    # A Task that was pickled with JSSP 2.2.0 or older has no attribute with this name.
+    _processing_times: Sequence[float] | None = None
 
     def __init__(
         self,
@@ -404,7 +408,7 @@ def _load_table(
     :param columns: names of the columns that the table has to have
 
     :returns: the data frame, its name and the number of its first row
-    :raise: ValueError if the table is empty or a column is missing
+    :raise: ValueError if the file cannot be read, the table is empty or a column is missing
     :raise: UnsupportedFileTypeException if the file is not a csv or xlsx file
     """
     if isinstance(source, pd.DataFrame):
@@ -412,13 +416,17 @@ def _load_table(
     else:
         path = Path(source)
         if path.suffix == '.csv':
-            df = pd.read_csv(path)
+            read: Callable[[Path], pd.DataFrame] = pd.read_csv
         elif path.suffix == '.xlsx':
-            df = pd.read_excel(path)
+            read = pd.read_excel
         else:
             raise UnsupportedFileTypeException(
                 f'{parameter} is {source}, expected a .csv or .xlsx file, or a DataFrame'
             )
+        try:
+            df = read(path)
+        except (ValueError, BadZipFile) as e:  # e.g. an empty file, another encoding, or no Excel file
+            raise ValueError(f'{source} cannot be read: {e}') from e
         name, first_row = str(source), 2  # rows are counted like a spreadsheet program does, the header is row 1
 
     if len(df) == 0:
